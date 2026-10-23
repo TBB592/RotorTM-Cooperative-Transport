@@ -1,0 +1,12 @@
+# EXAMPLE MATERIAL VALUES. Replace with measured properties before real experiments.
+# Lumped mass, unilateral elastic/viscous tensile elements. No contact/bending/failure.
+material:
+  linear_density_kg_per_m: 0.006
+  axial_rigidity_N: 200.0
+  axial_viscosity_N_s: 0.15
+  linear_drag_N_s_per_m2: 0.02
+numerics:
+  segments: 6
+  max_substep_s: 0.0005
+initial_payload_position_m: [0.0, 0.0, 1.0]
+visual_diameter_m: 0.004

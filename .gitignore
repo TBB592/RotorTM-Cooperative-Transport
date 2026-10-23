@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+build/
+devel/
+install/
+data/
+*.bag
+*.bag.active
+*.log
+.env
+.env.*
+*.pem
+*.key
