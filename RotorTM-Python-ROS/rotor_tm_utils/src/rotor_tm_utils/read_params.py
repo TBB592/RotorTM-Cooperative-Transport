@@ -38,7 +38,8 @@ class mechanism_params_class:
 class pl_params_class:
   mass: float # payload mass
   inertia: list # payload inertia
-  mesh_path: str # payload mesh file path for visualization 
+  mesh_path: str # payload mesh file path for visualization
+  mesh_offset: list = None # mesh origin relative to center of mass, body frame 
 
 class read_params:
   def __init__(self,):

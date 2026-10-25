@@ -15,6 +15,9 @@ from ground_takeoff import initialize_ground,TakeoffController,TakeoffParameters
 from rotor_tm_msgs.msg import PositionCommand
 from std_srvs.srv import Trigger,TriggerResponse
 from flexible_cables import CableParameters,FlexibleTransport,rotations
+from rotor_tm_utils.transport_parameters import load_transport_parameters
+from stage1_support import MeasurementChannel,smooth_handover
+from bounded_actuator import QuadWrenchActuator
 
 class FlexibleSimulation:
     def __init__(self,payload,uavs,config_path):
@@ -27,11 +30,35 @@ class FlexibleSimulation:
             axial_rigidity=material['axial_rigidity_N'],axial_viscosity=material['axial_viscosity_N_s'],
             drag_per_length=material['linear_drag_N_s_per_m2'],max_substep=numerics['max_substep_s'])
         self.model=FlexibleTransport(payload,uavs,params,config['initial_payload_position_m'])
+        self.actuators=[QuadWrenchActuator(u.arm_length,u.maxF,rospy.get_param('/actuator/yaw_force_ratio_m',.01)) for u in uavs]
+        self.actuator_model=rospy.get_param('/actuator/model','rotor_box')
+        self.rotor_forces=np.zeros((len(uavs),4));self.commanded_wrench=np.zeros((len(uavs),4))
+        self.nominal=load_transport_parameters(
+            rospy.get_param('/control/nominal_payload_params_path'),
+            rospy.get_param('/control/nominal_mechanism_params_path'),
+            rospy.get_param('/control/nominal_uav_params_path'),
+            rospy.get_param('/control/nominal_rope_params_path'),
+            compensate_rope=rospy.get_param('/control/match_rope_parameters',True))
+        if len(self.nominal.body_masses)!=self.model.n+1:raise ValueError('Nominal/physical topology mismatch')
+        rospy.set_param('/sim/takeoff_nominal_parameters',self.nominal.snapshot())
+        rospy.set_param('/sim/physical_parameters',{'body_masses_kg':self.model.body_masses.tolist(),
+            'inertias_kg_m2':self.model.inertias.tolist(),'anchors_m':self.model.rho.tolist(),'reference_shift_from_config_m':self.model.reference_shift.tolist(),
+            'cable_lengths_m':self.model.lengths.tolist(),'rope_material_example':config['material']})
         self.ground_start=rospy.get_param('~ground_start',False)
         if self.ground_start:initialize_ground(self.model)
+        # Frozen evidence is published for recording only, never read by control.
+        import sys
+        from rotor_tm_utils.experiment_evidence import model_snapshot
+        declared_paths=[value for key,value in rospy.get_param('/control',{}).items() if key.endswith('_path') and isinstance(value,str)]
+        evidence=model_snapshot(self.model,Path(__file__).resolve().parents[3],sys.argv,[config_path]+declared_paths)
+        rospy.set_param('/sim/startup_evidence',evidence)
         self.takeoff_parameters=TakeoffParameters(**config.get('takeoff',{}))
         self._ready_since=None
         self.phase='ground' if self.ground_start else 'airborne'
+        self.handover_start=None;self.handover_duration=float(rospy.get_param('/control/handover_duration_s',0.))
+        sensor=rospy.get_param('/sensors',{})
+        self.sensor_settings=sensor;self.sensor=MeasurementChannel(**sensor)
+        rospy.set_param('/sim/sensor_experiment',sensor)
         self.takeoff=None;self.takeoff_start=None;self.external_reference=False
         self.phase_pub=rospy.Publisher('/simulation/phase',String,queue_size=1,latch=True)
         self.reference_pub=rospy.Publisher('/payload/des_traj',PositionCommand,queue_size=1)
@@ -43,12 +70,12 @@ class FlexibleSimulation:
         self.thrusts=self.model.body_masses[1:]*payload.grav+info['top_tension']
         self.moments=np.zeros((self.n,3));self.dt=.01
         self.publishers={}
-        for topic,msg in [('system/applied_thrust',Float64MultiArray),('system/support_forces',Float64MultiArray),('system/marker',MarkerArray),('payload/odom',Odometry),('payload/odom_ground_truth',Odometry),('payload/path',RosPath),('rope/endpoint_tensions',Float64MultiArray),('rope/max_strain',Float64MultiArray),('rope/slack_segments',Float64MultiArray)]:
+        for topic,msg in [('system/commanded_wrench',Float64MultiArray),('system/applied_moments',Float64MultiArray),('system/rotor_forces',Float64MultiArray),('system/applied_thrust',Float64MultiArray),('system/support_forces',Float64MultiArray),('system/marker',MarkerArray),('payload/odom',Odometry),('payload/odom_ground_truth',Odometry),('system/true_cable_forces',Float64MultiArray),('payload/path',RosPath),('rope/endpoint_tensions',Float64MultiArray),('rope/max_strain',Float64MultiArray),('rope/slack_segments',Float64MultiArray)]:
             self.publishers[topic]=rospy.Publisher(topic,msg,queue_size=1)
         self.subscribers=[]
         for i,name in enumerate(payload.uav_in_team):
             self.publishers[name+'/cable_force']=rospy.Publisher(name+'/cable_force',WrenchStamped,queue_size=1)
-            for suffix in ['odom','attach']: self.publishers[name+'/'+suffix]=rospy.Publisher(name+'/'+suffix,Odometry,queue_size=1)
+            for suffix in ['odom','odom_ground_truth','attach']: self.publishers[name+'/'+suffix]=rospy.Publisher(name+'/'+suffix,Odometry,queue_size=1)
             self.subscribers.append(rospy.Subscriber('/controller_%d/%s/fm_cmd'%(i+1,name),FMCommand,self.command,i,queue_size=1,tcp_nodelay=True))
         self.subscribers.append(rospy.Subscriber('/payload/ext_wrench',Wrench,self.external_command,queue_size=1))
         import tf2_ros
@@ -73,11 +100,20 @@ class FlexibleSimulation:
                     if self._ready_since is None:self._ready_since=self.simulation_time
                 else:self._ready_since=None
                 if self._ready_since is not None and self.simulation_time-self._ready_since>=self.takeoff.parameters.handover_dwell:
-                    self.phase='airborne'
+                    self.phase='airborne';self.handover_start=self.simulation_time
                     rospy.loginfo('Takeoff actual-state criteria held; handing over to cooperative controller.')
                 elif elapsed>max(45.,self.takeoff.total_duration*3):self.phase='takeoff_timeout_hold'
                 else:self.phase=self.takeoff.phase_name(elapsed)
-            thrusts=np.clip(thrusts,0,[u.maxF for u in self.uavs])
+            if self.phase=='airborne' and self.handover_start is not None and self.simulation_time-self.handover_start<self.handover_duration:
+                old_f,old_m=self.takeoff.commands(self.simulation_time-self.takeoff_start)
+                thrusts=smooth_handover(old_f,thrusts,self.simulation_time-self.handover_start,self.handover_duration)
+                moments=smooth_handover(old_m,moments,self.simulation_time-self.handover_start,self.handover_duration)
+            self.commanded_wrench=np.column_stack([thrusts,moments])
+            if self.actuator_model=='rotor_box':
+                results=[a.apply(f,m) for a,f,m in zip(self.actuators,thrusts,moments)]
+                thrusts=np.array([x[0] for x in results]);moments=np.array([x[1] for x in results]);self.rotor_forces=np.array([x[2] for x in results])
+            else:thrusts=np.clip(thrusts,0,[u.maxF for u in self.uavs])
+            self.applied_moments=moments.copy()
             self.applied_thrust=thrusts.copy()
             self.model.step(self.dt,thrusts,moments,ext,ext_torque)
             self.simulation_time+=self.dt
@@ -91,8 +127,7 @@ class FlexibleSimulation:
     def start_takeoff(self,request):
         with self.lock:
             if self.phase!='ground':return TriggerResponse(False,'Restart scene to reset; current phase: '+self.phase)
-            self.takeoff=TakeoffController(self.model,parameters=self.takeoff_parameters)
-            self.takeoff.max_thrust=np.array([u.maxF for u in self.uavs])
+            self.takeoff=TakeoffController(self.model,parameters=self.takeoff_parameters,nominal=self.nominal)
             self.takeoff_start=self.simulation_time;self.phase='rope_tensioning'
         return TriggerResponse(True,'Ground takeoff started')
 
@@ -132,11 +167,21 @@ class FlexibleSimulation:
             reference.position.z=1.;reference.quaternion.w=1.
             self.reference_pub.publish(reference)
         applied=getattr(self,'applied_thrust',np.zeros(self.n))
+        self.publishers['system/commanded_wrench'].publish(Float64MultiArray(data=self.commanded_wrench.ravel().tolist()))
+        self.publishers['system/applied_moments'].publish(Float64MultiArray(data=getattr(self,'applied_moments',np.zeros((self.n,3))).ravel().tolist()))
+        self.publishers['system/rotor_forces'].publish(Float64MultiArray(data=self.rotor_forces.ravel().tolist()))
         self.publishers['system/applied_thrust'].publish(Float64MultiArray(data=list(map(float,applied))))
         payload_message=self.odometry(bodies[0],stamp)
-        self.publishers['payload/odom'].publish(payload_message)
         self.publishers['payload/odom_ground_truth'].publish(payload_message)
         info=self.model.diagnostics();markers=MarkerArray()
+        delta=info['points'][:,0]-info['points'][:,-1]
+        true_force=info['top_tension'][:,None]*delta/np.maximum(np.linalg.norm(delta,axis=1,keepdims=True),1e-12)
+        self.publishers['system/true_cable_forces'].publish(Float64MultiArray(data=true_force.ravel().tolist()))
+        if self.phase=='airborne':
+            measured_time,measured_bodies,measured_forces=self.sensor.sample(stamp.to_sec(),bodies,true_force)
+        else:measured_time,measured_bodies,measured_forces=stamp.to_sec(),bodies,true_force
+        measured_stamp=rospy.Time.from_sec(measured_time)
+        self.publishers['payload/odom'].publish(self.odometry(measured_bodies[0],measured_stamp))
         support=np.zeros(self.n+1)
         if self.model.ground_heights is not None:
             delta=info['points'][:,-1]-info['points'][:,0]
@@ -147,10 +192,11 @@ class FlexibleSimulation:
             support[contact]=np.maximum(0,self.model.body_masses*self.model.gravity-upward)[contact]
         self.publishers['system/support_forces'].publish(Float64MultiArray(data=list(map(float,support))))
         for i,name in enumerate(self.payload.uav_in_team):
-            self.publishers[name+'/odom'].publish(self.odometry(bodies[i+1],stamp))
-            sensor=WrenchStamped();sensor.header.stamp=stamp;sensor.header.frame_id='simulator'
+            self.publishers[name+'/odom_ground_truth'].publish(self.odometry(bodies[i+1],stamp))
+            self.publishers[name+'/odom'].publish(self.odometry(measured_bodies[i+1],measured_stamp))
+            sensor=WrenchStamped();sensor.header.stamp=measured_stamp;sensor.header.frame_id='simulator'
             delta=info['points'][i,0]-info['points'][i,-1]
-            force=info['top_tension'][i]*delta/max(np.linalg.norm(delta),1e-12)
+            force=measured_forces[i]
             sensor.wrench.force.x,sensor.wrench.force.y,sensor.wrench.force.z=map(float,force)
             self.publishers[name+'/cable_force'].publish(sensor)
             attachment=bodies[0].copy();attachment[:3]=info['points'][i,0]
@@ -176,7 +222,11 @@ class FlexibleSimulation:
         label.text='SLACK: shape not simulated' if any_unresolved else 'TAUT: elastic-link model'
         markers.markers.append(label)
         markers.markers.append(cable)
-        markers.markers.append(self.mesh(bodies[0],stamp,self.payload.mesh_path,1,self.n+2,(.3,.36,.4)))
+        mesh_body=bodies[0].copy()
+        offset=getattr(self.payload,'mesh_offset',None)
+        offset=np.zeros(3) if offset is None else np.asarray(offset,dtype=float)
+        mesh_body[:3]+=rotations(bodies[:1,6:10])[0]@(offset-self.model.reference_shift)
+        markers.markers.append(self.mesh(mesh_body,stamp,self.payload.mesh_path,1,self.n+2,(.3,.36,.4)))
         self.publishers['system/marker'].publish(markers)
         if self.tick%5==0:
             pose=PoseStamped();pose.header=payload_message.header;pose.pose=payload_message.pose.pose;self.trace.append(pose)

@@ -1,4 +1,32 @@
 <launch>
+    <arg name="actuator_model" default="rotor_box"/>
+    <arg name="record_replay" default="false"/>
+    <param name="/actuator/model" value="$(arg actuator_model)"/>
+    <param name="/actuator/yaw_force_ratio_m" value="0.01"/>
+    <param name="/actuator/layout" value="research_X_quad_unmeasured_yaw_ratio"/>
+    <param name="/control/record_replay" value="$(arg record_replay)"/>
+    <arg name="handover_duration" default="0.0"/>
+    <param name="/control/handover_duration_s" value="$(arg handover_duration)"/>
+    <arg name="sensor_seed" default="1"/>
+    <arg name="sensor_delay" default="0.0"/>
+    <arg name="position_noise" default="0.0"/>
+    <arg name="velocity_noise" default="0.0"/>
+    <arg name="attitude_noise" default="0.0"/>
+    <arg name="omega_noise" default="0.0"/>
+    <arg name="force_noise" default="0.0"/>
+    <param name="/sensors/seed" value="$(arg sensor_seed)" type="int"/>
+    <param name="/sensors/delay_s" value="$(arg sensor_delay)"/>
+    <param name="/sensors/position_std" value="$(arg position_noise)"/>
+    <param name="/sensors/velocity_std" value="$(arg velocity_noise)"/>
+    <param name="/sensors/attitude_std" value="$(arg attitude_noise)"/>
+    <param name="/sensors/omega_std" value="$(arg omega_noise)"/>
+    <param name="/sensors/force_std" value="$(arg force_noise)"/>
+    <arg name="height_bias" default="true"/>
+    <arg name="height_bias_gain" default="2.0"/>
+    <arg name="height_bias_limit" default="2.0"/>
+    <param name="/control/height_bias/enabled" value="$(arg height_bias)"/>
+    <param name="/control/height_bias/gain" value="$(arg height_bias_gain)"/>
+    <param name="/control/height_bias/limit" value="$(arg height_bias_limit)"/>
     <arg name="match_rope_parameters" default="true"/>
     <param name="/control/match_rope_parameters" value="$(arg match_rope_parameters)"/>
     <arg name="ground_start" default="true"/>
@@ -169,6 +197,18 @@
 <!--##################################################                                                                         ####################################################################################################-->
 <!--######################################################################################################################################################################################################################################-->
 <!--######################################################################################################################################################################################################################################-->
+
+
+    <!-- Independent nominal inputs. A physical-model override does not change these defaults. -->
+    <arg name="nominal_payload_params_path" default="$(find rotor_tm_config)/config/load_params/triangular_payload.yaml"/>
+    <arg name="nominal_uav_params_path" default="$(find rotor_tm_config)/config/uav_params/"/>
+    <arg name="nominal_mechanism_params_path" default="$(find rotor_tm_config)/config/attach_mechanism/cable/3_robots_triangular_payload_1m.yaml"/>
+    <arg name="nominal_rope_params_path" default="$(find rotor_tm_config)/config/rope_params/hybrid_cables.yaml"/>
+    <param name="/control/nominal_payload_params_path" value="$(arg nominal_payload_params_path)"/>
+    <param name="/control/nominal_uav_params_path" value="$(arg nominal_uav_params_path)"/>
+    <param name="/control/nominal_mechanism_params_path" value="$(arg nominal_mechanism_params_path)"/>
+    <param name="/control/nominal_rope_params_path" value="$(arg nominal_rope_params_path)"/>
+    <param name="/control/nominal_rope_model" value="$(arg rope_model)"/>
 
     <!-- Start simulation and trajectory nodes-->
     <node pkg="rotor_tm" type="runsim.py" name="sim" output="screen" args="$(arg payload_params_path) $(arg uav_params_path) $(arg mechanism_params_path) $(arg payload_control_gain_path) $(arg uav_control_gain_path)">

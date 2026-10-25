@@ -9,6 +9,10 @@ data/
 *.bag
 *.bag.active
 *.log
+*.aux
+*.out
+*.toc
+*.synctex.gz
 .env
 .env.*
 *.pem

@@ -8,7 +8,7 @@ from test_ground_takeoff import model
 from effective_parameters import match_rope_endpoint_parameters
 class EffectiveParametersTests(unittest.TestCase):
  def test_controller_matches_simulated_mass_and_inertia(self):
-  m=model();p=SimpleNamespace(mass=.278,I=np.diag([.00625,.00625,.01246]),rho_vec_list=m.rho.T,cable_length=m.lengths)
+  m=model();p=SimpleNamespace(mass=.278,I=np.diag([.00625,.00625,.01246]),rho_vec_list=np.array([[-.154,.3083,-.154],[-.267,0,.267],[.01125,.01125,.01125]]),cable_length=m.lengths)
   u=[SimpleNamespace(mass=.25) for _ in range(3)]
   match_rope_endpoint_parameters(p,u,.006)
   np.testing.assert_allclose([p.mass]+[x.mass for x in u],m.body_masses)

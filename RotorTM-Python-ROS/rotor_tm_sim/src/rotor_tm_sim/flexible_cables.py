@@ -5,6 +5,7 @@ contact, breakage or knot model is included. SI units throughout.
 """
 from dataclasses import dataclass
 import numpy as np
+from rotor_tm_utils.coupled_mechanics import endpoint_body
 
 @dataclass(frozen=True)
 class CableParameters:
@@ -58,9 +59,7 @@ class FlexibleTransport:
         endpoint_mass=segment_mass/2
         self.node_masses=np.broadcast_to(segment_mass[:,None],(self.n,self.segments-1)).copy()
         self.body_masses=np.array([payload.mass+endpoint_mass.sum()]+[u.mass+endpoint_mass[i] for i,u in enumerate(uavs)])
-        payload_inertia=np.array(payload.I,dtype=float,copy=True)
-        for r,m in zip(self.rho,endpoint_mass):
-            payload_inertia+=m*(np.dot(r,r)*np.eye(3)-np.outer(r,r))
+        _,self.reference_shift,payload_inertia,self.rho=endpoint_body(payload.mass,payload.I,self.rho,endpoint_mass)
         self.inertias=np.stack([payload_inertia]+[u.I for u in uavs])
         self.inv_inertias=np.linalg.inv(self.inertias)
         self.rest_lengths=np.broadcast_to((self.lengths/self.segments)[:,None],(self.n,self.segments)).copy()

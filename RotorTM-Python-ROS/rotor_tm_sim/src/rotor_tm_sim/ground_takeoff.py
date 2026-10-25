@@ -51,17 +51,20 @@ class TakeoffController:
     Uses ideal pose/force measurements in this first-stage model. Material values
     are not calibrated to a real rope. Nominal parameters are frozen at creation.
     """
-    def __init__(self,model,target_height=1.,parameters=None):
+    def __init__(self,model,target_height=1.,parameters=None,nominal=None):
         self.model=model;self.parameters=parameters or TakeoffParameters()
-        self.nominal_masses=model.body_masses.copy();self.nominal_inertias=model.inertias.copy()
-        self.gravity=float(model.gravity);self.lengths=model.lengths.copy()
-        self.rigidity=float(model.parameters.axial_rigidity)
-        self.max_thrust=np.array(model.max_thrust,copy=True)
+        p=nominal if nominal is not None else model
+        self.parameter_source="declared_nominal_configuration" if nominal is not None else "legacy_known_parameter_baseline"
+        if len(p.body_masses)!=model.n+1:raise ValueError("Nominal and physical team topology must agree")
+        self.nominal_masses=p.body_masses.copy();self.nominal_inertias=p.inertias.copy()
+        self.gravity=float(p.gravity);self.lengths=p.lengths.copy()
+        self.rigidity=float(nominal.axial_rigidity if nominal is not None else model.parameters.axial_rigidity)
+        self.max_thrust=np.array(p.max_thrust,copy=True)
         if not np.isfinite(self.max_thrust).all() or np.any(self.max_thrust<=0):
             raise ValueError('known positive actuator limits are required')
         bodies=model.geometry()[0];self.initial_payload=bodies[0,:3].copy()
         self.target_height=float(target_height);self.payload_goal=self.initial_payload.copy();self.payload_goal[2]=self.target_height
-        self.start=bodies[1:,:3].copy();self.rho=model.rho.copy()
+        self.start=bodies[1:,:3].copy();self.rho=p.rho.copy()
         self.radial=self.start-(self.initial_payload+self.rho);self.radial[:,2]=0.
         horizontal=np.linalg.norm(self.radial,axis=1)
         if np.any(horizontal>=self.lengths-self.parameters.capture_margin):

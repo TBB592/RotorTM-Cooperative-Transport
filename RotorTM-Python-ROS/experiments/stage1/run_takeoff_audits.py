@@ -2,7 +2,7 @@ from pathlib import Path
 import subprocess,sys,json,concurrent.futures,os
 sys.path.insert(0,str(Path(__file__).resolve().parents[3]))
 from data_paths import new_run_directory
-root=Path(__file__).resolve().parents[2];out=new_run_directory(root.parent.parent/'数据','起飞核查');out.mkdir(exist_ok=True)
+root=Path(__file__).resolve().parents[2];out=new_run_directory(root.parent/'data','起飞核查');out.mkdir(exist_ok=True)
 cases=['fast_nominal','slow_nominal','zero_thrust','limited_thrust','mass_mismatch','external_pulse','fast_nominal_h05']
 def run(case):
  folder=out/case;folder.mkdir(exist_ok=True)

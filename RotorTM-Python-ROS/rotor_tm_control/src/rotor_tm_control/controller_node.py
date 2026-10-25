@@ -3,14 +3,16 @@ import sys
 from pathlib import Path
 import yaml
 from rotor_tm_control.effective_parameters import match_rope_endpoint_parameters
+from rotor_tm_utils.transport_parameters import load_transport_parameters
 import time
 from rotor_tm_control.tension_feedback import TensionFeedback
+from rotor_tm_control.height_bias import HeightBiasIntegrator
 import rospy
 import numpy as np
 import rospkg
 from rotor_tm_control.controller import controller
 
-from std_msgs.msg import Float64MultiArray, Bool 
+from std_msgs.msg import Float64MultiArray, Bool, String 
 from nav_msgs.msg import Odometry 
 from rotor_tm_msgs.msg import PositionCommand,RPMCommand,FMCommand
 from rotor_tm_msgs.msg import CenPL_Command
@@ -19,6 +21,8 @@ from geometry_msgs.msg import Vector3, Wrench, WrenchStamped
 from rotor_tm_utils import read_params
 from rotor_tm_utils import utilslib 
 from rotor_tm_utils.vec2asym import vec2asym
+from rotor_tm_utils.coupled_mechanics import cable_direction_state
+import json,copy
 
 class controller_node:
 
@@ -32,15 +36,34 @@ class controller_node:
         self.last_des_traj_time_received = 0.0 
         self.controller = controller()
         
+        # Controller-declared sources are independent of physical-model launch arguments.
+        payload_params_path=rospy.get_param('/control/nominal_payload_params_path',payload_params_path)
+        uav_params_path=str(Path(rospy.get_param('/control/nominal_uav_params_path',uav_params_path)))+'/'
+        mechanism_params_path=rospy.get_param('/control/nominal_mechanism_params_path',mechanism_params_path)
         # read yaml files
         read_params_funcs = read_params.read_params()
         self.pl_params, self.quad_params = read_params_funcs.system_setup(payload_params_path,uav_params_path,mechanism_params_path, payload_control_gain_path, uav_control_gain_path)
 
         if (rospy.get_param('/control/match_rope_parameters',True)
-                and rospy.get_param('/sim/rope_model','ideal')=='hybrid'):
-            rope=yaml.safe_load(Path(rospy.get_param('/sim/rope_params_path')).read_text())
+                and rospy.get_param('/control/nominal_rope_model','ideal')=='hybrid'):
+            rope=yaml.safe_load(Path(rospy.get_param('/control/nominal_rope_params_path')).read_text())
             if rope['numerics']['segments']==1:
                 match_rope_endpoint_parameters(self.pl_params,self.quad_params,rope['material']['linear_density_kg_per_m'])
+        if rospy.get_param('/control/nominal_rope_model','ideal')=='hybrid':
+            nominal=load_transport_parameters(payload_params_path,mechanism_params_path,uav_params_path,
+                rospy.get_param('/control/nominal_rope_params_path'),
+                compensate_rope=rospy.get_param('/control/match_rope_parameters',True))
+            if nominal.body_masses.shape!=(self.pl_params.nquad+1,):raise ValueError('Nominal topology mismatch')
+            rospy.set_param('/controller_%d/nominal_parameters'%(node_id+1),nominal.snapshot())
+            if not np.allclose([self.pl_params.mass]+[u.mass for u in self.quad_params],nominal.body_masses):
+                raise ValueError('Controller parameter construction disagrees with nominal snapshot')
+        self.height_bias=HeightBiasIntegrator(
+            rospy.get_param('/control/height_bias/gain',2.),rospy.get_param('/control/height_bias/limit',2.))
+        self.flight_phase='unknown';self.upper_saturated=False;self.lower_saturated=False
+        self.replay_pub=rospy.Publisher('/controller_%d/replay_snapshot'%(node_id+1),String,queue_size=20)
+        self.height_bias_pub=rospy.Publisher('/controller_%d/height_bias'%(node_id+1),Float64MultiArray,queue_size=1)
+        rospy.Subscriber('/simulation/phase',String,self.flight_phase_callback,queue_size=1)
+        rospy.Subscriber('/system/applied_thrust',Float64MultiArray,self.applied_thrust_callback,queue_size=1)
         print("yaml read")
         print("#################")
         print("init contoller_node")
@@ -175,6 +198,17 @@ class controller_node:
                 FM_message.moments.z = M_list[2,0][0]
                 return FM_message
 
+    def flight_phase_callback(self,message):
+        self.flight_phase=message.data
+        if message.data!='airborne':self.height_bias.reset()
+
+    def applied_thrust_callback(self,message):
+        values=np.asarray(message.data,dtype=float)
+        limits=np.asarray([u.maxF for u in self.quad_params])
+        if values.shape!=limits.shape or not np.isfinite(values).all():return
+        self.upper_saturated=bool(np.any(values>=.98*limits))
+        self.lower_saturated=bool(np.any(values<=1e-3))
+
     def qd_odom_callback(self, uav_odom, uav_id):
     # DESCRIPTION:
     # Callback function for rospy subscriber to extract MAV odometry
@@ -186,6 +220,7 @@ class controller_node:
     # OUTPUTS:
     # self.qd       - update self.qd with current Odometry of the MAV
 
+        self.qd[uav_id]["sample_time"]=uav_odom.header.stamp.to_sec()
         self.qd[uav_id]["pos"] = np.array( [[uav_odom.pose.pose.position.x],
                                          [uav_odom.pose.pose.position.y],
                                          [uav_odom.pose.pose.position.z]])
@@ -209,8 +244,7 @@ class controller_node:
         pl_omega_asym = vec2asym(self.pl["omega"])
 
         robot_attach_vector = self.pl["pos"] + pl_rot @ rho_vec - self.qd[uav_id]["pos"]
-        qd_xi = robot_attach_vector / np.linalg.norm(robot_attach_vector) 
-        qd_xidot = (self.pl["vel"] + pl_rot @ pl_omega_asym @ rho_vec - self.qd[uav_id]["vel"]) #/ cable_len
+        qd_xi,qd_xidot=cable_direction_state(robot_attach_vector,self.pl['vel']+pl_rot@pl_omega_asym@rho_vec-self.qd[uav_id]['vel'])
 
         xi = qd_xi.reshape((3,1))
         self.qd[uav_id]["xi"] = xi
@@ -228,6 +262,7 @@ class controller_node:
 
     # OUTPUTS:
     # self.pl       - update self.pl with current Odometry of the payload
+        self.pl["sample_time"] = payload_odom.header.stamp.to_sec()
         self.pl["pos"] = np.array([     [payload_odom.pose.pose.position.x],
                                         [payload_odom.pose.pose.position.y],
                                         [payload_odom.pose.pose.position.z]])
@@ -255,6 +290,7 @@ class controller_node:
 
     # OUTPUTS:
     # self.pl       - update self.pl with the desired trajectory of the payload
+        self.pl["reference_time"]=des_traj.header.stamp.to_sec()
         self.pl["pos_des"] = np.array([ [des_traj.position.x],
                                         [des_traj.position.y],
                                         [des_traj.position.z]])
@@ -324,15 +360,16 @@ class controller_node:
         temp = np.array([[]])
         for i in range(robot_attach_vector.shape[1]):
             temp = np.append(np.array([[np.linalg.norm(robot_attach_vector[:,i])]]), temp, axis=1)
-        qd_xi = robot_attach_vector / temp
+        qd_xi = robot_attach_vector / np.linalg.norm(robot_attach_vector,axis=0,keepdims=True)
 
         qd_xidot = (self.pl["vel"] + pl_rot @ pl_omega_asym @ rho_vec_list - qd_vel) / cable_len_list
 
         for qn in range(pl_params.nquad):
-            xi = qd_xi[:, qn].reshape((3,1))
+            xi,derivative=cable_direction_state(robot_attach_vector[:,qn],self.pl['vel'].ravel()+(pl_rot@pl_omega_asym@rho_vec_list)[:,qn]-qd_vel[:,qn])
+            xi=xi.reshape(3,1)
             self.qd[qn]["xi"] = xi
             self.qd[qn]["xixiT"] = xi @ xi.T
-            self.qd[qn]["xidot"] = qd_xidot[:, qn].reshape((3,1))
+            self.qd[qn]["xidot"] = derivative.reshape((3,1))
             self.qd[qn]["yaw_des"] = 0
             self.qd[qn]["yawdot_des"] = 0
 
@@ -451,8 +488,16 @@ class controller_node:
             F_list, M_list = self.controller.rigid_links_cooperative_payload_controller(ql, self.pl_params)
         elif self.pl_params.mechanism_type == 'Cable':
             if self.pl_params.payload_type == 'Rigid Body':
+                active=(self.flight_phase=='airborne' and rospy.get_param_cached('/control/height_bias/enabled',False))
+                height_error=float((self.pl['pos_des']-self.pl['pos'])[2,0])
+                self.controller.height_acceleration_bias=self.height_bias.update(height_error,self.pl.get('sample_time'),active,self.upper_saturated,self.lower_saturated)
+                self.height_bias_pub.publish(Float64MultiArray(data=[height_error,self.height_bias.value,float(active),float(self.upper_saturated)]))
                 self.controller.tension_feedback_enabled=rospy.get_param_cached('/tension_feedback/enabled',True)
-                mu, att_acc, F_list, M_list, quat_list, rot_list = self.controller.cooperative_suspended_payload_controller(self.pl, self.qd, self.pl_params, self.quad_params, self.node_id)
+                replay_input=copy.deepcopy((self.pl,self.qd))
+                mu, att_acc, F_list, M_list, quat_list, rot_list = self.controller.cooperative_suspended_payload_controller(replay_input[0], replay_input[1], self.pl_params, self.quad_params, self.node_id)
+                if rospy.get_param_cached('/control/record_replay',False):
+                    def pack(d):return {k:(v.tolist() if isinstance(v,np.ndarray) else v) for k,v in d.items() if isinstance(v,(np.ndarray,float,int))}
+                    self.replay_pub.publish(String(data=json.dumps({'payload':pack(replay_input[0]),'uav':pack(replay_input[1][self.node_id]),'index':self.node_id,'F':float(np.asarray(F_list[self.node_id]).item()),'M':M_list[self.node_id].ravel().tolist(),'height_bias':self.controller.height_acceleration_bias,'tension_enabled':self.controller.tension_feedback_enabled})))
                 if hasattr(self,'force_diagnostics_pub'):
                     self.force_diagnostics_pub.publish(Float64MultiArray(data=list(self.controller.tension_feedback.diagnostics)))
                 cen_pl_command = CenPL_Command()

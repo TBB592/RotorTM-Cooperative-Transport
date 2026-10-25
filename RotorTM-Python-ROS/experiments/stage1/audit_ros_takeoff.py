@@ -1,4 +1,3 @@
-import os
 #!/usr/bin/env python3
 import time,csv,json
 from pathlib import Path
@@ -33,7 +32,7 @@ while time.monotonic()<end:
   if rows[-1][0]-airborne>=5:break
  rospy.sleep(.1)
 else:raise RuntimeError('Ground takeoff did not complete')
-out=Path(os.environ.get('ROTORTM_DATA_ROOT',Path(__file__).resolve().parents[3]/'data'))/'第一阶段真实性核查/ROS起飞';out.mkdir(parents=True,exist_ok=True)
+out=Path(__file__).resolve().parents[4]/'数据/第一阶段真实性核查/ROS起飞';out.mkdir(parents=True,exist_ok=True)
 with (out/'trajectory.csv').open('w',newline='') as f:
  w=csv.writer(f);w.writerow(['t','phase','x','y','z','vx','vy','vz','tilt_deg','F1','F2','F3','T_bottom1','T_bottom2','T_bottom3','T_top1','T_top2','T_top3','support_payload','support_uav1','support_uav2','support_uav3']);w.writerows(rows)
 a=np.array([[float(v) for k,v in enumerate(row) if k!=1] for row in rows]);final=np.array(rows[-1][2:5],dtype=float)

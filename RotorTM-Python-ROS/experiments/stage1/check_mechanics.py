@@ -1,4 +1,3 @@
-import os
 import sys,json
 from pathlib import Path
 import numpy as np
@@ -29,5 +28,5 @@ forces,t=segment_forces(p,v,np.array([[1.]]),500,5)
 power=float(np.sum(forces*v));elastic_rate=500*.01*.1
 result={'static_tensions_N':T.tolist(),'static_thrusts_N':thrust.tolist(),'payload_effective_mass_kg':float(m.body_masses[0]),'total_effective_mass_kg':m.total_mass,'force_balance_residual_N':float(force_balance),'moment_balance_residual_Nm':float(np.linalg.norm(moment)),'max_static_acceleration_m_s2':float(np.max(np.abs(d[:,3:6]))),'max_static_angular_acceleration_rad_s2':float(np.max(np.abs(d[:,10:13]))),'spring_force_reciprocity_residual_N':float(np.linalg.norm(forces.sum(axis=1))),'damper_dissipation_rate_W':power+elastic_rate,'convergence':conv}
 result['success']=bool(force_balance<1e-9 and np.linalg.norm(moment)<1e-9 and np.max(np.abs(d[:,3:6]))<1e-8 and conv['position_difference_1ms_vs_025ms_m']<1e-4 and power+elastic_rate<0)
-out=Path(os.environ.get('ROTORTM_DATA_ROOT',root.parent/'data'))/'历史实验记录/第一阶段验证/力学与数值检查';out.mkdir(parents=True,exist_ok=True);(out/'summary.json').write_text(json.dumps(result,indent=2));print(json.dumps(result,indent=2))
+out=root.parent/'data/历史实验记录/第一阶段验证/力学与数值检查';out.mkdir(parents=True,exist_ok=True);(out/'summary.json').write_text(json.dumps(result,indent=2));print(json.dumps(result,indent=2))
 if not result['success']:raise RuntimeError('Mechanics checks failed')

@@ -8,7 +8,7 @@ import numpy as np
 root=Path(__file__).resolve().parents[2];sys.path[:0]=[str(root/'rotor_tm_sim/src/rotor_tm_sim'),str(root/'experiments/stage1')]
 from model_factory import model
 from ground_takeoff import initialize_ground,TakeoffController
-case=sys.argv[1];out=(Path(os.environ['ROTORTM_AUDIT_OUTPUT_DIR'])/case if os.environ.get('ROTORTM_AUDIT_OUTPUT_DIR') else new_run_directory(Path(os.environ.get('ROTORTM_DATA_ROOT',root.parent/'data'))/'起飞单项核查',case));out.mkdir(parents=True,exist_ok=True)
+case=sys.argv[1];out=(Path(os.environ['ROTORTM_AUDIT_OUTPUT_DIR'])/case if os.environ.get('ROTORTM_AUDIT_OUTPUT_DIR') else new_run_directory(root.parent/'data/起飞单项核查',case));out.mkdir(parents=True,exist_ok=True)
 m=model();initialize_ground(m)
 if case=='slow_nominal':
  path=root/'rotor_tm_sim/src/rotor_tm_sim/ground_takeoff.py.before-takeoff-audit'

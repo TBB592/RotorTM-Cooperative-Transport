@@ -232,6 +232,7 @@ class controller:
 
         # Desired acceleration This equation drives the errors of trajectory to zero.
         acceleration_des = ql["acc_des"] + np.matmul(pl_params.Kp, ep) + np.matmul(pl_params.Kd, ed)
+        acceleration_des = acceleration_des + float(getattr(self,'height_acceleration_bias',0.))*e3
         F = m*g*e3  + m*acceleration_des
 
         ## Attitude Control

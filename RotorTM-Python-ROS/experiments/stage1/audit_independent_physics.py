@@ -1,12 +1,11 @@
-import os
 from pathlib import Path
 import sys,json,csv
 import numpy as np
 root=Path(__file__).resolve().parents[2];sys.path[:0]=[str(root/'rotor_tm_sim/src/rotor_tm_sim'),str(root/'experiments/stage1')]
 from model_factory import model
 from flexible_cables import rotations
-batches=sorted((Path(os.environ.get('ROTORTM_DATA_ROOT',root.parent/'data'))/'起飞核查').glob('第*'))
-out=batches[-1] if batches else Path(os.environ.get('ROTORTM_DATA_ROOT',root.parent/'data'))/'第一阶段真实性核查';checks={}
+batches=sorted((root.parent/'data/起飞核查').glob('第*'))
+out=batches[-1] if batches else root.parent/'data/第一阶段真实性核查';checks={}
 # Independent no-input freefall check, with the support plane disabled.
 m=model();initial=m.geometry()[0];masses=m.body_masses.copy();com0=(initial[:,:3]*masses[:,None]).sum(0)/masses.sum();trace=[]
 for k in range(21):

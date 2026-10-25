@@ -1,7 +1,6 @@
-import os
 from pathlib import Path
 import sys,json,numpy as np
-root=Path(__file__).resolve().parents[2];out=Path(os.environ.get('ROTORTM_DATA_ROOT',root.parent/'data'))/'历史实验记录/第一阶段验证'
+root=Path(__file__).resolve().parents[2];out=root.parent/'data/历史实验记录/第一阶段验证'
 sys.path.insert(0,str(root/'rotor_tm_sim/src/rotor_tm_sim'))
 from flexible_cables import rotations
 rho=np.array([[-.154,-.267,.01125],[.3083,0,.01125],[-.154,.267,.01125]])

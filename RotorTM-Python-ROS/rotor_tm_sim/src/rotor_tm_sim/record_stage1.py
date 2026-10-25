@@ -3,6 +3,8 @@
 import sys,subprocess,signal,json,time
 from pathlib import Path
 import rospy
+import roslib.packages
+from recording_lifecycle import GracefulStop
 sys.path.insert(0,str(Path(__file__).resolve().parents[4]))
 from data_paths import new_run_directory
 rospy.init_node('stage1_data_recorder')
@@ -12,6 +14,12 @@ metadata={'实验名称':rospy.get_param('~experiment_name','场景运行'),'实
 metadata['仿真配置']=rospy.get_param('/sim',{})
 metadata['控制参数匹配']=rospy.get_param('/control',{})
 metadata['拉力反馈']=rospy.get_param('/tension_feedback',{})
+from rotor_tm_utils.experiment_evidence import save_evidence
+evidence_deadline=time.monotonic()+20
+while not rospy.has_param('/sim/startup_evidence') and not rospy.is_shutdown() and time.monotonic()<evidence_deadline:
+    time.sleep(.1)
+save_evidence(out,rospy.get_param('/sim/startup_evidence',{}),
+              {key:rospy.get_param(key,{}) for key in ['/sim','/control','/actuator','/sensors','/tension_feedback']})
 for key in ['payload_params_path','mechanism_params_path','rope_params_path','payload_control_gain_path']:
     value=metadata['仿真配置'].get(key)
     if value and Path(value).is_file():(out/(key+'.yaml')).write_bytes(Path(value).read_bytes())
@@ -33,10 +41,10 @@ save()
 启动订阅有短暂延迟，包不保证包含进程启动前的数据。正常Ctrl+C退出后生成完整.bag；强制结束可能残留.bag.active，需要修复后才能读取。
 模型和传感器简化限制见代码README。原始包不自动计算跟踪误差；圆周任务程序另存CSV和摘要。
 """,encoding='utf-8')
-regex=r'^(/payload/(odom|odom_ground_truth|des_traj|ext_wrench)|/dragonfly[0-9]+/(odom|cable_force)|/rope/.*|/system/(applied_thrust|support_forces)|/simulation/phase|/controller_[0-9]+/.*fm_cmd|/rosout_agg)$'
-p=subprocess.Popen(['rosbag','record','--lz4','-O',str(out/'原始消息.bag'),'-e',regex])
-def stop():
-    if p.poll() is None:p.send_signal(signal.SIGINT)
+regex=r'^(/payload/(odom|odom_ground_truth|des_traj|ext_wrench)|/dragonfly[0-9]+/(odom|odom_ground_truth|cable_force)|/rope/.*|/system/(applied_thrust|support_forces|true_cable_forces|applied_moments|rotor_forces|commanded_wrench)|/simulation/phase|/controller_[0-9]+/(.*fm_cmd|height_bias|tension_feedback|replay_snapshot)|/rosout_agg)$'
+record_binary=roslib.packages.find_node('rosbag','record')[0]
+p=subprocess.Popen([record_binary,'--lz4','-O',str(out/'原始消息.bag'),'--regex',regex],start_new_session=True)
+stop=GracefulStop(p)
 rospy.on_shutdown(stop)
 rospy.loginfo('Data output: %s',str(out))
 try:
@@ -46,3 +54,9 @@ finally:
     try:code=p.wait(timeout=20)
     except subprocess.TimeoutExpired:code=None
     metadata.update({'状态':'已关闭' if code==0 else '需检查记录器退出状态','记录器退出码':code,'结束墙钟时间戳':time.time()});save()
+    if code==0:
+        try:
+            from audit_recorded_actuators import audit
+            audit(out)
+        except Exception as exc:
+            (out/'执行器核查未完成.txt').write_text('原始包已保存；执行器核查未完成：'+repr(exc),encoding='utf-8')

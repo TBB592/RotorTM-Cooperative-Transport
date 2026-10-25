@@ -1,0 +1,6 @@
+# Measured tension feedback
+Goal: close a bounded proportional tension loop around the existing cooperative controller, preserving the ideal baseline via a runtime switch.
+Sensor: timestamped WrenchStamped per UAV, world(simulator) force ON UAV; ideal synthetic measurement from endpoint tension, no hardware accuracy claim.
+Controller: filter force magnitude using simulation timestamps, wall-receipt timeout 0.25 s; projected desired tension minus filtered measured tension; outward correction -xi * clip(0.3*error, -0.25, 0.25) N before thrust/attitude construction. Reject nonfinite/wrong-frame/out-of-order data. No integral term. Stale/missing/disabled input adds zero correction.
+Implementation: pure tension_feedback.py helper and behavioral tests first; publish forces in flexible_simulation.py; subscribe in controller_node.py; inject into controller.py; expose switch in launch. Avoid simulator truth dependency inside controller helper.
+Verification: tests for sign, bounds, filter, stale rejection and disabled fallback; ROS hover and circle A/B with identical model/config, fresh initial state; log target, measurement, correction and task metrics. No performance guarantee from one test.

@@ -1,4 +1,3 @@
-import os
 #!/usr/bin/env python3
 """One fresh-start baseline mission. Fails closed on missing or unsafe data."""
 import csv,json,time,sys,threading
@@ -10,7 +9,7 @@ from rotor_tm_msgs.msg import PositionCommand,FMCommand
 from std_msgs.msg import Float64MultiArray
 root=Path(__file__).resolve().parents[2];sys.path.insert(0,str(root/'rotor_tm_sim/src/rotor_tm_sim'))
 from stage1_reference import mission_reference,DURATION
-label=sys.argv[1];repeat=int(sys.argv[2]);out=Path(os.environ.get('ROTORTM_DATA_ROOT',root.parent/'data'))/'历史实验记录/第一阶段验证'/label/('run%d'%repeat);out.mkdir(parents=True,exist_ok=True)
+label=sys.argv[1];repeat=int(sys.argv[2]);out=root.parent/'data/历史实验记录/第一阶段验证'/label/('run%d'%repeat);out.mkdir(parents=True,exist_ok=True)
 rospy.init_node('stage1_mission',anonymous=True)
 pub=rospy.Publisher('/payload/des_traj',PositionCommand,queue_size=1,tcp_nodelay=True)
 state={'initial':None,'t0':None,'robots':{},'commands':{},'tension':None,'thrust':None};rows=[];done=threading.Event();failure=[]
