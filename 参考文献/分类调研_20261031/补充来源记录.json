@@ -1,0 +1,26 @@
+[
+  {
+    "文件": "00_构型与模型综述/DJI_FlyCart30_官方参数.html",
+    "来源": "https://www.dji.com/flycart-30/specs",
+    "状态": "已下载",
+    "SHA256": "b1e74bd951df308230b55bcaf6dd7b0fb33acfc33bfcc3c3bb34a133b490a074"
+  },
+  {
+    "文件": "00_构型与模型综述/PX4_官方仿真文档.html",
+    "来源": "https://docs.px4.io/main/en/simulation/",
+    "状态": "已下载",
+    "SHA256": "d11e7e1751ab1513d123989cd4a7c0e289f4ad54725533fbb524a11fee2dc7e2"
+  },
+  {
+    "文件": "00_构型与模型综述/2024综述_官方页面.html",
+    "来源": "https://www.mdpi.com/2504-446X/8/2/35",
+    "状态": "未下载",
+    "原因": "HTTP Error 403: Forbidden"
+  },
+  {
+    "文件": "06_任务与物品/Peli_2025_官方目录.pdf",
+    "来源": "https://media.peli.com/docs/catalogs/peli-2025-catalogue-protector.pdf",
+    "状态": "已下载",
+    "SHA256": "3021e188f35e17445ebb77986d909b1420354e403e0e1e3d01b300fc8bf36e84"
+  }
+]

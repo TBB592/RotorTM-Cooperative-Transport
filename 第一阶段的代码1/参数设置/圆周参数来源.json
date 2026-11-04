@@ -1,0 +1,80 @@
+{
+  "成功运行记录": "/mnt/c/Users/lenovo/Desktop/空中合力/数据/圆周运输/第0007次_2026年10月31日_21时40分03秒",
+  "冻结参数原路径": "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635",
+  "参数核对": [
+    {
+      "原运行文件": "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/gains/editor1_control_gains.yaml",
+      "与成功记录一致": true
+    },
+    {
+      "原运行文件": "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/gains/editor2_control_gains.yaml",
+      "与成功记录一致": true
+    },
+    {
+      "原运行文件": "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/gains/editor3_control_gains.yaml",
+      "与成功记录一致": true
+    },
+    {
+      "原运行文件": "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/gains/payload.yaml",
+      "与成功记录一致": true
+    },
+    {
+      "原运行文件": "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/nominal/mechanism.yaml",
+      "与成功记录一致": true
+    },
+    {
+      "原运行文件": "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/nominal/payload.yaml",
+      "与成功记录一致": true
+    },
+    {
+      "原运行文件": "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/nominal/rope.yaml",
+      "与成功记录一致": true
+    },
+    {
+      "原运行文件": "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/nominal/uav_params/editor1.yaml",
+      "与成功记录一致": true
+    },
+    {
+      "原运行文件": "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/nominal/uav_params/editor2.yaml",
+      "与成功记录一致": true
+    },
+    {
+      "原运行文件": "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/nominal/uav_params/editor3.yaml",
+      "与成功记录一致": true
+    },
+    {
+      "原运行文件": "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/physical/mechanism.yaml",
+      "与成功记录一致": true
+    },
+    {
+      "原运行文件": "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/physical/payload.yaml",
+      "与成功记录一致": true
+    },
+    {
+      "原运行文件": "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/physical/rope.yaml",
+      "与成功记录一致": true
+    },
+    {
+      "原运行文件": "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/physical/uav_params/editor1.yaml",
+      "与成功记录一致": true
+    },
+    {
+      "原运行文件": "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/physical/uav_params/editor2.yaml",
+      "与成功记录一致": true
+    },
+    {
+      "原运行文件": "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/physical/uav_params/editor3.yaml",
+      "与成功记录一致": true
+    },
+    {
+      "原运行文件": "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/ros_parameters.yaml",
+      "与成功记录一致": true
+    },
+    {
+      "原运行文件": "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/scene.launch",
+      "与成功记录一致": true
+    }
+  ],
+  "全部核对一致": true,
+  "说明": "只冻结原有参数并重定位参数路径，不修改质量、控制增益或绳索模型；旧版使用历史改进模型，不称为纯原版RotorTM。"
+}

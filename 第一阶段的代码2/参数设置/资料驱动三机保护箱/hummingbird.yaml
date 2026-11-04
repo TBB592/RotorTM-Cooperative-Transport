@@ -1,0 +1,19 @@
+arm_length: 0.17
+inertia:
+  Ixx: 0.00264
+  Ixy: 0.0
+  Ixz: 0.0
+  Iyx: 0.0
+  Iyy: 0.00264
+  Iyz: 0.0
+  Izx: 0.0
+  Izy: 0.0
+  Izz: 0.00496
+mass: 0.5
+max_angle: 80
+max_rpm: 7500
+mesh_path: package://rotor_tm/mesh/uav/hummingbird.mesh
+min_rpm: 1500
+motor_coefficients: 5.55e-08
+num_props: 4
+uav_name: hummingbird

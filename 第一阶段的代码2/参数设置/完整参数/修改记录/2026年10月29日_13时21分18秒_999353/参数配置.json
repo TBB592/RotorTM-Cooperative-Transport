@@ -1,0 +1,578 @@
+{
+  "version": 2.0,
+  "physical": {
+    "payload": {
+      "mass": 0.5,
+      "inertia": {
+        "Ixx": 0.011241355971223022,
+        "Ixy": 0.0,
+        "Ixz": 0.0,
+        "Iyx": 0.0,
+        "Iyy": 0.011241355971223022,
+        "Iyz": 0.0,
+        "Izx": 0.0,
+        "Izy": 0.0,
+        "Izz": 0.02240969147482014
+      },
+      "mesh_path": "package://rotor_tm/mesh/triangular_payload.STL",
+      "mesh_offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "center_of_mass_m": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "mechanism": {
+      "mechanism_type": "Cable",
+      "num_of_robots": 3,
+      "rho": [
+        {
+          "x": -0.154,
+          "y": -0.267,
+          "z": 0.01125
+        },
+        {
+          "x": 0.3083,
+          "y": 0.0,
+          "z": 0.01125
+        },
+        {
+          "x": -0.154,
+          "y": 0.267,
+          "z": 0.01125
+        }
+      ],
+      "cable_length": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "robot_list": [
+        "snapdragonfly",
+        "snapdragonfly",
+        "snapdragonfly"
+      ]
+    },
+    "uavs": [
+      {
+        "uav_name": "dragonfly",
+        "mass": 0.25,
+        "inertia": {
+          "Ixx": 0.000601,
+          "Ixy": 0.0,
+          "Ixz": 0.0,
+          "Iyx": 0.0,
+          "Iyy": 0.000589,
+          "Iyz": 0.0,
+          "Izx": 0.0,
+          "Izy": 0.0,
+          "Izz": 0.001076
+        },
+        "arm_length": 0.1075,
+        "max_angle": 80.0,
+        "num_props": 4,
+        "max_rpm": 16400.0,
+        "min_rpm": 5500.0,
+        "motor_coefficients": 3.9408732e-09,
+        "mesh_path": "package://rotor_tm/mesh/uav/snapdragonflight.stl"
+      },
+      {
+        "uav_name": "dragonfly",
+        "mass": 0.25,
+        "inertia": {
+          "Ixx": 0.000601,
+          "Ixy": 0.0,
+          "Ixz": 0.0,
+          "Iyx": 0.0,
+          "Iyy": 0.000589,
+          "Iyz": 0.0,
+          "Izx": 0.0,
+          "Izy": 0.0,
+          "Izz": 0.001076
+        },
+        "arm_length": 0.1075,
+        "max_angle": 80.0,
+        "num_props": 4,
+        "max_rpm": 16400.0,
+        "min_rpm": 5500.0,
+        "motor_coefficients": 3.9408732e-09,
+        "mesh_path": "package://rotor_tm/mesh/uav/snapdragonflight.stl"
+      },
+      {
+        "uav_name": "dragonfly",
+        "mass": 0.25,
+        "inertia": {
+          "Ixx": 0.000601,
+          "Ixy": 0.0,
+          "Ixz": 0.0,
+          "Iyx": 0.0,
+          "Iyy": 0.000589,
+          "Iyz": 0.0,
+          "Izx": 0.0,
+          "Izy": 0.0,
+          "Izz": 0.001076
+        },
+        "arm_length": 0.1075,
+        "max_angle": 80.0,
+        "num_props": 4,
+        "max_rpm": 16400.0,
+        "min_rpm": 5500.0,
+        "motor_coefficients": 3.9408732e-09,
+        "mesh_path": "package://rotor_tm/mesh/uav/snapdragonflight.stl"
+      }
+    ],
+    "rope": {
+      "material": {
+        "linear_density_kg_per_m": 0.006,
+        "axial_rigidity_N": 500.0,
+        "axial_viscosity_N_s": 5.0,
+        "linear_drag_N_s_per_m2": 0.0
+      },
+      "numerics": {
+        "segments": 1,
+        "max_substep_s": 0.001,
+        "simulation_step_s": 0.01
+      },
+      "initial_payload_position_m": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "visual_diameter_m": 0.004,
+      "takeoff": {
+        "free_speed": 0.5,
+        "capture_speed": 0.04,
+        "lift_speed": 0.45,
+        "formation_speed": 0.35,
+        "free_acceleration": 0.5,
+        "capture_acceleration": 0.15,
+        "lift_acceleration": 0.35,
+        "formation_acceleration": 0.35,
+        "capture_margin": 0.02,
+        "min_reference_duration": 0.5,
+        "readiness_position": 0.04,
+        "readiness_speed": 0.05,
+        "readiness_tilt_deg": 3.0,
+        "readiness_uav_speed": 0.1,
+        "handover_dwell": 0.6
+      }
+    }
+  },
+  "nominal": {
+    "payload": {
+      "mass": 0.5,
+      "inertia": {
+        "Ixx": 0.011241355971223022,
+        "Ixy": 0.0,
+        "Ixz": 0.0,
+        "Iyx": 0.0,
+        "Iyy": 0.011241355971223022,
+        "Iyz": 0.0,
+        "Izx": 0.0,
+        "Izy": 0.0,
+        "Izz": 0.02240969147482014
+      },
+      "mesh_path": "package://rotor_tm/mesh/triangular_payload.STL",
+      "mesh_offset": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "center_of_mass_m": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "mechanism": {
+      "mechanism_type": "Cable",
+      "num_of_robots": 3,
+      "rho": [
+        {
+          "x": -0.154,
+          "y": -0.267,
+          "z": 0.01125
+        },
+        {
+          "x": 0.3083,
+          "y": 0.0,
+          "z": 0.01125
+        },
+        {
+          "x": -0.154,
+          "y": 0.267,
+          "z": 0.01125
+        }
+      ],
+      "cable_length": [
+        1.0,
+        2.0,
+        1.0
+      ],
+      "robot_list": [
+        "snapdragonfly",
+        "snapdragonfly",
+        "snapdragonfly"
+      ]
+    },
+    "uavs": [
+      {
+        "uav_name": "dragonfly",
+        "mass": 0.25,
+        "inertia": {
+          "Ixx": 0.000601,
+          "Ixy": 0.0,
+          "Ixz": 0.0,
+          "Iyx": 0.0,
+          "Iyy": 0.000589,
+          "Iyz": 0.0,
+          "Izx": 0.0,
+          "Izy": 0.0,
+          "Izz": 0.001076
+        },
+        "arm_length": 0.1075,
+        "max_angle": 80.0,
+        "num_props": 4,
+        "max_rpm": 16400.0,
+        "min_rpm": 5500.0,
+        "motor_coefficients": 3.9408732e-09,
+        "mesh_path": "package://rotor_tm/mesh/uav/snapdragonflight.stl"
+      },
+      {
+        "uav_name": "dragonfly",
+        "mass": 0.25,
+        "inertia": {
+          "Ixx": 0.000601,
+          "Ixy": 0.0,
+          "Ixz": 0.0,
+          "Iyx": 0.0,
+          "Iyy": 0.000589,
+          "Iyz": 0.0,
+          "Izx": 0.0,
+          "Izy": 0.0,
+          "Izz": 0.001076
+        },
+        "arm_length": 0.1075,
+        "max_angle": 80.0,
+        "num_props": 4,
+        "max_rpm": 16400.0,
+        "min_rpm": 5500.0,
+        "motor_coefficients": 3.9408732e-09,
+        "mesh_path": "package://rotor_tm/mesh/uav/snapdragonflight.stl"
+      },
+      {
+        "uav_name": "dragonfly",
+        "mass": 0.25,
+        "inertia": {
+          "Ixx": 0.000601,
+          "Ixy": 0.0,
+          "Ixz": 0.0,
+          "Iyx": 0.0,
+          "Iyy": 0.000589,
+          "Iyz": 0.0,
+          "Izx": 0.0,
+          "Izy": 0.0,
+          "Izz": 0.001076
+        },
+        "arm_length": 0.1075,
+        "max_angle": 80.0,
+        "num_props": 4,
+        "max_rpm": 16400.0,
+        "min_rpm": 5500.0,
+        "motor_coefficients": 3.9408732e-09,
+        "mesh_path": "package://rotor_tm/mesh/uav/snapdragonflight.stl"
+      }
+    ],
+    "rope": {
+      "material": {
+        "linear_density_kg_per_m": 0.006,
+        "axial_rigidity_N": 500.0,
+        "axial_viscosity_N_s": 5.0,
+        "linear_drag_N_s_per_m2": 0.0
+      },
+      "numerics": {
+        "segments": 1,
+        "max_substep_s": 0.001,
+        "simulation_step_s": 0.01
+      },
+      "initial_payload_position_m": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "visual_diameter_m": 0.004,
+      "takeoff": {
+        "free_speed": 0.5,
+        "capture_speed": 0.04,
+        "lift_speed": 0.45,
+        "formation_speed": 0.35,
+        "free_acceleration": 0.5,
+        "capture_acceleration": 0.15,
+        "lift_acceleration": 0.35,
+        "formation_acceleration": 0.35,
+        "capture_margin": 0.02,
+        "min_reference_duration": 0.5,
+        "readiness_position": 0.04,
+        "readiness_speed": 0.05,
+        "readiness_tilt_deg": 3.0,
+        "readiness_uav_speed": 0.1,
+        "handover_dwell": 0.6
+      }
+    }
+  },
+  "match_nominal": true,
+  "payload_gains": {
+    "pos": {
+      "x": 3.08,
+      "y": 3.08,
+      "z": 6.25
+    },
+    "vel": {
+      "x": 2.15,
+      "y": 2.15,
+      "z": 3.42
+    },
+    "rot": {
+      "x": 0.55,
+      "y": 0.5,
+      "z": 0.16
+    },
+    "ang": {
+      "x": 0.162,
+      "y": 0.162,
+      "z": 0.068
+    }
+  },
+  "uav_gains": [
+    {
+      "pos": {
+        "x": 6.0,
+        "y": 6.0,
+        "z": 10.0
+      },
+      "vel": {
+        "x": 3.0,
+        "y": 3.0,
+        "z": 6.0
+      },
+      "rot": {
+        "x": 0.25,
+        "y": 0.25,
+        "z": 0.08
+      },
+      "ang": {
+        "x": 0.025,
+        "y": 0.025,
+        "z": 0.005
+      },
+      "xi": {
+        "x": 16.0,
+        "y": 16.0,
+        "z": 16.0
+      },
+      "omg": {
+        "x": 6.7,
+        "y": 6.7,
+        "z": 3.1
+      }
+    },
+    {
+      "pos": {
+        "x": 6.0,
+        "y": 6.0,
+        "z": 10.0
+      },
+      "vel": {
+        "x": 3.0,
+        "y": 3.0,
+        "z": 6.0
+      },
+      "rot": {
+        "x": 0.25,
+        "y": 0.25,
+        "z": 0.08
+      },
+      "ang": {
+        "x": 0.025,
+        "y": 0.025,
+        "z": 0.005
+      },
+      "xi": {
+        "x": 16.0,
+        "y": 16.0,
+        "z": 16.0
+      },
+      "omg": {
+        "x": 6.7,
+        "y": 6.7,
+        "z": 3.1
+      }
+    },
+    {
+      "pos": {
+        "x": 6.0,
+        "y": 6.0,
+        "z": 10.0
+      },
+      "vel": {
+        "x": 3.0,
+        "y": 3.0,
+        "z": 6.0
+      },
+      "rot": {
+        "x": 0.25,
+        "y": 0.25,
+        "z": 0.08
+      },
+      "ang": {
+        "x": 0.025,
+        "y": 0.025,
+        "z": 0.005
+      },
+      "xi": {
+        "x": 16.0,
+        "y": 16.0,
+        "z": 16.0
+      },
+      "omg": {
+        "x": 6.7,
+        "y": 6.7,
+        "z": 3.1
+      }
+    }
+  ],
+  "mission": {
+    "radius_m": 1.0,
+    "period_s": 10.0,
+    "turns": 2,
+    "height_m": 1.0,
+    "hold_s": 5.0,
+    "angular_acceleration_rad_s2": 0.07853981633974483,
+    "sample_rate_hz": 20.0,
+    "payload_return_tolerance_m": 0.03,
+    "uav_return_tolerance_m": 0.05,
+    "return_speed_tolerance_m_s": 0.03
+  },
+  "initial": {
+    "ground_payload_height_m": 0.04,
+    "ground_uav_height_m": 0.08,
+    "ground_spread_m": 0.65,
+    "uav_position_offsets_m": [
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "body_quaternions_wxyz": [
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "body_velocities_m_s": [
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "body_angular_velocities_rad_s": [
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ]
+    ]
+  },
+  "launch": {
+    "ground_start": true,
+    "gui": true,
+    "tension_feedback": true,
+    "height_bias": true,
+    "height_bias_gain": 2.0,
+    "height_bias_limit": 2.0,
+    "match_rope_parameters": true,
+    "handover_duration": 0.0,
+    "sensor_seed": 1,
+    "sensor_delay": 0.0,
+    "position_noise": 0.0,
+    "velocity_noise": 0.0,
+    "attitude_noise": 0.0,
+    "omega_noise": 0.0,
+    "force_noise": 0.0,
+    "yaw_force_ratio": 0.01,
+    "record_data": true,
+    "record_replay": false
+  },
+  "feedback": {
+    "gain": 0.3,
+    "limit": 0.25,
+    "tau": 0.05,
+    "timeout": 0.25
+  }
+}

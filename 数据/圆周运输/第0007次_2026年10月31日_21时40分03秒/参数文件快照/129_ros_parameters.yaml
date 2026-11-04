@@ -1,0 +1,73 @@
+mission:
+  radius_m: 0.7
+  period_s: 12.0
+  turns: 2
+  height_m: 1.2
+  hold_s: 5.0
+  angular_acceleration_rad_s2: 0.12
+  sample_rate_hz: 20.0
+  payload_return_tolerance_m: 0.03
+  uav_return_tolerance_m: 0.05
+  return_speed_tolerance_m_s: 0.03
+initial:
+  ground_payload_height_m: 0.04
+  ground_uav_height_m: 0.08
+  ground_spread_m: 0.65
+  uav_position_offsets_m:
+  - - 0.0
+    - 0.0
+    - 0.0
+  - - 0.0
+    - 0.0
+    - 0.0
+  - - 0.0
+    - 0.0
+    - 0.0
+  body_quaternions_wxyz:
+  - - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+  - - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+  - - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+  - - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+  body_velocities_m_s:
+  - - 0.01
+    - 0.0
+    - 0.0
+  - - 0.0
+    - 0.0
+    - 0.0
+  - - 0.0
+    - 0.0
+    - 0.0
+  - - 0.0
+    - 0.0
+    - 0.0
+  body_angular_velocities_rad_s:
+  - - 0.0
+    - 0.0
+    - 0.0
+  - - 0.0
+    - 0.0
+    - 0.0
+  - - 0.0
+    - 0.0
+    - 0.0
+  - - 0.0
+    - 0.0
+    - 0.0
+feedback:
+  gain: 0.27
+  limit: 0.25
+  tau: 0.05
+  timeout: 0.25

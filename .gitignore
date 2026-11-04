@@ -1,11 +1,11 @@
 __pycache__/
 *.py[cod]
+.pytest_cache/
 .venv/
 venv/
 build/
 devel/
 install/
-data/
 *.bag
 *.bag.active
 *.log
@@ -17,3 +17,5 @@ data/
 .env.*
 *.pem
 *.key
+*.mp4
+交付包*.zip

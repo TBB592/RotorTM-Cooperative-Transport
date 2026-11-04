@@ -1,0 +1,16 @@
+{
+  "root": "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config",
+  "files": {
+    "load_params/triangular_payload.yaml": "# payload inertia parameters\nmass: 0.278\ninertia: {Ixx: 0.00625019392, Ixy: 0.0, Ixz: 0.0, Iyx: 0.0, Iyy: 0.00625019392, Iyz: 0.0, Izx: 0.0, Izy: 0.0, Izz: 0.01245978846}\n\n# path to payload mesh\nmesh_path: \"package://rotor_tm/mesh/triangular_payload.STL\"\n",
+    "attach_mechanism/cable/3_robots_triangular_payload_1m.yaml": "# Define the type of the connection\nmechanism_type: \"Cable\" \n\n# Define the total number of robots\nnum_of_robots: 3\n\n# Define where the cable is attached at\nrho: \n  - {x: -0.1540, y: -0.267, z: 0.01125}\n  - {x: 0.3083,  y: 0.0000, z: 0.01125}\n  - {x: -0.1540, y: 0.267,  z: 0.01125}\n\n# Define the cable length\ncable_length: [1.0,1.0,1.0]\n\n# Define the types of robots attach to the payload\nrobot_list: [\"snapdragonfly\",\"snapdragonfly\",\"snapdragonfly\"]\n\n",
+    "rope_params/hybrid_cables.yaml": "# EXAMPLE properties, not measured material data.\n# One unilateral Kelvin-Voigt link per rope; mass split between endpoints.\n# Slack links are dashed endpoint connectors; their physical shape is unresolved.\nmaterial:\n  linear_density_kg_per_m: 0.006\n  axial_rigidity_N: 500.0\n  axial_viscosity_N_s: 5.0\n  linear_drag_N_s_per_m2: 0.0\nnumerics:\n  segments: 1\n  max_substep_s: 0.001\ninitial_payload_position_m: [0.0, 0.0, 1.0]\nvisual_diameter_m: 0.004\n\n# Reference motion limits are design settings, not measured flight data.\ntakeoff:\n  free_speed: 0.5\n  capture_speed: 0.04\n  lift_speed: 0.45\n  formation_speed: 0.35\n  free_acceleration: 0.5\n  capture_acceleration: 0.15\n  lift_acceleration: 0.35\n  formation_acceleration: 0.35\n  capture_margin: 0.02\n  min_reference_duration: 0.5\n  readiness_position: 0.04\n  readiness_speed: 0.05\n  readiness_tilt_deg: 3.0\n  readiness_uav_speed: 0.1\n  handover_dwell: 0.6\n",
+    "uav_params/snapdragonfly.yaml": "uav_name: \"dragonfly\"\nmass: 0.25\ninertia: {Ixx: 0.000601, Ixy: 0.0, Ixz: 0.0, Iyx: 0.0, Iyy: 0.000589, Iyz: 0.0, Izx: 0.0, Izy: 0.0, Izz: 0.001076}\narm_length: 0.1075 \n\nmax_angle: 80 #degree\n\nnum_props: 4\nmax_rpm: 16400\nmin_rpm: 5500\nmotor_coefficients: 3.9408732e-9 # N/rpm^2\n\nmesh_path: \"package://rotor_tm/mesh/uav/snapdragonflight.stl\"\n"
+  },
+  "hashes": {
+    "load_params/triangular_payload.yaml": "0673a4650cfc1c9e1006e009b017b163dd1049d35064f36e9a4d307c74c50633",
+    "attach_mechanism/cable/3_robots_triangular_payload_1m.yaml": "d56981b9c8498c7b69945404e26f18366736d3ce7c03a6dd399e1a084cf38345",
+    "rope_params/hybrid_cables.yaml": "da2ca7f4f6ea7a48605e056885effd748f62f05085277089d31b1a723131f9ec",
+    "uav_params/snapdragonfly.yaml": "d5f20f86908ba10074dfba788dd29f799edebd9cc1d71dcdc260490dda49e155"
+  },
+  "scene_status": "未连接到仿真节点；如窗口仍在，请先结束原场景再启动。"
+}

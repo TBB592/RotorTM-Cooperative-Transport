@@ -1,0 +1,7 @@
+{
+  "payload.yaml": "cdb4e67f0881e1b353768cdb8ec259b5665a5eb4ea91af1839e735153b82dd39",
+  "mechanism.yaml": "cf733bedde405cbdf9a650aa600e7bb5a572a2382792c3a1267867943f752ae7",
+  "research600.yaml": "5e7de37aa2973b2a8429cefe620899a202a45f6afc5b7b2f7f260452ac426c1e",
+  "payload_gains.yaml": "9f46f71a4b8b759fe549c83c5e80dc89ad708a409af8034a543648a6f7092347",
+  "research600_control_gains.yaml": "c24b91acba6e54c3c34ac9cbfbf6af7510d177ba30129e29ae2d6cf9d0845c77"
+}

@@ -1,0 +1,20 @@
+mechanism_type: Cable
+num_of_robots: 3
+rho:
+- x: -0.154
+  y: -0.267
+  z: 0.01125
+- x: 0.3083
+  y: 0.0
+  z: 0.01125
+- x: -0.154
+  y: 0.267
+  z: 0.01125
+cable_length:
+- 1.0
+- 2.0
+- 1.0
+robot_list:
+- editor1
+- editor2
+- editor3

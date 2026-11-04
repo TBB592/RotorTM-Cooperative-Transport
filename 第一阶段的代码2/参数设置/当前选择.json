@@ -1,0 +1,32 @@
+{
+  "settings": {
+    "载荷本体质量_千克": 0.5,
+    "绳索1自然长度_米": 1.0,
+    "绳索2自然长度_米": 2.0,
+    "绳索3自然长度_米": 1.0,
+    "绳索线密度_千克每米": 0.006,
+    "轴向刚度_牛": 500.0,
+    "轴向黏性系数_牛秒": 5.0,
+    "配重质量_千克": 0.0,
+    "配重位置X_米": 0.15,
+    "配重位置Y_米": 0.0,
+    "配重位置Z_米": 0.0
+  },
+  "snapshot": {
+    "root": "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config",
+    "files": {
+      "load_params/triangular_payload.yaml": "mass: 0.5\ninertia:\n  Ixx: 0.011241355971223022\n  Ixy: 0.0\n  Ixz: 0.0\n  Iyx: 0.0\n  Iyy: 0.011241355971223022\n  Iyz: 0.0\n  Izx: 0.0\n  Izy: 0.0\n  Izz: 0.02240969147482014\nmesh_path: package://rotor_tm/mesh/triangular_payload.STL\nmesh_offset:\n- 0.0\n- 0.0\n- 0.0\n",
+      "attach_mechanism/cable/3_robots_triangular_payload_1m.yaml": "mechanism_type: Cable\nnum_of_robots: 3\nrho:\n- x: -0.154\n  y: -0.267\n  z: 0.01125\n- x: 0.3083\n  y: 0.0\n  z: 0.01125\n- x: -0.154\n  y: 0.267\n  z: 0.01125\ncable_length:\n- 1.0\n- 2.0\n- 1.0\nrobot_list:\n- snapdragonfly\n- snapdragonfly\n- snapdragonfly\n",
+      "rope_params/hybrid_cables.yaml": "material:\n  linear_density_kg_per_m: 0.006\n  axial_rigidity_N: 500.0\n  axial_viscosity_N_s: 5.0\n  linear_drag_N_s_per_m2: 0.0\nnumerics:\n  segments: 1\n  max_substep_s: 0.001\ninitial_payload_position_m:\n- 0.0\n- 0.0\n- 1.0\nvisual_diameter_m: 0.004\ntakeoff:\n  free_speed: 0.5\n  capture_speed: 0.04\n  lift_speed: 0.45\n  formation_speed: 0.35\n  free_acceleration: 0.5\n  capture_acceleration: 0.15\n  lift_acceleration: 0.35\n  formation_acceleration: 0.35\n  capture_margin: 0.02\n  min_reference_duration: 0.5\n  readiness_position: 0.04\n  readiness_speed: 0.05\n  readiness_tilt_deg: 3.0\n  readiness_uav_speed: 0.1\n  handover_dwell: 0.6\n",
+      "uav_params/snapdragonfly.yaml": "uav_name: \"dragonfly\"\nmass: 0.25\ninertia: {Ixx: 0.000601, Ixy: 0.0, Ixz: 0.0, Iyx: 0.0, Iyy: 0.000589, Iyz: 0.0, Izx: 0.0, Izy: 0.0, Izz: 0.001076}\narm_length: 0.1075 \n\nmax_angle: 80 #degree\n\nnum_props: 4\nmax_rpm: 16400\nmin_rpm: 5500\nmotor_coefficients: 3.9408732e-9 # N/rpm^2\n\nmesh_path: \"package://rotor_tm/mesh/uav/snapdragonflight.stl\"\n"
+    },
+    "hashes": {
+      "load_params/triangular_payload.yaml": "8d6829bbd9189ff214ac6b20729881132399b6686cdf8c3f5a278054e0a91f3a",
+      "attach_mechanism/cable/3_robots_triangular_payload_1m.yaml": "0102acb77e77548a53181da0cc55947889f5dbaae1c8b4beee078c8b4586edd1",
+      "rope_params/hybrid_cables.yaml": "02359c3ce62141d11e356a00d9f93bc11bdd8a82a2cfd5d60fcad2b36990a949",
+      "uav_params/snapdragonfly.yaml": "d5f20f86908ba10074dfba788dd29f799edebd9cc1d71dcdc260490dda49e155"
+    },
+    "backup": "/root/rotortm_parameter_backups/20261028_213110_711022",
+    "scene_status": "未连接到仿真节点；如窗口仍在，请先结束原场景再启动。"
+  }
+}

@@ -1,0 +1,269 @@
+{
+  "status": "passed",
+  "checks": [
+    "独立机体质量",
+    "真实绳长",
+    "独立名义质量",
+    "冻结初始速度",
+    "任务参数",
+    "反馈系数参数",
+    "实际状态消息"
+  ],
+  "scope": "独立端口11428真实ROS加载核验，不是运输稳定性验收",
+  "physical": {
+    "body_masses_kg": [
+      0.2888,
+      0.2533,
+      0.29359999999999997,
+      0.2539
+    ],
+    "inertias_kg_m2": [
+      [
+        [
+          0.011755863665994489,
+          2.467139908587257e-05,
+          -1.1695637119114056e-08
+        ],
+        [
+          2.467139908587257e-05,
+          0.01175560293036014,
+          -1.7348528393351796e-06
+        ],
+        [
+          -1.1695637119114056e-08,
+          -1.7348528393351796e-06,
+          0.02343581461037693
+        ]
+      ],
+      [
+        [
+          0.000601,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.000589,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.001076
+        ]
+      ],
+      [
+        [
+          0.000601,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.000589,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.001076
+        ]
+      ],
+      [
+        [
+          0.000601,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.000589,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.001076
+        ]
+      ]
+    ],
+    "anchors_m": [
+      [
+        -0.15400373961218836,
+        -0.26755470914127427,
+        0.010829293628808865
+      ],
+      [
+        0.30829626038781166,
+        -0.0005547091412742385,
+        0.010829293628808865
+      ],
+      [
+        -0.15400373961218836,
+        0.26644529085872576,
+        0.010829293628808865
+      ]
+    ],
+    "reference_shift_from_config_m": [
+      3.7396121883648407e-06,
+      0.0005547091412742385,
+      0.00042070637119113574
+    ],
+    "cable_lengths_m": [
+      1.1,
+      1.2,
+      1.3
+    ],
+    "rope_material_example": {
+      "linear_density_kg_per_m": 0.006,
+      "axial_rigidity_N": 500.0,
+      "axial_viscosity_N_s": 5.0,
+      "linear_drag_N_s_per_m2": 0.0
+    }
+  },
+  "nominal": {
+    "body_masses_kg": [
+      0.31079999999999997,
+      0.2533,
+      0.2536,
+      0.2539
+    ],
+    "inertias_kg_m2": [
+      [
+        [
+          0.011755873574504874,
+          2.4671356679536673e-05,
+          -1.1727799227799702e-08
+        ],
+        [
+          2.4671356679536673e-05,
+          0.011755606548883253,
+          -1.7396235521235517e-06
+        ],
+        [
+          -1.1727799227799702e-08,
+          -1.7396235521235517e-06,
+          0.02343582090093597
+        ]
+      ],
+      [
+        [
+          0.000601,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.000589,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.001076
+        ]
+      ],
+      [
+        [
+          0.000601,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.000589,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.001076
+        ]
+      ],
+      [
+        [
+          0.000601,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.000589,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.001076
+        ]
+      ]
+    ],
+    "anchors_from_payload_reference_m": [
+      [
+        -0.1540034749034749,
+        -0.267515444015444,
+        0.010859073359073358
+      ],
+      [
+        0.3082965250965251,
+        -0.0005154440154440159,
+        0.010859073359073358
+      ],
+      [
+        -0.1540034749034749,
+        0.266484555984556,
+        0.010859073359073358
+      ]
+    ],
+    "lengths_m": [
+      1.1,
+      1.2,
+      1.3
+    ],
+    "max_thrust_N": [
+      4.239749023488,
+      4.239749023488,
+      4.239749023488
+    ],
+    "gravity_m_s2": 9.81,
+    "axial_rigidity_N": 500.0,
+    "sources": {
+      "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261028_215700_648920/nominal/payload.yaml": {
+        "sha256": "47e8dcab0e25e85571cb5b3561bbeebbf4a7cfca7c6b7df0b13de9b9bf9796d9"
+      },
+      "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261028_215700_648920/nominal/mechanism.yaml": {
+        "sha256": "6d6fae7846c20b8e8cd543560e5d7ae7d0e44b5994d174be5eb1b83ee55462c7"
+      },
+      "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261028_215700_648920/nominal/rope.yaml": {
+        "sha256": "6321c40c20137891a2543082ebd711482712aa173ee418440a7e1f08b8f06704"
+      },
+      "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261028_215700_648920/nominal/uav_params/editor1.yaml": {
+        "sha256": "2e4c277e8775a06c3e10df635b6e4838bf53c8f1079d24d9d1b5178e1a1b1224"
+      },
+      "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261028_215700_648920/nominal/uav_params/editor2.yaml": {
+        "sha256": "2e4c277e8775a06c3e10df635b6e4838bf53c8f1079d24d9d1b5178e1a1b1224"
+      },
+      "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261028_215700_648920/nominal/uav_params/editor3.yaml": {
+        "sha256": "2e4c277e8775a06c3e10df635b6e4838bf53c8f1079d24d9d1b5178e1a1b1224"
+      }
+    },
+    "reference_shift_from_base_payload_m": [
+      3.4749034749027225e-06,
+      0.0005154440154440159,
+      0.00039092664092664096
+    ],
+    "reference_frame": "declared payload plus compensated endpoint masses center of mass"
+  },
+  "mission": {
+    "radius_m": 0.7,
+    "period_s": 12.0,
+    "turns": 2,
+    "height_m": 1.2,
+    "hold_s": 5.0,
+    "angular_acceleration_rad_s2": 0.12,
+    "sample_rate_hz": 20.0,
+    "payload_return_tolerance_m": 0.03,
+    "uav_return_tolerance_m": 0.05,
+    "return_speed_tolerance_m_s": 0.03
+  }
+}

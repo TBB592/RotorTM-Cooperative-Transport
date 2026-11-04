@@ -1,0 +1,12 @@
+inertia:
+  Ixx: 0.03147579671942445
+  Ixy: 0.0
+  Ixz: 0.0
+  Iyx: 0.0
+  Iyy: 0.03147579671942445
+  Iyz: 0.0
+  Izx: 0.0
+  Izy: 0.0
+  Izz: 0.06274713612949638
+mass: 1.4
+mesh_path: package://rotor_tm/mesh/triangular_payload.STL

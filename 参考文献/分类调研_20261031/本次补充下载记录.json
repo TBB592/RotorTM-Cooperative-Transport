@@ -1,0 +1,144 @@
+[
+  {
+    "文件": "08_高水平期刊与综述\\TRO_2022_空中机器人操作器综述.pdf",
+    "来源": "https://hal.laas.fr/hal-03255846/document",
+    "发表或文档类型": "IEEE Transactions on Robotics 38(1), 626–645, 2022",
+    "与课题关系": "全领域综述；区分吊索连接和刚性连接，辅助选择构型；下载地址由作者主页提供",
+    "状态": "未下载",
+    "原因": "<urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1032)>"
+  },
+  {
+    "文件": "08_高水平期刊与综述\\TRO_2025_人机多无人机协同运输_2210.05894.pdf",
+    "来源": "https://arxiv.org/pdf/2210.05894",
+    "发表或文档类型": "IEEE Transactions on Robotics，DOI 10.1109/TRO.2024.3502508；下载公开作者版",
+    "与课题关系": "外力估计、导纳控制与受力分配；人机协作扩展参考，不作为课题必选功能",
+    "页数": 21,
+    "首页核对文字": "IEEE TRANSACTIONS ON ROBOTICS, 2024\n1\nHuman-Aware Physical Human-Robot Collaborative Transportation\nand Manipulation with Multiple Aerial Robots\nGuanrui Li∗, Xinyang Liu∗, and Giuseppe Loianno\nFig. 1: A human operator collaborates with three quadrotors, transporting and manipulating a payload. On the left: The\nquadrotors are moving to keep a distance from the human operator without affecting payload tracking. On the right: the aerial\nrobot team is transporting the payload using the human operator’s interactive force and moment as commands.\nAbstract—Human-robot interaction will play an essential role\nin various industries and daily tasks, enabling robots to effectively\ncollaborate with humans",
+    "状态": "已下载并核对文件格式",
+    "字节数": 17537598,
+    "SHA256": "342ca6c13a67f15277cdfd7fcbfbfa3119bb7e12196304ed662795034b04d963"
+  },
+  {
+    "文件": "08_高水平期刊与综述\\IJRR_2011_多机协同运输规划控制.pdf",
+    "来源": "https://citeseerx.ist.psu.edu/document?doi=1eb5160deb2102af4f59c7884c168d4275fb63f3&repid=rep1&type=pdf",
+    "发表或文档类型": "The International Journal of Robotics Research 30(3), 324–334, 2011；公开存档版本",
+    "与课题关系": "三机实验；平衡唯一性、构型约束、稳定性与规划；出版社下载403后尝试学术存档",
+    "状态": "未下载",
+    "原因": "HTTP Error 429: Too Many Requests"
+  },
+  {
+    "文件": "09_四机与不同连接方式\\四机弹性绳_几何控制_2111.00777v1.pdf",
+    "来源": "https://arxiv.org/pdf/2111.00777v1",
+    "发表或文档类型": "公开预印本；未核实期刊发表",
+    "与课题关系": "四机、刚体载荷、轴向弹性绳；理论与仿真，不当作四机实机证据",
+    "页数": 14,
+    "首页核对文字": "Geometric Control for Load Transportation with\nQuadrotor UAVs by Elastic Cables\nJacob R. Goodman1, Juan S. Cely1, Thomas Beckers2 and Leonardo J. Colombo1\nAbstract—Groups of unmanned aerial vehicles (UAVs) are in-\ncreasingly utilized in transportation task as the combined strength\nallows to increase the maximum payload. However, the resulting\nmechanical coupling of the UAVs impose new challenges in terms\nof the tracking control. Thus, we design a geometric trajectory\ntracking controller for the cooperative task of four quadrotor\nUAVs carrying and transporting a rigid body, which is attached\nto the quadrotors via inﬂexible elastic cables. The elasticity of the\ncables together with techniques ",
+    "状态": "已下载并核对文件格式",
+    "字节数": 825915,
+    "SHA256": "692277329d6b1809c8057fa3b84137a4628707bffc17e34c0e31282e820e9fd0"
+  },
+  {
+    "文件": "09_四机与不同连接方式\\RAL_三四机布局控制协同设计_2310.07649v4.pdf",
+    "来源": "https://arxiv.org/pdf/2310.07649v4",
+    "发表或文档类型": "IEEE RA-L，相关 DOI 10.1109/LRA.2025.3547307；下载作者公开版本v4",
+    "与课题关系": "三机与四机实机；刚性连接而非吊绳，作为连接方式对照",
+    "页数": 8,
+    "首页核对文字": "1\nAutomated Layout and Control Co-Design of\nRobust Multi-UAV Transportation Systems\nCarlo Bosio, Mark W. Mueller\nAbstract—The joint optimization of physical parameters and\ncontrollers in robotic systems is challenging. This is due to\nthe difficulties of predicting the effect that changes in physical\nparameters have on final performances. At the same time,\nphysical and morphological modifications can improve robot\ncapabilities, perhaps completely unlocking new skills and tasks.\nWe present a novel approach to co-optimize the physical layout\nand the control of a cooperative aerial transportation system.\nThe goal is to achieve the most precise and robust flight when\ncarrying a payload. We assume",
+    "状态": "已下载并核对文件格式",
+    "字节数": 2163377,
+    "SHA256": "6fa90a9a2860d4d54545a25f6746541bc002ef9f9473e545a8e8d9feecb99335"
+  },
+  {
+    "文件": "09_四机与不同连接方式\\非均匀载荷弹性柔性绳_2305.09175.pdf",
+    "来源": "https://arxiv.org/pdf/2305.09175",
+    "发表或文档类型": "公开预印本；未核实期刊发表",
+    "与课题关系": "任意机数模型候选；有质量弹簧阻尼离散绳，需进一步读全文核实适用条件",
+    "页数": 32,
+    "首页核对文字": "Cooperative Aerial Transportation of Nonuniform Load through\nQuadrotors by Elastic and Flexible Cables\nAli Akbar Rezaei Lori∗, Mohammad Danesh†, and Iman Izadi‡\nIsfahan University of Technology, Isfahan 84156-83111, Iran\nIn this paper, first the full dynamics of aerial transportation of a rigid body with arbitrary\nnumber of quadrotors is derived. Then a control strategy is proposed to convey the nonuniform\nrigid body appropriately to the desired trajectory. In the dynamical model of this transportation\nsystem, not only the load is considered as a nonuniform and non-homogeneous rigid body\nbut also mass, flexibility, and tension of the cables are considered. Each cable is modeled as\nsuccessive",
+    "状态": "已下载并核对文件格式",
+    "字节数": 6003360,
+    "SHA256": "83d73d8eba484cd6f4efb6e248cd94d39bd1ca183c0e6839a3ac67262625863d"
+  },
+  {
+    "文件": "10_经典顶会补充\\RSS_2009_多机协同操作运输.pdf",
+    "来源": "https://www.roboticsproceedings.org/rss05/p1.pdf",
+    "发表或文档类型": "Robotics: Science and Systems 2009，会议论文",
+    "与课题关系": "任意机数平衡，三机分析实验；正拉力与稳定构型",
+    "页数": 8,
+    "首页核对文字": "Cooperative Manipulation and Transportation\nwith Aerial Robots\nNathan Michael, Jonathan Fink, and Vijay Kumar\nUniversity of Pennsylvania\nPhiladelphia, Pennsylvania\nEmail: {nmichael, jonﬁnk, kumar}@grasp.upenn.edu\nAbstract—In this paper we consider the problem of controlling\nmultiple robots manipulating and transporting a payload in\nthree dimensions via cables. We develop robot conﬁgurations\nthat ensure static equilibrium of the payload at a desired pose\nwhile respecting constraints on the tension and provide analysis\nof payload stability for these conﬁgurations. We demonstrate\nour methods on a team of aerial robots via simulation and\nexperimentation.\nI. INTRODUCTION\nAerial transport of paylo",
+    "状态": "已下载并核对文件格式",
+    "字节数": 6305554,
+    "SHA256": "295a102d9f2ef3c32bb4cfea02dca5c44801e0ed9f46446974b34d4b44476c22"
+  },
+  {
+    "文件": "11_厂商官方技术文档\\DJI_FC30_绞盘用户指南.pdf",
+    "来源": "https://dl.djicdn.com/downloads/DJI_FlyCart_30/20240110/DJI_FlyCart_30_Winch_System_User_Guide.pdf",
+    "发表或文档类型": "DJI 官方用户指南 v1.0",
+    "与课题关系": "吊装、绞盘、称重与作业流程；不是协同控制算法公开",
+    "页数": 11,
+    "首页核对文字": "v1.0\nWinch System User Guide\n",
+    "状态": "已下载并核对文件格式",
+    "字节数": 8286589,
+    "SHA256": "d7661bf831e7b55bab44ec34c21a5e703a490811b7d4652ab34b9bf128249ca5"
+  },
+  {
+    "文件": "11_厂商官方技术文档\\DJI_FC100_旗舰绞盘产品信息.pdf",
+    "来源": "https://dl.djicdn.com/downloads/DJI_FlyCart_100/20250910/DJI_FlyCart_100_Flagship_Winch_System_Product_Info.pdf",
+    "发表或文档类型": "DJI 官方产品信息",
+    "与课题关系": "实际绞盘配置、使用与参数",
+    "页数": 8,
+    "首页核对文字": "DJI FlyCart 100 Flagship Winch \nSystem\nv1.0\nProduct Information\n产品信息\n產品資訊\n製品情報\n제품 정보\nProduktinformationen\nInformación del producto\nInformations sur le produit\nInformazioni sul prodotto\nProductinformatie\nInformações do produto\nInformações sobre o produto\nИнформация о продукте\nDJI and DJI FLYCART are trademarks of DJI.\nCopyright © 2025 DJI All Rights Reserved.\nYCBZSS00354802\nDJI shall mean SZ DJI TECHNOLOGY CO., LTD. and/or its affiliated \ncompanies where applicable.\nThis content is subject to change without prior notice.\nDownload the latest version from\nhttps://www.dji.com/flycart-100/downloads\n微信扫一扫关注\n大疆运载公众号\nContact \nDJI SUPPORT\n",
+    "状态": "已下载并核对文件格式",
+    "字节数": 1707550,
+    "SHA256": "d5937d2adfab519823e6398217db77be10f2f22d260097f84cc2be8c11029504"
+  },
+  {
+    "文件": "11_厂商官方技术文档\\DJI_FC100_维护手册.pdf",
+    "来源": "https://dl.djicdn.com/downloads/DJI_FlyCart_100/20251226/DJI_FlyCart_100_Maintenance_Manual_v1.0_en.pdf",
+    "发表或文档类型": "DJI 官方维护手册",
+    "与课题关系": "机体、吊索等维护检查，工程约束参考",
+    "页数": 12,
+    "首页核对文字": "Maintenance Manual\nv1.0\n2025.12\n",
+    "状态": "已下载并核对文件格式",
+    "字节数": 3622393,
+    "SHA256": "726d40a94fa2c9a16260fc9c03592c2dc9a31bf5502b61e0cbe155dd3d1cf387"
+  },
+  {
+    "文件": "11_厂商官方技术文档\\DJI_FC100_双电池吊运系统产品信息.pdf",
+    "来源": "https://dl.djicdn.com/downloads/DJI_FlyCart_100/20250910/DJI_Dual-Battery_Lifting_System_Product_Info.pdf",
+    "发表或文档类型": "DJI 官方产品信息",
+    "与课题关系": "实际吊装配置与使用要求",
+    "页数": 8,
+    "首页核对文字": "部件名称\n有害物质\n铅\n(Pb)\n汞\n(Hg)\n镉\n(Cd)\n六价铬\n(Cr(VI))\n多溴联苯\n(PBB)\n多溴二苯醚\n(PBDE)\n邻苯二甲酸二\n正丁酯(DBP)\n邻苯二甲酸二\n异丁酯(DIBP)\n邻苯二甲酸丁\n基苄酯(BBP)\n邻苯二甲酸二（2-\n乙基）己酯（DEHP）\n线路板\n×\n○\n○\n○\n○\n○\n○\n○\n○\n○\n外壳\n×\n○\n○\n○\n○\n○\n○\n○\n○\n○\n金属部件（铜合金）\n×\n○\n○\n○\n○\n○\n○\n○\n○\n○\n内部线材\n×\n○\n○\n○\n○\n○\n○\n○\n○\n○\n其他配件\n×\n○\n○\n○\n○\n○\n○\n○\n○\n○\n本表格依据SJ/T 11364 的规定编制。\n○：表示该有害物质在该部件所有均质材料中的含量均在GB/T 26572 规定的限量要求以下。\n×：表示该有害物质至少在该部件的某一均质材料中的含量超出GB/T 26572 规定的限量要求。\n（产品符合欧盟ROHS 指令环保要求）\nCet appareil at \nse recyclent\nÀ DÉPOSER\nEN MAGASIN\nÀ DÉPOSER\nEN DÉCHÈTERIE\nOU\nPoints de collecte sur www.quefairedemesdechets.fr\net\nse s accessoires\nDJI Dual-Battery Lifting System\nv1.0\nProduct Information\n产品信息\n產品資訊\n製品情報\n제품 정보\nProduktinformationen\nInformación del producto\nInformations sur le pro",
+    "状态": "已下载并核对文件格式",
+    "字节数": 1790739,
+    "SHA256": "8719f4c50101873c423df07c7e3f1308b173b33e63be738a66b146a959372c94"
+  },
+  {
+    "文件": "11_厂商官方技术文档\\DJI_FC100_官方规格.html",
+    "来源": "https://www.dji.com/flycart-100/specs",
+    "发表或文档类型": "DJI 官方网页快照，2026-10-31",
+    "与课题关系": "能力与试验条件；不能直接作为协同运输全套动力学参数",
+    "状态": "已下载并核对文件格式",
+    "字节数": 152295,
+    "SHA256": "db10f900650d36bd9621b7668f6988957783937bbba97559ca5f27553709af24"
+  },
+  {
+    "文件": "11_厂商官方技术文档\\DJI_PSDK_飞行控制.html",
+    "来源": "https://developer.dji.com/doc/payload-sdk-tutorial/en/function-set/basic-function/flight-control.html",
+    "发表或文档类型": "DJI Payload SDK 官方网页",
+    "与课题关系": "核实外部控制接口；不同平台支持情况需核查，不意味着FC100开放低层飞控",
+    "状态": "已下载并核对文件格式",
+    "字节数": 9520,
+    "SHA256": "ad3e0ae3c38d3e0b0bab24e35882639cdc553aa962f6ce2bf404f496a9e76866"
+  },
+  {
+    "文件": "11_厂商官方技术文档\\DJI_FC100_官方文档下载目录.html",
+    "来源": "https://www.dji.com/downloads/products/flycart-100",
+    "发表或文档类型": "DJI 官方网页快照",
+    "与课题关系": "其他版本、维护与吊运资料入口",
+    "状态": "已下载并核对文件格式",
+    "字节数": 867313,
+    "SHA256": "1e7f382cc08d454a0f13ec8ea212aa1319d10039dbad79075a1aec9e4f0e81d1"
+  }
+]

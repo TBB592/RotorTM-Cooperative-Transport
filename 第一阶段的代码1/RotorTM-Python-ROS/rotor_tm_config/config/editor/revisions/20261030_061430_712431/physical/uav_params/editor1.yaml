@@ -1,0 +1,19 @@
+uav_name: dragonfly
+mass: 0.25
+inertia:
+  Ixx: 0.000601
+  Ixy: 0.0
+  Ixz: 0.0
+  Iyx: 0.0
+  Iyy: 0.000589
+  Iyz: 0.0
+  Izx: 0.0
+  Izy: 0.0
+  Izz: 0.001076
+arm_length: 0.1075
+max_angle: 80.0
+num_props: 4
+max_rpm: 16400.0
+min_rpm: 5500.0
+motor_coefficients: 3.9408732e-09
+mesh_path: package://rotor_tm/mesh/uav/snapdragonflight.stl

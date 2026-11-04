@@ -1,0 +1,90 @@
+[
+  {
+    "分类": "01_模型与仿真",
+    "文件": "01_模型与仿真\\RotorTM_2205.05140.pdf",
+    "来源": "https://arxiv.org/pdf/2205.05140",
+    "状态": "已下载",
+    "字节数": 16115931,
+    "SHA256": "0faa575f6db1b84b1e003b698901243515022012cafae522a7b86de4299addb1"
+  },
+  {
+    "分类": "02_协同控制",
+    "文件": "02_协同控制\\Lee_2014_多机刚性载荷几何控制.pdf",
+    "来源": "https://arxiv.org/pdf/1403.3684",
+    "状态": "已下载",
+    "字节数": 1448836,
+    "SHA256": "311fe9dc334827134867fef9d03125f276975dc872d61ee56e12c9d61abee07f"
+  },
+  {
+    "分类": "02_协同控制",
+    "文件": "02_协同控制\\Li_Loianno_2023_多机载荷NMPC.pdf",
+    "来源": "https://arxiv.org/pdf/2303.06165",
+    "状态": "已下载",
+    "字节数": 5451885,
+    "SHA256": "685b1d37ec813f243757e957fac85b13c73a150bb183fa0c3e1f947e535aec6d"
+  },
+  {
+    "分类": "03_柔性绳索对照",
+    "文件": "03_柔性绳索对照\\Goodarzi_2015_多机柔性绳索动力学.pdf",
+    "来源": "https://arxiv.org/pdf/1501.04910",
+    "状态": "已下载",
+    "字节数": 1172551,
+    "SHA256": "9f01b1c3a9c5b466ceb0db1d6a86546c8b448e5334d141d47112bdd916dd9fa7"
+  },
+  {
+    "分类": "03_柔性绳索对照",
+    "文件": "03_柔性绳索对照\\Goodarzi_2015_多机柔性绳索稳定控制.pdf",
+    "来源": "https://arxiv.org/pdf/1511.02180",
+    "状态": "已下载",
+    "字节数": 8795285,
+    "SHA256": "4516a40c5a97051b2d4bd1ea47b4e041be9c8a82e230f7640162ed6ddb41a460"
+  },
+  {
+    "分类": "04_规划与算法选型",
+    "文件": "04_规划与算法选型\\MPC综述_2011.11104.pdf",
+    "来源": "https://arxiv.org/pdf/2011.11104",
+    "状态": "已下载",
+    "字节数": 1351616,
+    "SHA256": "8887f5c7e1bb5009b1f1765c7fecabfd8e18a35cd8c512ae6c4306f0b90de8b3"
+  },
+  {
+    "分类": "05_机型与开源参数",
+    "文件": "05_机型与开源参数\\Holybro_X500_V2_官方产品页.html",
+    "来源": "https://holybro.com/products/px4-development-kit-x500-v2",
+    "状态": "已下载",
+    "字节数": 515231,
+    "SHA256": "bf2ae23b20379291e978b62c5c214f51d3fd3a5e9c8fbb6d2fa193cb9f14ceab"
+  },
+  {
+    "分类": "05_机型与开源参数",
+    "文件": "05_机型与开源参数\\PX4_x500_电机模型.sdf",
+    "来源": "https://raw.githubusercontent.com/PX4/PX4-gazebo-models/main/models/x500/model.sdf",
+    "状态": "已下载",
+    "字节数": 3533,
+    "SHA256": "cb76a4afd439f253a8c516b1fcd3528f80347619cfa46bebb620557054fbf125"
+  },
+  {
+    "分类": "05_机型与开源参数",
+    "文件": "05_机型与开源参数\\PX4_x500_base_刚体与几何.sdf",
+    "来源": "https://raw.githubusercontent.com/PX4/PX4-gazebo-models/main/models/x500_base/model.sdf",
+    "状态": "已下载",
+    "字节数": 17726,
+    "SHA256": "6eccbff824a0e1ceaaf3bc12fe18cd0eb3ece890bf995a2607b477c3d2ae5772"
+  },
+  {
+    "分类": "06_任务与物品",
+    "文件": "06_任务与物品\\Pelican_1200_官方产品页.html",
+    "来源": "https://www.pelican.com/us/en/product/cases/protector/1200",
+    "状态": "已下载",
+    "字节数": 908066,
+    "SHA256": "58712fa1dacf49049654bbeb52d7eea5ae51531fd5d42345d4b2138fe029e17e"
+  },
+  {
+    "分类": "01_模型与仿真",
+    "来源": "https://github.com/arplaboratory/RotorTM/tree/7c70274c00174708b65cd518267c73d9c5abea99",
+    "提交": "7c70274c00174708b65cd518267c73d9c5abea99",
+    "状态": "已下载",
+    "源码位置": "C:\\Users\\lenovo\\Desktop\\空中合力\\第一阶段的代码\\开源基线\\RotorTM_7c70274c0017",
+    "SHA256": "c74c1cc88f9c39b1e9a4457c0598a45202672560da299e84e311b6d3e886ce45"
+  }
+]

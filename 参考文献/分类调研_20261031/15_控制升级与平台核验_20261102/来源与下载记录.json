@@ -1,0 +1,30 @@
+[
+  {
+    "文件": "Sun_Franchi_2023_全系统NMPC.pdf",
+    "网址": "https://arxiv.org/pdf/2301.08545",
+    "字节": 1752468,
+    "SHA256": "D297DDF8A392BA64BC621BF9F4C3B143E6D1838F6110CED017BA73A3080AC7FF",
+    "状态": "已下载"
+  },
+  {
+    "文件": "OSQP_标准MPC问题示例.html",
+    "网址": "https://osqp.org/docs/examples/mpc.html",
+    "字节": 147603,
+    "SHA256": "D7D0AFABEEF29E18BDA94CFEEF9BF37FE5CFCF9924BE91B1358470B831DBDA8B",
+    "状态": "已下载"
+  },
+  {
+    "文件": "PX4_Gazebo多机官方文档.html",
+    "网址": "https://docs.px4.io/main/en/sim_gazebo_gz/multi_vehicle_simulation",
+    "字节": 1077864,
+    "SHA256": "624526B9B0478454741D2E8EC5A0FCED36770603077DB27640734E6FC7396538",
+    "状态": "已下载"
+  },
+  {
+    "文件": "RotorTM_固定版本README.md",
+    "网址": "https://raw.githubusercontent.com/arplaboratory/RotorTM/7c70274c00174708b65cd518267c73d9c5abea99/README.md",
+    "字节": 9267,
+    "SHA256": "9A0EEB1EB1023AF925C9F04325B4C726BBDEEC1E85F1DE1AB3630BABA1A55D25",
+    "状态": "已下载"
+  }
+]

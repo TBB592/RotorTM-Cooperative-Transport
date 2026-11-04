@@ -1,0 +1,758 @@
+{
+  "scenario": "Three-UAV transport with endpoint-equivalent unilateral elastic-damped cables",
+  "radius_m": 1.0,
+  "period_s": 6.981317007977318,
+  "turns": 2,
+  "cruise_duration_s": 2.503478113338172,
+  "ramp_duration_s": 11.459155902616464,
+  "reference_total_duration_s": 25.4217899185711,
+  "payload_height_m": 1.0,
+  "cable_lengths_m": [
+    0.8,
+    0.8,
+    0.8
+  ],
+  "samples": 1326,
+  "position_rmse_m": 0.04412848355433885,
+  "max_position_error_m": 0.0883898145824603,
+  "max_tilt_deg": 0.1669230985827455,
+  "final_position_error_m": 3.8637384566883434e-05,
+  "actual_position_min_m": [
+    -2.049408665309676,
+    -1.0496400548585139,
+    0.9991991000269153
+  ],
+  "actual_position_max_m": [
+    0.03951226593254204,
+    1.0411643936082928,
+    1.0002995587461356
+  ],
+  "scope": "Example material parameters; endpoint-equivalent rope mass, no internal rope nodes; slack shape is unresolved and shown as dashed endpoint connectors. Not original paper results.",
+  "max_uav_tilt_deg": [
+    4.858009947377489,
+    4.841790239128641,
+    4.842695739334959
+  ],
+  "max_uav_speed_m_s": [
+    0.8862736126518294,
+    0.8868249228120291,
+    0.8866615572301538
+  ],
+  "max_reference_age_s": 0.009999990463256836,
+  "physical_parameter_snapshot": {
+    "body_masses_kg": [
+      0.5072,
+      0.2524,
+      0.2524,
+      0.2524
+    ],
+    "inertias_kg_m2": [
+      [
+        [
+          0.01158444148549747,
+          0.0,
+          -7.985015772871474e-09
+        ],
+        [
+          0.0,
+          0.011584208420475387,
+          0.0
+        ],
+        [
+          -7.985015772871474e-09,
+          0.0,
+          0.023093832809798057
+        ]
+      ],
+      [
+        [
+          0.000601,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.000589,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.001076
+        ]
+      ],
+      [
+        [
+          0.000601,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.000589,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.001076
+        ]
+      ],
+      [
+        [
+          0.000601,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.000589,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.001076
+        ]
+      ]
+    ],
+    "anchors_m": [
+      [
+        -0.1540014195583596,
+        -0.267,
+        0.011090299684542587
+      ],
+      [
+        0.3082985804416404,
+        0.0,
+        0.011090299684542587
+      ],
+      [
+        -0.1540014195583596,
+        0.267,
+        0.011090299684542587
+      ]
+    ],
+    "reference_shift_from_config_m": [
+      1.4195583596215712e-06,
+      0.0,
+      0.00015970031545741326
+    ],
+    "cable_lengths_m": [
+      0.8,
+      0.8,
+      0.8
+    ],
+    "rope_material_example": {
+      "linear_density_kg_per_m": 0.006,
+      "axial_rigidity_N": 500.0,
+      "axial_viscosity_N_s": 5.0,
+      "linear_drag_N_s_per_m2": 0.0
+    }
+  },
+  "takeoff_nominal_parameter_snapshot": {
+    "body_masses_kg": [
+      0.5072,
+      0.2524,
+      0.2524,
+      0.2524
+    ],
+    "inertias_kg_m2": [
+      [
+        [
+          0.01158444148549747,
+          0.0,
+          -7.985015772871474e-09
+        ],
+        [
+          0.0,
+          0.011584208420475387,
+          0.0
+        ],
+        [
+          -7.985015772871474e-09,
+          0.0,
+          0.023093832809798057
+        ]
+      ],
+      [
+        [
+          0.000601,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.000589,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.001076
+        ]
+      ],
+      [
+        [
+          0.000601,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.000589,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.001076
+        ]
+      ],
+      [
+        [
+          0.000601,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.000589,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.001076
+        ]
+      ]
+    ],
+    "anchors_from_payload_reference_m": [
+      [
+        -0.1540014195583596,
+        -0.267,
+        0.011090299684542587
+      ],
+      [
+        0.3082985804416404,
+        0.0,
+        0.011090299684542587
+      ],
+      [
+        -0.1540014195583596,
+        0.267,
+        0.011090299684542587
+      ]
+    ],
+    "lengths_m": [
+      0.8,
+      0.8,
+      0.8
+    ],
+    "max_thrust_N": [
+      4.239749023488,
+      4.239749023488,
+      4.239749023488
+    ],
+    "gravity_m_s2": 9.81,
+    "axial_rigidity_N": 500.0,
+    "sources": {
+      "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/nominal/payload.yaml": {
+        "sha256": "8d6829bbd9189ff214ac6b20729881132399b6686cdf8c3f5a278054e0a91f3a"
+      },
+      "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/nominal/mechanism.yaml": {
+        "sha256": "f65be9ca22ecdd08f17b6aa2d6f9821153c36d1089683c12952f6c0fd3576d55"
+      },
+      "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/nominal/rope.yaml": {
+        "sha256": "6321c40c20137891a2543082ebd711482712aa173ee418440a7e1f08b8f06704"
+      },
+      "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/nominal/uav_params/editor1.yaml": {
+        "sha256": "9bf00896e6fb4e8767310ee9ce36109f0f83e5d0124d9f2e90f26727cfb16010"
+      },
+      "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/nominal/uav_params/editor2.yaml": {
+        "sha256": "9bf00896e6fb4e8767310ee9ce36109f0f83e5d0124d9f2e90f26727cfb16010"
+      },
+      "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/nominal/uav_params/editor3.yaml": {
+        "sha256": "9bf00896e6fb4e8767310ee9ce36109f0f83e5d0124d9f2e90f26727cfb16010"
+      }
+    },
+    "reference_shift_from_base_payload_m": [
+      1.4195583596215712e-06,
+      0.0,
+      0.00015970031545741326
+    ],
+    "reference_frame": "declared payload plus compensated endpoint masses center of mass"
+  },
+  "airborne_nominal_parameter_snapshots": {
+    "1": {
+      "body_masses_kg": [
+        0.5072,
+        0.2524,
+        0.2524,
+        0.2524
+      ],
+      "inertias_kg_m2": [
+        [
+          [
+            0.01158444148549747,
+            0.0,
+            -7.985015772871474e-09
+          ],
+          [
+            0.0,
+            0.011584208420475387,
+            0.0
+          ],
+          [
+            -7.985015772871474e-09,
+            0.0,
+            0.023093832809798057
+          ]
+        ],
+        [
+          [
+            0.000601,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.000589,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.001076
+          ]
+        ],
+        [
+          [
+            0.000601,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.000589,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.001076
+          ]
+        ],
+        [
+          [
+            0.000601,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.000589,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.001076
+          ]
+        ]
+      ],
+      "anchors_from_payload_reference_m": [
+        [
+          -0.1540014195583596,
+          -0.267,
+          0.011090299684542587
+        ],
+        [
+          0.3082985804416404,
+          0.0,
+          0.011090299684542587
+        ],
+        [
+          -0.1540014195583596,
+          0.267,
+          0.011090299684542587
+        ]
+      ],
+      "lengths_m": [
+        0.8,
+        0.8,
+        0.8
+      ],
+      "max_thrust_N": [
+        4.239749023488,
+        4.239749023488,
+        4.239749023488
+      ],
+      "gravity_m_s2": 9.81,
+      "axial_rigidity_N": 500.0,
+      "sources": {
+        "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/nominal/payload.yaml": {
+          "sha256": "8d6829bbd9189ff214ac6b20729881132399b6686cdf8c3f5a278054e0a91f3a"
+        },
+        "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/nominal/mechanism.yaml": {
+          "sha256": "f65be9ca22ecdd08f17b6aa2d6f9821153c36d1089683c12952f6c0fd3576d55"
+        },
+        "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/nominal/rope.yaml": {
+          "sha256": "6321c40c20137891a2543082ebd711482712aa173ee418440a7e1f08b8f06704"
+        },
+        "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/nominal/uav_params/editor1.yaml": {
+          "sha256": "9bf00896e6fb4e8767310ee9ce36109f0f83e5d0124d9f2e90f26727cfb16010"
+        },
+        "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/nominal/uav_params/editor2.yaml": {
+          "sha256": "9bf00896e6fb4e8767310ee9ce36109f0f83e5d0124d9f2e90f26727cfb16010"
+        },
+        "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/nominal/uav_params/editor3.yaml": {
+          "sha256": "9bf00896e6fb4e8767310ee9ce36109f0f83e5d0124d9f2e90f26727cfb16010"
+        }
+      },
+      "reference_shift_from_base_payload_m": [
+        1.4195583596215712e-06,
+        0.0,
+        0.00015970031545741326
+      ],
+      "reference_frame": "declared payload plus compensated endpoint masses center of mass"
+    },
+    "2": {
+      "body_masses_kg": [
+        0.5072,
+        0.2524,
+        0.2524,
+        0.2524
+      ],
+      "inertias_kg_m2": [
+        [
+          [
+            0.01158444148549747,
+            0.0,
+            -7.985015772871474e-09
+          ],
+          [
+            0.0,
+            0.011584208420475387,
+            0.0
+          ],
+          [
+            -7.985015772871474e-09,
+            0.0,
+            0.023093832809798057
+          ]
+        ],
+        [
+          [
+            0.000601,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.000589,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.001076
+          ]
+        ],
+        [
+          [
+            0.000601,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.000589,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.001076
+          ]
+        ],
+        [
+          [
+            0.000601,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.000589,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.001076
+          ]
+        ]
+      ],
+      "anchors_from_payload_reference_m": [
+        [
+          -0.1540014195583596,
+          -0.267,
+          0.011090299684542587
+        ],
+        [
+          0.3082985804416404,
+          0.0,
+          0.011090299684542587
+        ],
+        [
+          -0.1540014195583596,
+          0.267,
+          0.011090299684542587
+        ]
+      ],
+      "lengths_m": [
+        0.8,
+        0.8,
+        0.8
+      ],
+      "max_thrust_N": [
+        4.239749023488,
+        4.239749023488,
+        4.239749023488
+      ],
+      "gravity_m_s2": 9.81,
+      "axial_rigidity_N": 500.0,
+      "sources": {
+        "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/nominal/payload.yaml": {
+          "sha256": "8d6829bbd9189ff214ac6b20729881132399b6686cdf8c3f5a278054e0a91f3a"
+        },
+        "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/nominal/mechanism.yaml": {
+          "sha256": "f65be9ca22ecdd08f17b6aa2d6f9821153c36d1089683c12952f6c0fd3576d55"
+        },
+        "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/nominal/rope.yaml": {
+          "sha256": "6321c40c20137891a2543082ebd711482712aa173ee418440a7e1f08b8f06704"
+        },
+        "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/nominal/uav_params/editor1.yaml": {
+          "sha256": "9bf00896e6fb4e8767310ee9ce36109f0f83e5d0124d9f2e90f26727cfb16010"
+        },
+        "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/nominal/uav_params/editor2.yaml": {
+          "sha256": "9bf00896e6fb4e8767310ee9ce36109f0f83e5d0124d9f2e90f26727cfb16010"
+        },
+        "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/nominal/uav_params/editor3.yaml": {
+          "sha256": "9bf00896e6fb4e8767310ee9ce36109f0f83e5d0124d9f2e90f26727cfb16010"
+        }
+      },
+      "reference_shift_from_base_payload_m": [
+        1.4195583596215712e-06,
+        0.0,
+        0.00015970031545741326
+      ],
+      "reference_frame": "declared payload plus compensated endpoint masses center of mass"
+    },
+    "3": {
+      "body_masses_kg": [
+        0.5072,
+        0.2524,
+        0.2524,
+        0.2524
+      ],
+      "inertias_kg_m2": [
+        [
+          [
+            0.01158444148549747,
+            0.0,
+            -7.985015772871474e-09
+          ],
+          [
+            0.0,
+            0.011584208420475387,
+            0.0
+          ],
+          [
+            -7.985015772871474e-09,
+            0.0,
+            0.023093832809798057
+          ]
+        ],
+        [
+          [
+            0.000601,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.000589,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.001076
+          ]
+        ],
+        [
+          [
+            0.000601,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.000589,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.001076
+          ]
+        ],
+        [
+          [
+            0.000601,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.000589,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.001076
+          ]
+        ]
+      ],
+      "anchors_from_payload_reference_m": [
+        [
+          -0.1540014195583596,
+          -0.267,
+          0.011090299684542587
+        ],
+        [
+          0.3082985804416404,
+          0.0,
+          0.011090299684542587
+        ],
+        [
+          -0.1540014195583596,
+          0.267,
+          0.011090299684542587
+        ]
+      ],
+      "lengths_m": [
+        0.8,
+        0.8,
+        0.8
+      ],
+      "max_thrust_N": [
+        4.239749023488,
+        4.239749023488,
+        4.239749023488
+      ],
+      "gravity_m_s2": 9.81,
+      "axial_rigidity_N": 500.0,
+      "sources": {
+        "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/nominal/payload.yaml": {
+          "sha256": "8d6829bbd9189ff214ac6b20729881132399b6686cdf8c3f5a278054e0a91f3a"
+        },
+        "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/nominal/mechanism.yaml": {
+          "sha256": "f65be9ca22ecdd08f17b6aa2d6f9821153c36d1089683c12952f6c0fd3576d55"
+        },
+        "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/nominal/rope.yaml": {
+          "sha256": "6321c40c20137891a2543082ebd711482712aa173ee418440a7e1f08b8f06704"
+        },
+        "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/nominal/uav_params/editor1.yaml": {
+          "sha256": "9bf00896e6fb4e8767310ee9ce36109f0f83e5d0124d9f2e90f26727cfb16010"
+        },
+        "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/nominal/uav_params/editor2.yaml": {
+          "sha256": "9bf00896e6fb4e8767310ee9ce36109f0f83e5d0124d9f2e90f26727cfb16010"
+        },
+        "/root/rotortm_ws/src/RotorTM/rotor_tm_config/config/editor/revisions/20261030_062147_949635/nominal/uav_params/editor3.yaml": {
+          "sha256": "9bf00896e6fb4e8767310ee9ce36109f0f83e5d0124d9f2e90f26727cfb16010"
+        }
+      },
+      "reference_shift_from_base_payload_m": [
+        1.4195583596215712e-06,
+        0.0,
+        0.00015970031545741326
+      ],
+      "reference_frame": "declared payload plus compensated endpoint masses center of mass"
+    }
+  },
+  "controller_parameters_match_rope": true,
+  "tension_feedback_enabled": true,
+  "max_segment_strain": 0.003351884013548939,
+  "min_endpoint_tension_N": 1.6533115716794105,
+  "max_endpoint_tension_N": 1.6759454125220419,
+  "max_slack_segments": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "rope_configuration": {
+    "material": {
+      "linear_density_kg_per_m": 0.006,
+      "axial_rigidity_N": 500.0,
+      "axial_viscosity_N_s": 5.0,
+      "linear_drag_N_s_per_m2": 0.0
+    },
+    "numerics": {
+      "segments": 1,
+      "max_substep_s": 0.001,
+      "simulation_step_s": 0.01
+    },
+    "initial_payload_position_m": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "visual_diameter_m": 0.004,
+    "takeoff": {
+      "free_speed": 0.5,
+      "capture_speed": 0.04,
+      "lift_speed": 0.45,
+      "formation_speed": 0.35,
+      "free_acceleration": 0.5,
+      "capture_acceleration": 0.15,
+      "lift_acceleration": 0.35,
+      "formation_acceleration": 0.35,
+      "capture_margin": 0.02,
+      "min_reference_duration": 0.5,
+      "readiness_position": 0.04,
+      "readiness_speed": 0.05,
+      "readiness_tilt_deg": 3.0,
+      "readiness_uav_speed": 0.1,
+      "handover_dwell": 0.6
+    }
+  },
+  "departure_hover_position_m": [
+    -1.7042860605126166e-07,
+    1.5306345245075018e-17,
+    1.0000046945596495
+  ],
+  "payload_return_error_m": 3.883831555244225e-05,
+  "uav_return_errors_m": [
+    1.5565310439548434e-05,
+    2.663083904675921e-05,
+    1.662484219730702e-05
+  ],
+  "final_payload_speed_m_s": 5.710927984744333e-06,
+  "mission_configuration": {
+    "radius_m": 1.0,
+    "period_s": 6.981317007977318,
+    "turns": 2,
+    "height_m": 1.0,
+    "hold_s": 5.0,
+    "angular_acceleration_rad_s2": 0.07853981633974483,
+    "sample_rate_hz": 20.0,
+    "payload_return_tolerance_m": 0.03,
+    "uav_return_tolerance_m": 0.05,
+    "return_speed_tolerance_m_s": 0.03
+  },
+  "returned_to_departure_hover": true
+}

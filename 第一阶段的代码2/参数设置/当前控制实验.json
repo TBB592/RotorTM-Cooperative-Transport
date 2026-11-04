@@ -1,0 +1,12 @@
+{
+  "控制器": "integral_filtered",
+  "非理想条件": "ideal",
+  "任务类型": "八字",
+  "随机种子": 0,
+  "物理积分步_秒": 0.005,
+  "说明": "默认理想工况，采用积分补偿几何控制；选择local_imu_delay时才启用位置速度KF与已知40ms延迟预测。不是全系统NMPC。",
+  "可选控制器": ["geometric", "integral", "mpc", "integral_filtered"],
+  "可选非理想条件": ["ideal", "mass_bias", "local_imu_delay", "sensor_delay"],
+  "可选任务类型": ["八字", "已知障碍规划"],
+  "边界": "sensor_delay为全通道40ms延迟压力工况，已出现失败；不建议作为正常演示。该文件保存后下次启动生效。"
+}
