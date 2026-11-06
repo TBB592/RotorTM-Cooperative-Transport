@@ -158,6 +158,10 @@ def analyze(directory):
     details=export_uav_report(folder,c,config)
     result['无人机单机摘要']=details['单机统计']
     result['图片']+=details['新增图片']
+    from error_analysis import export_error_report
+    layered=export_error_report(folder)
+    result['分层误差分析']=layered
+    result['图片']+=layered.get('图片',[])
     (folder/'数据分析.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
     return result
 

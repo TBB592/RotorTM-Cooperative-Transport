@@ -1,0 +1,2161 @@
+IEEE TRANSACTIONS ON ROBOTICS, VOL. XX, NO. X, DECEMBER 2023
+1
+RotorTM: A Flexible Simulator for Aerial Transportation
+and Manipulation
+Guanrui Li, Xinyang Liu, and Giuseppe Loianno
+Fig. 1: Sample systems and user interface of the proposed RotorTM simulator.
+Abstract—Low-cost autonomous Micro Aerial Vehicles (MAVs)
+have great potential to help humans by simplifying and speeding
+up complex tasks, such as construction, package delivery, and
+search and rescue. These systems, which may consist of single or
+multiple vehicles, can be equipped with passive connection mech-
+anisms such as rigid links or cables for transportation and ma-
+nipulation tasks. However, these systems are inherently complex.
+They are often underactuated and evolve in nonlinear manifold
+configuration spaces. In addition, the complexity escalates for
+systems with cable-suspended load due to the hybrid dynamics
+that vary with the cables’ tension conditions. This paper presents
+the first aerial transportation and manipulation simulator incor-
+porating different payloads and passive connection mechanisms
+with full system dynamics, planning, and control algorithms.
+Furthermore, it includes a novel general model accounting for
+the transient hybrid dynamics for aerial systems with cable-
+suspended load to closely mimic real-world systems. Comparisons
+between simulations and real-world experiments with different
+vehicles’ configurations show the fidelity of the simulator results
+with respect to real-world settings. The experiments also show
+the simulator’s benefit for the rapid prototyping and transitioning
+of aerial transportation and manipulation systems to real-world
+deployment.
+Index Terms—Aerial Systems and Applications, Simulation,
+Aerial Robotics, Aerial Transportation and Manipulation, MAVs
+The authors are with the New York University, Tandon School of En-
+gineering, Brooklyn, NY 11201, USA. email: {lguanrui, liuxy,
+loiannog}@nyu.edu.
+This work was supported by the NSF CPS Grant CNS-2121391, the NSF
+CAREER Award 2145277, the Technology Innovation Institute, Qualcomm
+Research, Nokia, and NYU Wireless. Giuseppe Loianno serves as a consultant
+for the Technology Innovation Institute. This arrangement has been reviewed
+and approved by New York University in accordance with its policy on
+objectivity in research.
+The authors acknowledge Manling Li, and Kelsey Fontenot for their help
+and support on this research and experiments.
+SUPPLEMENTARY MATERIAL
+Video: https://youtu.be/jzfEVQ3qlPc
+Code: https://github.com/arplaboratory/RotorTM
+I. INTRODUCTION
+L
+OW-COST autonomous Micro Aerial Vehicles (MAVs)
+endowed with manipulation mechanisms have the poten-
+tial to help humans in a wide range of complex and dangerous
+tasks such as construction [1], transportation and delivery [2],
+and inspection [3]. In construction scenarios, a MAV team can
+cooperatively transport construction materials from the ground
+to the upper floors, speeding up the construction process.
+Similarly, MAVs can speed up immediate humanitarian mis-
+sions or emergency medical care deliveries in urban settings,
+which can often be delayed by ground traffic during rush
+hour, by exploiting the free “highway” in the air. The tasks
+above require endowing aerial robots with the capability of
+transporting or manipulating objects.
+Researchers have employed both active and passive ma-
+nipulation mechanisms for aerial transportation and manip-
+ulation [4]. They used active mechanisms like actuated robot
+arms [5], [6], gripper [7], [8] and passive mechanisms like
+magnets [9], [10], spherical joints [11], [12] and cables [13],
+[14]. Passive mechanisms require lower energy since they
+do not need extra actuation. In addition, they are generally
+lighter than active solutions. Therefore, passive mechanisms
+can potentially guarantee better flight endurance compared
+to active solutions. Moreover, they also have the advantage
+of being lower-cost and easier to design. Hence, passive
+attach mechanisms can benefit large-scale deployment of aerial
+payload transportation and manipulation in the real world.
+However, by not directly actuating the load and present-
+ing a configuration space that evolves on complex nonlinear
+0000–0000/00$00.00 © 2023 IEEE
+arXiv:2205.05140v3  [cs.RO]  9 Jan 2024
+
+IEEE TRANSACTIONS ON ROBOTICS, VOL. XX, NO. X, DECEMBER 2023
+2
+manifolds, these systems require additional efforts to de-
+sign control and planning strategies. It is usually dangerous,
+expensive, and time-consuming to directly design and test
+algorithms on robots or collect data in the real world. For
+these reasons, simulation tools provide cheap and fast access
+for researchers to collect data, prototype systems, and test
+algorithms. It is challenging to simulate aerial transportation
+and manipulation with MAVs that have passive mechanisms
+for the aforementioned difficulties. Furthermore, the hybrid
+dynamics introduced by the suspended cables create additional
+challenges that have to be properly modeled and accounted
+for. When the cables switch from slack to taut condition, the
+payload’s and robots’ velocity will transition to new values
+due to the collision along the cable direction.
+Researchers have been spending efforts to develop their
+numerical simulation in MATLAB or Python [15]–[22] to
+resolve the above challenges and validate control and planning
+algorithm design on aerial transportation and manipulation.
+However, these simulations are customized to address specific
+research problems, and most did not release the corresponding
+source code. Other researchers employ open-source generic
+simulators like [23], [24]. However, adapting these environ-
+ments to simulate MAVs transporting a payload via cables is
+challenging, especially considering the hybrid dynamics.
+Hence, in this paper, we present several contributions
+• We propose a novel simulator for aerial transportation and
+manipulation with quadrotor MAVs equipped with pas-
+sive mechanisms. More specifically, we provide a set of
+models as well as planning and control algorithms. These
+are directly accessible from a flexible interface that the
+user can leverage to define the connection mechanisms,
+payload, and MAV types.
+• We model the full hybrid system dynamics with slack and
+taut suspended cables including the collision model for
+the transient dynamics between the two different system
+dynamics. To the best of our knowledge, this is the
+first time that a full collision analytical model, with
+a provable closed-form analytical solution, between
+multiple quadrotors and payload via cables has been
+developed. It enables us to provide the complete dynam-
+ics of aerial transportation and manipulation with MAVs
+using passive mechanisms like cables and rigid links.
+• A set of comprehensive simulation and real-world experi-
+ments to validate the fidelity and accuracy of the modules
+and algorithms including the proposed collision model for
+multiple quadrotors carrying a rigid-body payload. To the
+best of our knowledge, this is also the first time real-world
+experiments are carried out to examine and validate the
+collision model for multiple quadrotors carrying a rigid-
+body payload.
+In Fig. 1, we show some of the sample systems and the
+interface that the user can use to define the system setup,
+controller, and planner they would like to test in RotorTM.
+Moreover, we release the code of the simulator in MATLAB
+as well as in Python/ROS, to the community to accelerate
+the research in aerial transportation and manipulation. We
+believe that this is the first time the research community
+gets access to an open-source comprehensive simulation
+framework for modeling, control, and planning with micro
+aerial robots transporting or manipulating payloads via
+passive attach mechanisms.
+We organize the paper as follows. Section II offers an
+overview of existing approaches and corresponding simulation
+tools for aerial transportation and manipulation. Section III
+provides the overview of our simulator features. In Section IV,
+we discuss the system dynamics for aerial transportation and
+manipulation with aerial robots using passive mechanisms.
+Section V introduces the hybrid system model when em-
+ploying suspended cables as transportation and manipulation
+mechanism. We provide full collision models of the hybrid
+system dynamics. Section VII shows simulation and experi-
+mental results. These show the simulator’s fidelity compared
+to real-world settings and its benefit in facilitating a rapid
+transition to real-world deployment. Section VIII concludes
+the work and proposes multiple future research directions.
+II. RELATED WORKS
+A. Hybrid Cable Dynamics Modeling
+It is challenging to simulate cables compared to other
+passive mechanisms, especially the hybrid dynamics cases
+introduced by the suspended cables. When the cables switch
+from slack to taut condition, the payload’s and robots’ velocity
+transitions to new values due to the collision along the cable
+direction. Many researchers simplify this problem by assuming
+the cables are always taut. For example, based on this assump-
+tion, works like [16], [20], [22] present planning algorithms
+and nonlinear controllers on multi-MAVs transporting a rigid-
+body payload validated through a customized simulator. How-
+ever, it is essential to consider this condition, especially when
+external disturbances like wind or human interaction exist, as
+the cable could transition from being taut to slack and vice
+versa.
+It is typical in the research literature to model the cable
+as rigid links or elastic springs, with a joint at both ends of
+the cable connecting the robots and the payload. For example,
+in [25], the authors model the cable as a rigid link and develop
+a MATLAB-based numerical simulator to test their proposed
+nonlinear controller on the system of using a single MAV
+transporting a suspended payload via a cable.
+Another way to circumvent modeling the hybrid dynamics
+introduced by suspended cable is to model the cable as a
+series of rigid links with joints between every pair of links
+like in [26]. The main drawback of this approach is that
+it must include and connect a substantial number of links
+in series to simulate a cable with sufficient fidelity. It will
+immediately introduce a high computational burden to the
+simulator preventing its scalability to multiple robots and long
+cables.
+Other works instead directly model the hybrid dynamics.
+For instance, [18], [27], [28] suggest modeling collision be-
+tween quadrotors and the suspended payloads as perfectly
+inelastic collision. However, in these three works there is
+NO explicit mathematical modeling of how the system state
+changes when the collision occurs as the cables transition
+
+IEEE TRANSACTIONS ON ROBOTICS, VOL. XX, NO. X, DECEMBER 2023
+3
+from slack to taut. Hence, the models in [18], [27], [28]
+cannot be implemented in simulation to simulate collision,
+and also cannot be validated in the real world. [29] provides
+complete modeling of the collision between a quadrotor and a
+point-mass payload. Based on the aforementioned modeling,
+other works [19], [30] propose control and planning algorithms
+considering the hybrid dynamics and test the algorithms in the
+simulators they developed. For multi-MAVs case, in [31], a
+generic collision model between one helicopter and one rigid
+body payload is derived and examined in numerical simulation.
+These results show that the collision model between multiple
+quadrotors and a payload has not been investigated yet, and no
+simulator incorporates the collision between quadrotors and
+payloads through cables. Moreover, none of the previously
+mentioned works [18], [31] examines their proposed collision
+model with real-world experiments.
+B. Simulation Tools
+Simulation is a valuable tool for researchers to collect data,
+test algorithms, and prototype systems. It can help researchers
+to verify and validate their algorithms before deploying them
+in the real-world system [17], [32]. It can also provide easy
+access to gather data to train and test learning algorithms when
+considering recent research on novel machine learning meth-
+ods like reinforcement learning or meta-learning on a cable-
+suspended payload with MAVs [33]–[35]. However, popular
+open-source MAV simulators like [36], [37] can simulate only
+MAVs without any mechanisms like cables or rigid links for
+physical environment interaction.
+Other researchers utilize existing simulators like Gazebo
+with ODE [38] as its physics engine. For instance, in [24],
+the authors use rigid links to represent cables in Gazebo
+for a cable-drive parallel robot. However, ODE and some
+other state of the art of physics simulation engines, including
+PyBullet [39], DART [40], only consider rigid body collision,
+meaning they can simulate collision when 2 rigid bodies
+collide with each other. There is only one way to simulate
+multi-robot transportation with cables in these physics engines,
+which is treating cables as rigid links so that the previously
+mentioned physics engine can detect the collision between the
+cable and the quadrotor or between the cable and the payload.
+However, a cable is NOT a rigid link. For two objects
+attached at the two ends of a cable, if the relative velocity
+makes them move towards each other when the cable is
+taut, there will be no collision because this would make the
+cable slack. However, it would never be possible to simulate
+such an effect if a cable is considered a rigid link or an
+elastic spring. Hence, there is not a fair comparison between
+our simulator and the previously mentioned physics engines.
+The aforementioned engines cannot simulate some important
+physical phenomena that we report in this work.
+Some researchers propose their own customized simula-
+tors for their specific research purposes. For example, the
+author in [17] proposes a nonlinear controller for multi-
+MAVs transporting a rigid-body payload, assuming cables are
+rigid links, and examines the controller in a self-developed
+numerical simulation. In [21], [32], [41], the authors instead
+TABLE I: Notation table
+I, L, Bk
+inertial frame, payload frame, kth robot frame
+mL, mk ∈R
+mass of payload, kth robot
+xL, ˙xL, ¨xL ∈R3
+payload’s position, velocity, acceleration in I
+xk, ˙xk, ¨xk ∈R3
+kth robot’s position, velocity, acceleration in I
+Rk, RL ∈SO(3)
+kth robot’s, payload’s attitude with respect to I
+qk, qL
+quaternion representation of Rk, RL
+ΩL, ˙ΩL ∈R3
+angular velocity, acceleration of payload in L
+Ωk ∈R3
+angular velocity of kth robot in Bk
+fk ∈R, Mk ∈R3
+total thrust, moment at kth robot in Bk.
+JL, Jk ∈R3×3
+moment of inertia of payload, kth robot
+ξk ∈S2
+unit vector from kth robot to attach point in I
+lk ∈R
+cable length of the kth cable
+ρk ∈R3
+position of kth attach point in L
+model the cables as elastic springs. They design corresponding
+controllers based on this assumption for multi-MAVs and
+single MAV transporting a payload via cables and validate
+them in self-developed simulators. However, none of the
+aforementioned simulators open-sourced the code.
+Researchers also present several open source numerical
+simulation tools for specific research purposes related to aerial
+transportation and manipulation. For example, in [15], the
+authors show a decentralized control framework for multiple
+quadrotors transporting a payload via rigid links. They evaluate
+the controller with their self-developed Python-based simulator
+and visualize the results in Rviz. The authors in [11] use high-
+fidelity simulator RotorS [23] to simulate a team of MAVs
+transporting a rigid body payload via spherical ball joints. Both
+of the simulators mentioned above are open source. However,
+this class of simulators is not suited to simulate aerial vehicles
+endowed with cables and the corresponding hybrid dynamics.
+The aforementioned modeling gaps as well as the limitations
+of existing simulators clearly show the need to design, as
+proposed in this work, a complete open-source solution that
+analytically mimics the behavior of cable mechanisms includ-
+ing hybrid dynamics for multiple physically interconnected
+vehicles. This will allow researchers to have easy access to a
+simulator tool for designing appropriate control and planning
+strategies. Therefore, our simulator also includes an inelastic
+collision model for aerial transportation and manipulation with
+one or multiple quadrotors via suspended cables. In our
+model, we explicitly model the system state transition, i.e,
+model how the payload’s linear and angular velocity and
+quadrotors’ velocity change after the collision happens.
+The model derivations are shown in Eqs. (39)-(42), (55)-
+(57). Furthermore, we implement this model in our simulator
+and validate it with real-world experiment results.
+III. OVERVIEW
+We consider several systems with passive connection mech-
+anisms: i) a point-mass payload suspended from a single
+quadrotor, ii) a rigid-body payload carried by n quadrotors
+with either rigid links or cables. The simulator can be easily
+generalized by the user, who can customize different systems
+in terms of the number and types of vehicles and payloads
+according to the specific user’s needs.
+
+IEEE TRANSACTIONS ON ROBOTICS, VOL. XX, NO. X, DECEMBER 2023
+4
+TABLE II: Software Module Interface
+Module
+Options
+Input
+Output
+Equations
+Model
+PlTraj
+Circle
+t, Duration, Radius
+xL,des, ˙xL,des, ¨xL,des,
+qL,des, ΩL,des
+Minimum kth derivative
+t
+(59)−(60)
+QdTraj
+Circle
+t, Duration, Radius
+xdes, ˙xdes, ¨xdes,
+ψdes, ˙ψdes
+Minimum kth derivative
+t
+(59)−(60)
+PlCtrl
+Single cable geometric control
+xL,des, ˙xL,des, ¨xL,des, ψdes, ˙ψdes,
+f, M
+(61)−(65)
+(9)−(15)
+Multi cable geometric control
+xL,des, ˙xL,des, ¨xL,des, qL,des, ΩL,des,
+f1, M1, · · · , fn, Mn
+(69)−(73)
+(18)−(21)
+ψ1,des, · · · , ψn,des, ˙ψ1,des, · · · , ˙ψn,des
+Multi rigid links control
+xL,des, ˙xL,des, ¨xL,des, qL,des, ΩL,des,
+f1, M1, · · · , fn, Mn
+(74)
+(24)−(26)
+QdCtrl
+Geometric control
+xk,des, ˙xk,des, ¨xk,des, ψk,des, ˙ψk,des
+f, M
+Quadrotor attitude control
+qdes, Ωdes
+M
+Fig. 2: RotorTM software modules overview.
+We summarize the relevant variables in our setup in Table I,
+as well as the possible options and interface of the software
+mentioned above modules in Table II. We use X(t) to denote
+the state vector of the entire system and U(t) to represent
+the input vector of the entire system at the time t. The
+simulator will start the system evolution with the initial state
+X(0). Based on the user’s choice of the trajectory generator,
+controller, and system in the user interface, the simulator will
+integrate the states and visualize the system accordingly.
+A. System States
+1) Single Quadrotor: In this case, since we only consider
+one quadrotor, we will drop the subscript of the robot’s state
+for notational convenience shown in Table I. For the payload
+suspended from a quadrotor system through a cable, the
+system state and input vector are
+X =
+h
+x⊤
+L, ˙x⊤
+L, x⊤, ˙x⊤, q⊤, Ω⊤i⊤
+, U =
+h
+f, M⊤i⊤
+.
+(1)
+2) Multiple Quadrotors Via Cables: For a system with a
+rigid body payload suspended from n, n ≥2, quadrotors, the
+state vector X of the system is
+X =
+h
+X⊤
+L, X⊤
+1 , · · · , X⊤
+k , · · · , X⊤
+n
+i⊤
+,
+(2)
+where XL ∈R13 represents the payload’s state and Xk ∈R13
+represents the kth quadrotor’s state, k = 1, · · · , n. XL and Xk
+are defined as
+XL =
+h
+x⊤
+L, ˙x⊤
+L, q⊤
+L, Ω⊤
+L
+i⊤
+, Xk =
+h
+x⊤
+k , ˙x⊤
+k , q⊤
+k , Ω⊤
+k
+i⊤
+.
+The system control input is
+U =
+h
+f1, M⊤
+1 , · · · , fk, M⊤
+k , · · · , fn, M⊤
+n
+i⊤
+.
+(3)
+3) Multiple Quadrotors Via Rigid Links: We can model the
+system as a unique rigid body if n quadrotors connect a rigid
+body payload via rigid links. Hence we only need to simulate
+the position xc, velocity ˙xc of the center of mass of the entire
+structure, and the orientation qc, angular velocity Ωc of the
+entire structure. Hence, the simulated state vector X is
+X =
+h
+x⊤
+c , ˙x⊤
+c , q⊤
+c , Ω⊤
+c
+i⊤
+.
+(4)
+Further, the states of the payload and the quadrotors can be
+obtained by using the geometric constraints between them. The
+input vector U is the same as Eq. (3).
+B. Software Modules
+As shown in Fig. 2, the simulator mainly consists of five
+modules, i.e., trajectory generator, controller, system dynamics
+integration, visualization, and intuitive user interfaces. We
+release two versions of the simulator. The first one is written
+in Python and ROS for robotics and control research purposes.
+The second one is implemented in Matlab with visualization
+in ROS, tailored for general academic purposes.
+1) System Dynamics: We can express the system dynamics
+modeling in Section IV for all the possible systems in a general
+ordinary differential equation as following
+˙X = g (X, U) .
+(5)
+In the simulator implementation, we leverage Runge-Kutta
+methods to numerically integrate the above ordinary differ-
+
+IEEE TRANSACTIONS ON ROBOTICS, VOL. XX, NO. X, DECEMBER 2023
+5
+Fig. 3: Depiction of Single MAV transporting a payload via a
+suspended cable.
+ential equation from states X (t −1) and inputs U (t −1) at
+time t −1 to the states X (t) at time t as following:
+X (t) = gRK (X (t −1) , U (t −1)) .
+(6)
+2) Trajectory Generator: The trajectory generator gener-
+ates the desired trajectory for the payload or the quadrotor
+based on the users’ preference to directly control the load
+or control the quadrotor to track a series of waypoints. We
+provide several trajectory options in this simulator, including
+a circular trajectory and minimum-kth-derivative trajectory
+among waypoints in Section VI-A. Therefore, the user can
+also use this simulator to develop and test motion planning
+and trajectory generator algorithms.
+3) Controller: The controller takes the desired value for
+the trajectory generation function and the current states as
+inputs and computes quadrotors’ actions U in Eqs. (1) and
+(3). The user can develop and test as well customized con-
+trollers. The controller provided in the RotorTM is presented
+in Section VI-B.
+IV. SYSTEM DYNAMICS
+In this section, we introduce the dynamics models in the
+simulator. The models are developed based on the following
+assumptions:
+1) The drag on the payload and quadrotor is negligible;
+2) The rotor dynamics time evolution is much faster com-
+pared to the high-level position and attitude controller;
+3) The massless cable connects to the robot’s center of mass;
+4) The aerodynamic effect among the robots and the payload
+is neglected.
+The above assumptions are reasonable since they have been
+successfully applied in several works [9], [13], [28] and tested
+in real-world settings at sustained speed. In addition, users can
+also easily customize the simulator according to their specific
+needs and contribute to its generalization. In Section VII, we
+will also show the comparison between the simulation results
+and real-world experiments proving the efficacy and accuracy
+of the proposed simulator.
+A. Single Quadrotor
+We introduce the dynamics of a quadrotor connected to a
+point mass payload through a massless cable, as shown in
+Fig. 4: Depiction of multiple MAV transporting a rigid-body
+payload via suspended cables.
+Fig. 3. The system is a hybrid system since its dynamics differ
+depending on whether the cable is taut or slack.
+1) Taut Cable: The system configuration space here is
+SE(3) × S2. As shown in Fig. 3, the geometric constraint
+between the quadrotor and the payload is
+xL = x + lξ,
+(7)
+where ξ ∈S2 is a unit vector from the robot’s center of mass
+to the payload. Based on Eq. (7), we can have
+ξ = xL −x
+l
+, ˙ξ = ˙xL −˙x
+l
+, ¨ξ = ¨xL −¨x
+l
+.
+(8)
+According to [27], by applying the Lagrange–d’Alembert
+principle, we obtain the system’s equations of motion
+dxL
+dt
+= ˙xL, dx
+dt = ˙x, ˙q = 1
+2
+ˆΩ· q,
+(9)
+(m + mL) (¨xL + g) =
+
+ξ · fRe3 −ml
+
+˙ξ · ˙ξ
+
+ξ,
+(10)
+ml
+
+¨ξ +
+
+˙ξ · ˙ξ
+
+ξ
+
+= ξ × (ξ × fRe3) ,
+(11)
+M = J ˙Ω+ Ω× JΩ,
+(12)
+where g = ge3, g = 9.81m/s2 and e3 = [0 0 1]⊤, and ˆΩis
+the skew-symmetric matrix of the quadrotor angular velocity
+Ω. By using Eqs. (8)-(12), we can write the system’s equations
+of motion written in the standard form
+˙X = gp (X, U) ,
+(13)
+where gp corresponds to the dynamics function when the cable
+is taut, ˙X =
+h
+˙x⊤
+L, ¨x⊤
+L, ˙x⊤, ¨x⊤, ˙q⊤, ˙Ω⊤i⊤
+.
+2) Slack Cable: In this case, the tension in the cable is zero
+and the system configuration space is SE(3)×R3. Moreover,
+the quadrotor and the payload evolve as two independent
+systems. Therefore, the equations of motion are
+mL (¨xL + g) = 0, fRe3 = m (¨x + g) ,
+(14)
+M = J ˙Ω+ Ω× JΩ.
+(15)
+Eqs. (14) and (15) can be written similarly to Eq. (13).
+B. Multiple Quadrotors
+1) Cable Mechanism: In this section, we model the dynam-
+ics where n quadrotors cooperatively transport a rigid body
+
+IEEE TRANSACTIONS ON ROBOTICS, VOL. XX, NO. X, DECEMBER 2023
+6
+Fig. 5: Depiction of multiple MAVs transporting a rigid-body
+payload via rigid links.
+payload using massless cables with respect to I shown in
+Fig. 4. The kth quadrotor is connected to the payload at an
+attach point, whose position is pk ∈R3 with respect to I. As
+the payload is modeled as a rigid body, we have
+pk = xL + RLρk
+(16)
+Similar to Section IV-A, we consider the system dynamics
+with cables in slack and taut conditions. However, in this
+case, it is more complicated with respect to the single robot
+case because multiple cables can be in slack conditions si-
+multaneously. Hence, we assume that np quadrotors’ cables
+are taut and nz quadrotors’ cables are slack. Then we have
+n = np + nz. Hence, the system configuration space is
+(SE(3))nz+1 ×
+ S2 × SO(3)
+np. Since only the taut cables
+will generate tension forces to affect the payload’s motion,
+the payload’s equations of motion are related to the inputs
+introduced by these quadrotors. Without loss of generality, let
+Ip = {1, · · · , np} be the set of indices of the taut cables and
+the corresponding quadrotors, whereas Iz = {np + 1, · · · , n}
+be the set of indices of the slack ones. The quadrotors with
+taut cables have the following geometric relationship with the
+payload’s center of mass as depicted in Fig. 4
+xk = pk −lkξk
+= xL + RLρk −lkξk, k ∈Ip.
+(17)
+By utilizing the Lagrange–d’Alembert principle [16], [42], the
+payload’s equations of motion are
+np
+X
+k=1
+¯u||
+k = mL (¨xL + g)
+(18)
+np
+X
+k=1
+ˆρkR⊤
+L ¯u||
+k = JL ˙ΩL + ˆΩLJLΩL,
+(19)
+where
+¯u||
+k = u||
+k −mklk ∥ωk∥2
+2 ξk −mkξkξ⊤
+k ak,
+ak = ¨xL + g −RL ˆρk ˙ΩL + RL ˆΩ2
+Lρk,
+uk = fkRke3, u∥
+k = ξkξ⊤
+k uk, u⊥
+k =
+ I3×3 −ξkξ⊤
+k
+
+uk.
+In the above equations, ¯u||
+k represents the effective force acting
+on the payload from the kth quadrotor, and u||
+k is the kth
+quadrotor’s total rotors force uk projected along the cable
+direction. In addition, ak denotes the acceleration with respect
+to I at the kth attach point.
+Besides the payload dynamics mentioned above, we can
+obtain the quadrotors’ equations of motion by using the same
+principle. All the quadrotors have the same equations of
+motion for rotational motion similar to Eq. (12). However,
+for translation, quadrotors with taut cables differ from those
+with slack cables since they are constrained to be on a sphere
+centered at each corresponding attach point. Therefore, in the
+case of the taut cables, we have
+ˆξ
+2
+k (uk −mkak) = mklk
+
+¨ξk +
+ ˙ξk
+
+2
+2 ξk
+
+, k ∈Ip.
+(20)
+Conversely, for quadrotors with slack cables, we have
+uk = mk(¨xk + g), k ∈Iz.
+(21)
+By writing the Eqs. (17)-(21) in standard form, we obtain
+˙X = gj (X, U) , j ∈[0, n],
+(22)
+where gj corresponds to the system dynamics when j cables
+are taut with
+˙X =
+h
+˙X⊤
+L, ˙X⊤
+1 , · · · , ˙X⊤
+k , · · · , ˙X⊤
+n
+i⊤
+.
+(23)
+2) Rigid Link Mechanism: In the following, we model the
+dynamics of n quadrotors cooperatively transporting a rigid-
+body payload using rigid links with respect to I shown in
+Fig. 5. Since the quadrotors and the payload are connected via
+rigid links, we can model them as a single rigid-body structure
+with inputs given by the thrust and moment generated by each
+robot. Hence, the configuration space is SE(3). As mentioned
+in Section III, we simulate the motion of the entire structure
+and obtain the states of the payload and the quadrotors based
+on the geometric constraints imposed by the rigid links
+dxc
+dt = ˙xc, mc¨xc = Rcfce3 −mcg,
+(24)
+˙qc = 1
+2
+ˆΩc · qc, Mc = J ˙Ωc + Ωc × JΩc,
+(25)
+where fc ∈R is the sum of all the quadrotors’ rotor thrusts,
+Mc ∈R3 is the net moments contributed by all the rotor forces
+on the payload and mc is the total mass of the entire structure.
+The mapping from quadrotor rotor thrust and moments to the
+net thrust fc and the net moment Mc is
+"
+fc
+Mc
+#
+= AU =
+n
+X
+k=1
+Ak
+"
+fk
+Mk
+#
+,
+(26)
+where Ak, defined in [9], is the mapping matrix accounting for
+the kth quadrotor’s thrust fk and moment Mk contributions
+to the total thrust fc and moment Mc.
+V. HYBRID SYSTEM DYNAMICS
+Our solution incorporates the challenging case of hybrid
+dynamics that models cable transitions from being taut to
+slack and vice-versa (once the tension is reestablished) for one
+or multiple quadrotors transporting loads via cables. In this
+section, we model the transition reset maps among different
+system dynamics considering inextensible cables.
+A. Single Quadrotor
+A single quadrotor with a cable-suspended payload is a
+hybrid system because the system dynamics switch between
+
+IEEE TRANSACTIONS ON ROBOTICS, VOL. XX, NO. X, DECEMBER 2023
+7
+Fig. 6: Transition between two systems as the cable in the
+system becomes slack or reestablishes tension
+two dynamical models, Σp and Σz. The hybrid system can be
+modeled as follows
+Taut Σp :
+
+
+
+˙X = gp (X, U) ,
+X̸ ∈Sz
+X+ = ∆p→z (X−) ,
+X ∈Sz
+(27)
+Slack Σz :
+
+
+
+˙X = gz (X, U) ,
+X̸ ∈Sp
+X+ = ∆z→p (X−) ,
+X ∈Sp
+(28)
+where ∗−and ∗+ represent the states before and after reset
+respectively. We also demonstrate the model in Fig. 6. Let d
+denote the distance between the robot and the payload
+d = ∥x −xL∥2 .
+(29)
+Then we can define the guards of the two different system
+dynamics Sz and Sp as
+Sz = {X | d < l} , Sp =
+n
+X | d = l, ˙d > 0
+o
+.
+(30)
+The set Sz represents the system state when the cable becomes
+slack. When the system state reaches region Sz, the system
+dynamics model will transition from Σp to Σz via the transi-
+tion map ∆p→z, which is an identity map. Sp represents the
+system state when the cable becomes taut. When the system
+state reaches Sp, the system will trigger an inelastic collision
+between the payload and the robot along the cable direction
+and transition to Σp via the reset transition map ∆z→p, which
+will be modeled in the following.
+Let the payload velocity and robot velocity that is orthog-
+onal to the cable direction be ˙xL⊥, ˙x⊥and those along the
+cable be ˙xL|| and ˙x|| respectively, therefore,
+˙xL = ˙xL⊥+ ˙xL||, ˙x = ˙x⊥+ ˙x||,
+˙xL|| = ξξ⊤˙xL, ˙x|| = ξξ⊤˙x.
+(31)
+After the collision, based on the Momentum Conservation
+Principle, the total system momentum along the cable direction
+is preserved obtaining
+m ˙x+
+|| + mL ˙x+
+L|| = m ˙x−
+|| + mL ˙x−
+L||.
+(32)
+Moreover, the collision does not affect the payload’s and
+robot’s momentum that is orthogonal to the cable direction.
+Hence, the payload’s and robot’s velocity in the orthogonal
+direction to the cable should remain unchanged.
+Since we model the collision as a perfectly inelastic colli-
+sion along the cable direction, the projection of the payload’s
+and robot’s velocity along the cable should be equal
+˙x+
+|| = ˙x+
+L||, ˙x−
+L⊥= ˙x+
+L⊥, ˙x−
+⊥= ˙x+
+⊥.
+(33)
+By substituting Eq. (31) and Eq. (33) into Eq. (32), we obtain
+that
+˙x+
+|| = ˙x+
+L|| = mξξ⊤˙x−+ mLξξ⊤˙x−
+L
+m + mL
+.
+(34)
+B. Multiple Quadrotors
+In this section, we model n quadrotors with a suspended
+rigid-body payload as a hybrid system where the dynamical
+model switches among n + 1 different modes, Σj, j ∈[0, n].
+Σj and Σr represent the dynamical model considering j and
+r taut cables, respectively. Subsequently, we model the entire
+hybrid system as
+Σj :
+
+
+
+˙X = gj (X, U) ,
+X̸ ∈Sr
+X+ = ∆j→r (X−) ,
+X ∈Sr
+, j, r ∈[0, n]
+(35)
+where Sr is the guard that will trigger the system states’ reset
+transition from the system dynamics Σj to Σr via the transition
+map ∆j→r. We show an example of the hybrid system where
+4 quadrotors carry a suspended rigid-body payload in Fig. 7.
+In the following, we first define the guard Sr. Let I′
+p be the
+index set of the taut cables that become slack. On the other
+hand, let I∗
+p be the index set of the taut cables whose length
+tends to increase. Furthermore, let I′
+z be the index set of the
+slack cables that reestablish tension. Using these three defined
+sets, we can immediately obtain that I′
+p ⊆Ip, I∗
+p ⊆Ip, I′
+z ⊆
+Iz. In addition, the cables in I′
+p and I′
+z will change the number
+of taut cables while those in I∗
+p will not affect them. Therefore,
+after the system states at Σj reach the guard region Sr and the
+corresponding reset finishes, the number of taut cables will be
+r = j + |I′
+z| −|I′
+p|,
+(36)
+where |∗| is the size of a set. Now let dk represent the distance
+between the kth quadrotor and its attach point on the payload
+dk = ∥xk −pk∥2 .
+(37)
+Then the guard Sr can be defined as
+Sr =
+
+
+
+
+
+X
+
+(Xa, XL) ∈Sz, a ∈I′
+p,
+(Xb, XL) ∈Sp, b ∈I′
+z,
+(Xc, XL) ∈Sp, c ∈I∗
+p
+
+
+
+
+
+,
+(38)
+where
+Sz = {(Xk, XL) | dk < lk} ,
+Sp =
+n
+(Xk, XL) | dk = lk, ˙dk > 0
+o
+.
+(39)
+Further, let’s define the transition reset map ∆j→r, which
+has two main parts. The first part is the transition map for
+the cables in I′
+p. Since when the cable becomes slack, it will
+just change the dynamical model but not the system state,
+the transition map for these cables is an identity map. The
+other is the transition map for the cables in I′
+z and I∗
+p. We
+model this transition as an inelastic collision. However, it is
+substantially more complicated than the one in Section V-A
+since the collision will affect not only the velocity of the
+payload’s center of mass but also the angular velocity of the
+
+IEEE TRANSACTIONS ON ROBOTICS, VOL. XX, NO. X, DECEMBER 2023
+8
+Fig. 7: The transition between subsystems when n = 4 as the cables become slack or reestablish tension based on our collision
+model developed in Section V-B.
+payload. First we define the impulse acting on the ith robot
+as δi, where i ∈I′
+z
+S I∗
+p. Based on the impulse-momentum
+theorem, the impulse on the robot and payload equals the
+change in the robot’s and payload’s momentum
+δi = mi
+
+˙x+
+i|| −˙x−
+i||
+
+,
+X
+−δi = mL
+  ˙x+
+L −˙x−
+L
+
+.
+(40)
+In addition, the total impulse moment induced by δi equals
+the change in the payload’s angular momentum
+X
+ρi ×
+
+−R⊤
+Lδi
+
+= JL(Ω+
+L −Ω−
+L).
+(41)
+Since we model the collision as inelastic, the projected velocity
+of the robot ˙xi|| and the corresponding projected attach point
+velocity ˙pi|| along the cable direction should be the same after
+the collision
+˙x+
+i|| = ˙p+
+i|| = ξiξ⊤
+i ˙p+
+i .
+(42)
+By differentiating both sides of Eq. (16) and substituting it into
+Eqs. (40) and (41) and considering Eq. (42), we can first obtain
+the linear equations for the linear velocity ˙x+
+L and angular
+velocity Ω+
+L of the payload as following
+¯J
+"
+˙x+
+L
+Ω+
+L
+#
+= b,
+(43)
+where
+¯J =
+
+mLI3×3 + Σmiξiξ⊤
+i
+−Σmiξiξ⊤
+i RLˆρi
+ΣmiˆρiR⊤
+Lξiξ⊤
+i
+JL −ΣmiˆρiR⊤
+Lξiξ⊤
+i RLˆρi
+
+,
+b =
+
+
+mL ˙x−
+L + Σmiξiξ⊤
+i ˙x−
+i
+JLΩ−
+L + ΣmiˆρiR⊤
+Lξiξ⊤
+i ˙xi
+
+,
+and I3×3 ∈R3×3 is an identity matrix.
+Theorem 1.The term
+"
+˙x+
+L
+Ω+
+L
+#
+in the Eq. (43) will always have
+a non-zero solution for any non-zero b.
+Proof. Let
+Ai = A⊤
+i = ξiξ⊤
+i , Bi = ˆρiR⊤
+L,
+(44)
+Note that ˆρi is a skew-symmetric matrix and we further have
+B⊤
+i = −RLˆρi.
+(45)
+Then we can re-write the matrix ¯J as
+¯J =
+
+mLI3×3
+0
+0
+JL
+
++ Σmi¯Ji,
+(46)
+where
+¯Ji =
+
+Ai
+AiB⊤
+i
+BiAi
+BiAiB⊤
+i
+
+,
+(47)
+The first matrix on the right-hand side of Eq. (46) is invertible
+since both mLI3×3 and JL are positive definite diagonal
+matrices. Next, we would like to prove that ¯Ji is positive
+semi-definite. If ¯Ji is positive semi-definite, then the matrix
+¯J is positive definite and invertible. And further Theorem 1
+is proven. To verify that ¯Ji is positive semi-definite, we first
+know that ¯Ji is a symmetric matrix since Ai is symmetric.
+Then for any nonzero vector x ∈R3, we have
+x⊤Aix =
+ x⊤ξi
+2 ≥0 ⇒Ai ≥0.
+(48)
+Hence Ai is a positive semi-definite matrix. Let the Singular
+
+IEEE TRANSACTIONS ON ROBOTICS, VOL. XX, NO. X, DECEMBER 2023
+9
+Value Decomposition (SVD) of Ai be
+Ai = UΣV ⊤,
+(49)
+where U and V are orthogonal matrices and Σ is a diagonal
+matrix
+Σ = diag (σ1, · · · , σr, 0, · · · , 0) ,
+(50)
+where σ1 ≥· · · ≥σr > 0 and r is the rank of Ai. Then the
+pseudo-inverse of Ai, denoted as A†
+i, is as in [43]
+A†
+i = V Σ†U ⊤,
+(51)
+Then we will have
+AiA†
+iAi = Ai,
+(52)
+Using Eq. (52), we can prove the following
+
+I3×3 −AiA†
+i
+
+AiB⊤
+i = AiB⊤
+i −AiB⊤
+i = 0,
+(53)
+and
+BiAiB⊤
+i −
+ AiB⊤
+i
+⊤A†
+i
+ AiB⊤
+i
+
+=BiAiB⊤
+i −BiAiB⊤
+i = 0 ≥0.
+(54)
+Then, According to [44], as we have Eqs. (48) - (54), we can
+conclude that ¯Ji ≥0. Since mi > 0, thus the matrix ¯J is
+positive definite, and invertible. Theorem 1 is proven ■
+From Eq. (43), we can obtain
+"
+˙x+
+L
+Ω+
+L
+#
+= ¯J−1b.
+(55)
+We can substitute the solution in the Eq. (55) into Eq. (42)
+and obtain the solution for ˙x+
+i||
+˙x+
+i|| = ξiξ⊤
+i
+  ˙x+
+L −RLˆρiΩ+
+L
+
+.
+(56)
+The collision occurs along the cable direction, thus the robot
+velocity that is vertical to the cable direction ˙x+
+i⊥= ˙x−
+i⊥.
+Hence, the robot velocity after the collision ˙x+
+i is
+˙x+
+i = ˙x+
+i|| + ˙x+
+i⊥= ξiξ⊤
+i
+  ˙x+
+L −RLˆρiΩ+
+L
+
++ ˙x−
+i⊥.
+(57)
+VI. TRAJECTORY PLANNING AND CONTROL
+A. Trajectory Generation
+The user can generate a circular trajectory for the payload
+position in the horizontal x −y plane at the height of hc like
+the following:
+xL,des(t) =
+h
+r cos 2πt
+Tc
+r sin 2πt
+Tc
+hc
+i⊤
+,
+(58)
+where Tc is the trajectory’s period, and r is the radius of the
+circular trajectory.
+In RotorTM, the user can also generate a minimum-kth-
+derivative [45] trajectory made by a series of polynomial tra-
+jectories xL,des(t) given m waypoints xL,des,0, · · · , xL,des,m
+that we want the payload to navigate through at time
+t0, · · · , tm respectively
+xL,des(t) =
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+PN
+n=0 cn1dtn
+if t ∈[t0, t1] ,
+· · ·
+PN
+n=0 cnidtn
+if t ∈[ti−1, ti] ,
+· · ·
+PN
+n=0 cnmdtn
+if t ∈[tm−1, tm] ,
+(59)
+where cn1d, · · · , cnid, · · · , cnmd are the coefficients of the
+polynomials. The trajectory is determined by minimizing the
+total square norm of the kth order derivative
+arg min
+xL,des
+Z tm
+t0
+
+dkxL,des(t)
+dtk
+
+2
+dt.
+(60)
+B. Control
+We describe the controllers for the systems in our simulator.
+1) Single Quadrotor: We present the geometric controller
+for a point-mass cable-suspended payload with a single
+quadrotor [27]. The desired force acting on the payload is
+Fdes = (m + mL)
+
+KpexL + Kde ˙xL + Ki
+Z t
+0
+exLdτ
+
++ (m + mL) (¨xL,des + g) + ml
+
+˙ξ · ˙ξ
+
+ξ,
+(61)
+where Kp, Kd, Ki ∈R3×3 are diagonal gain matrices and
+exL, e ˙xL ∈R3 are the payload position and velocity errors
+defined as
+exL = xL,des −xL,
+e ˙xL = ˙xL,des −˙xL,
+(62)
+Since the desired force Fdes is exerted by the tension cable,
+it defines the desired tension force vector. Hence the desired
+tension direction ξdes can be obtained as
+ξdes =
+Fdes
+∥Fdes∥2
+.
+(63)
+Then, the thrust f and moment M acting on the quadrotor are
+f =F · Re3
+(64)
+F =ξξ⊤Fdes −mlξ ×
+
+Kξeξ + Kωeω + (ξ · ωdes) ˙ξ
+
++ mlξ ×
+
+ξdes × ¨ξdes
+
+,
+(65)
+M = KReR + KΩeΩ+ Ω× JΩ
+−J
+
+ˆΩR⊤RdesΩdes −R⊤Rdes ˙Ωdes
+
+,
+(66)
+where KR, KΩ, Kξ, Kω ∈R3×3 are diagonal gain matrices,
+eR, eΩ∈R3 are quadrotor’s orientation, angular velocity
+errors defined as
+eR = 1
+2
+
+R⊤Rdes −R⊤
+desR
+∨
+,
+eΩ= R⊤RdesΩdes −Ω,
+(67)
+and eξ, eω ∈R3 are cable direction, cable velocity errors
+defined as
+eξ = ξdes × ξ, eω = ω + ξ × ξ × ωdes.
+(68)
+2) Multiple Quadrotors with Cables: We introduce the
+geometric controller for cooperative manipulation of cable-
+suspended payload with n quadrotors [13], [42]. The desired
+forces and moments acting on the payload are
+Fdes = mL
+
+KpexL + Kde ˙xL + Ki
+Z t
+0
+exLdτ + ¨xL,des + g
+
+Mdes = KRLeRL + KΩLeΩL + JLR⊤
+LRL,des ˙ΩL,des
++
+
+R⊤
+LRL,desΩL,des
+∧
+JLR⊤
+LRL,desΩL,des,
+(69)
+where Kp, Kd, Ki, KRL, KΩL ∈R3×3 are diagonal control
+gains, exL, e ˙xL are the payload position, velocity error defined
+in Eq. (62), eRL, eΩL ∈R3 are the payload orientation and
+angular velocity errors defined as
+
+IEEE TRANSACTIONS ON ROBOTICS, VOL. XX, NO. X, DECEMBER 2023
+10
+Fig. 8: Payload’s slalom trajectory tracking results in RotorTM for our sample systems with tf = 20s.
+eRL = 1
+2
+
+R⊤
+LRL,des −R⊤
+L,desRL
+∨
+,
+eΩL = R⊤
+LRL,desΩL,des −ΩL.
+(70)
+The force and moment are then distributed to the tensions
+µk,des along each cable as
+
+
+µ1,des
+...
+µn,des
+
+= diag (RL, · · · , RL) P⊤ PP⊤−1
+"
+R⊤
+LFdes
+Mdes
+#
+,
+where P is a constant matrix defined as follows:
+P =
+"
+I3×3
+I3×3
+· · ·
+I3×3
+ˆρ1
+ˆρ2
+· · ·
+ˆρn
+#
+.
+(71)
+Based on the desired tension forces, we can obtain the desired
+direction ξk,des and angular velocity ωk,des of the kth cable
+link as
+ξk,des = −µk,des
+∥µk,des∥, ωk,des = ξk,des × ˙ξk,des
+(72)
+where ˙ξk,des is the derivative of ξk,des. The thrust fk and
+moments Mk acting on the kth quadrotor are
+fk = uk · Rke3 =
+
+u∥
+k + u⊥
+k
+
+· Rke3,
+Mk = −KReRk −KΩeΩk + Ωk × JkΩk,
+(73)
+where, KR and KΩare diagonal control gains, eRk and eΩk
+are the quadrotor’s orientation and angular velocity errors
+defined in Eq. (67), and u⊥
+k and u∥
+k are designed as
+u∥
+k = ξkξ⊤
+k µk,des + mklk ∥ωk∥2 ξk + mkξkξ⊤
+k ak,c,
+u⊥
+k = mklkξk ×
+h
+−Kξkeξk −Kωkeωk −(ξk · ωk,des) ˙ξk
+i
+−mklkξk × ξk × ξk × ˙ωk,des −mkξk × ξk × ak,c,
+where Kξk, Kωk
+∈
+R3×3 are diagonal control gains,
+eξk, eωk ∈R3 are the cable direction and angular velocity
+errors of the kth cable similarly defined in Eq. (68).
+3) Multiple Quadrotors with Rigid Links: We introduce
+the controller for cooperative manipulation of payload with
+n quadrotors via rigid links [9]. The total desired thrust and
+moment generated by the n quadrotors are
+fc = mc (Kpexc + Kde ˙xc + ¨xc,des + g) Rce3,
+Mc = KRceRc + KΩceΩc + JcR⊤
+c Rc,des ˙Ωc,des
++
+
+R⊤
+c Rc,desΩc,des
+∧
+JcR⊤
+c Rc,desΩc,des,
+(74)
+where Kp, Kd, Ki, KRc and KΩc
+∈R3×3 are diagonal
+control gains and exc, e ˙xc, eRc, eΩc ∈R3 are the structure
+position, velocity, orientation, and angular velocity errors re-
+spectively defined in [9]. The thrust and moment allocation for
+each quadrotor is defined by solving an optimization problem
+as in [9].
+VII. RESULTS
+In this section, we present the results of our simulator. We
+first show several trajectory tracking results in the simulation
+with different types of vehicles/payload configurations as well
+as different types of robots. We obtain the inertial parameters
+of the payload and the quadrotor platform for the simulation
+from SOLIDWORKS® and AutoDesk Fusion 360® software.
+Subsequently, we compare the trajectory tracking results ob-
+tained in simulation with real-world experiments to fully
+validate our models as well as control and planning algorithms.
+We conduct real-world experiments at the Agile Robotics
+and Perception Lab (ARPL), New York University in a
+10 × 6 × 4 m3 flying arena with “Dragonfly” quadrotor
+platforms [46] equipped with a Qualcomm®SnapdragonTM
+board for onboard computing. They have been used for aerial
+transportation and manipulation tasks with cable mechanisms
+
+IEEE TRANSACTIONS ON ROBOTICS, VOL. XX, NO. X, DECEMBER 2023
+11
+Fig. 9: Payload’s circular trajectory tracking results in RotorTM for our sample systems with r = 1 m, Tc = 10 s and hc = 1 m.
+TABLE III: Simulation Payload Position and Orientation Tracking RMSE in (m)/(◦) with and without feedback loop noise.
+Slalom
+Circular
+Feedback Noise N
+tm = 13 s
+tm = 20 s
+T = 6 s
+T = 10 s
+Single Cable
+No Noise
+0.0407 / NA
+0.0124 / NA
+0.115 / NA
+0.0309 / NA
+10−3
+0.0397 / NA
+0.0123 / NA
+0.110 / NA
+0.0334 / NA
+Multi Cable
+No Noise
+0.0114 / 0.0388
+0.00539 / 0.0229
+0.0439 / 0.113
+0.0166 / 0.0632
+10−3
+0.0429 / 0.0743
+0.0343 / 0.0854
+0.0711 / 0.164
+0.0656 / 0.0974
+Rigid Links
+No Noise
+0.0426 / 1.541
+0.0122 / 0.575
+0.148 / 5.839
+0.0462 / 2.020
+10−3
+0.0414 / 1.572
+0.0126 / 0.568
+0.155 / 6.205
+0.0436 / 2.052
+and rigid link mechanisms in our previous works [9], [47]–
+[49]. Additionally, in the real-world settings, a Vicon1 motion
+capture system is leveraged to record the ground truth data for
+comparison with simulation results at 100 Hz. To perform a
+fair comparison between our simulator and real-world settings,
+we use the same inertial parameters of the payload and the
+quadrotor platform in both scenarios. In addition, we also
+employ the same controller gains in both cases. Finally, we
+follow the same approach to validate our hybrid system and
+collision models. In this way, we validate our simulator’s
+accuracy, efficacy, and reasonable fidelity with respect to real-
+world systems. The experiments prove that the simulator can
+closely mimic real-world systems and can be leveraged to ease
+the deployments of such complex systems.
+A. Payload Transportation and Manipulation
+1) Simulation Results and Analysis: In the following, we
+present quantitative and qualitative results from the tests on
+RotorTM. We test a variety of robot team setups in the simu-
+lator including homogeneous quadrotor teams, heterogeneous
+1www.vicon.com
+quadrotor teams, and quadrotor teams with different cable
+lengths. We also perform several tests with adding the noise in
+the feedback to the controller. The following results validate
+the trajectory planning and control in the RotorTM and the
+RotorTM’s capability to simulate different robot setups for
+aerial transportation and manipulation.
+Single robot and homogeneous robot team: We show
+trajectory tracking experiment results in the simulation where
+a robot or a homogeneous robot team controls the payload
+to track circular trajectories and slalom trajectories and con-
+currently to track the desired payload orientation if a rigid-
+body payload is being carried. In addition, the experiments do
+not include noise in the feedback loop. We test the following
+systems: i) a “Dragonfly” quadrotor carrying a payload via a
+cable; ii) 3, 4, 6 “Dragonfly” quadrotors carrying a payload
+via cables; iii) 3 “Dragonfly” quadrotors carrying a payload
+via rigid links.
+The plots of payload’s position and velocity tracking results
+for the slalom trajectory when tf = 20 s and circular trajectory
+when r = 1 m, Tc = 10 s and hc = 1 m are shown in Figs. 8-
+9. As we can observe, the trajectory generator can generate a
+smooth trajectory for the payload. The controllers of all three
+
+IEEE TRANSACTIONS ON ROBOTICS, VOL. XX, NO. X, DECEMBER 2023
+12
+Fig. 10: Payload’s yaw angle tracking results in RotorTM with
+2 different systems: i) 3 ”Dragonfly” quadrotors via 1 m cables
+(green) ii) 3 ”Dragonfly” quadrotors via rigid links (blue).
+systems can control the payload to track the desired position
+and velocity with small tracking errors in all Cartesian dimen-
+sions. The trajectory tracking tests’ position and orientation
+Root Mean Square Error (RMSE) are reported in Table III.
+Our attached multimedia material2 presents the results of 4
+and 6 quadrotors carrying a payload via cables, where both
+systems show similar tracking performances. We also con-
+duct experiments where a homogeneous team of “Dragonfly”
+quadrotors manipulates the payload via both cables and rigid
+links to rotate around the different axis periodically. As the
+system with rigid links is a non-holonomic system, the roll
+and pitch motion are tightly coupled with the motion in the
+x and y Cartesian directions. Hence in this section, we only
+show and compare the plots of the payload rotating around the
+z-axis, i.e, yaw orientation in Fig. 10, with both rigid links and
+cable mechanism. In later Section VII-A2, we will show the
+results of rotation manipulation in roll, pitch, and yaw using
+multiple quadrotors via cables in both simulation and real-
+world experiments.
+In Fig. 10, the orientation is expressed using the Euler
+angles “ZYX” convention, where ϕ, θ, ψ are the Euler angles
+correspond to roll, pitch and yaw respectively. As we can
+observe from the plots, both quadrotor teams with cable and
+rigid link mechanisms can manipulate the payload to track
+the desired periodic yaw trajectory closely, validating the
+manipulation capability of the system.
+Different cable length: We further conduct payload trajec-
+tory tracking experiments in simulation using different cable
+lengths. In this set of experiments, we use a homogeneous
+robot team that consists of “Dragonfly” quadrotors only. We
+2https://youtu.be/jzfEVQ3qlPc
+TABLE IV: Robot Types and Parameters.
+Dragonfly [9]
+Hummingbird [18]
+Race
+mass (kg)
+0.25
+0.5
+0.95
+arm length (m)
+0.1075
+0.17
+0.10125
+Jxx (kg · m2)
+0.601×10−3
+2.64×10−3
+3.0×10−3
+Jyy (kg · m2)
+0.589×10−3
+2.64×10−3
+3.0×10−3
+Jzz (kg · m2)
+1.076×10−3
+4.96×10−3
+4.0×10−3
+max motor
+speed (RPM)
+16400
+7500
+23000
+min motor
+speed (RPM)
+5500
+1500
+5500
+tested 3 cases i) all 3 quadrotors use 1 m cable ; ii) 2
+quadrotors use 1 m cable while 1 quadrotor use 0.5 m cable;
+iii) 1 quadrotor use 1.2 m cable, 1 quadrotor use 1 m cable
+and 1 quadrotor use 0.8 m cable.
+The plots of the payload’s position and velocity tracking
+results for a circular trajectory when r = 1 m, Tc = 6 s and
+hc = 1 m are shown in Fig. 11. The controllers of all three
+systems can control the payload to track the desired position
+and velocity with minor tracking errors in all Cartesian dimen-
+sions. This demonstrates that our simulator can deploy and
+simulate a robot team with different cable lengths for aerial
+transportation and manipulation.
+Heterogeneous robot team: In the following, we conduct
+payload trajectory tracking experiments in simulation using
+cooperative heterogeneous robot teams via cable or rigid link
+mechanisms. In these experiments, the heterogeneous robot
+team will transport the payload to take off to 1 m height and
+track the circular trajectories, simultaneously controlling the
+payload’s orientation to the desired orientation. The hetero-
+geneous robot team tested in these experiments consists of 1
+“Dragonfly” [46]–[48], 1 “Hummingbird” [45] and 1 “Race”
+quadrotor (customized quadrotor platform in ARPL with 5-
+inch propeller), with parameters shown in Table IV.
+The plots of payload’s position and velocity tracking results
+for circular trajectory when r = 1 m, Tc = 6 s and hc = 1 m
+are shown in Fig. 12. The controllers of all three systems
+can maneuver the payload to track the desired position and
+velocity with minor tracking errors in all Cartesian dimensions.
+This show that our simulator can deploy and simulate hetero-
+geneous robots with different dynamic properties for aerial
+transportation and manipulation.
+Noise in the feedback loop: Finally, we compare payload
+trajectory tracking results in simulation with and without the
+presence of noise in the feedback loop. In this set of exper-
+iments, we use a homogeneous robot team that consists of
+“Dragonfly” quadrotors only. We test the following systems: i)
+a quadrotor transporting a payload via a cable; ii) 3 quadrotors
+carrying a payload via cables; iii) 3 quadrotors carrying a
+payload via rigid links.
+As shown in Fig. 2, we can add noise on the system state
+vector X(t) from the state integration block. Here, we add
+
+IEEE TRANSACTIONS ON ROBOTICS, VOL. XX, NO. X, DECEMBER 2023
+13
+Fig. 11: Payload’s straight line and circular trajectory tracking results in simulation with homogeneous length and heterogeneous
+length. The robots first takeoff the payload to 1 m of height and transport the payload to track the circular trajectory with
+r = 1 m, Tc = 6 s and hc = 1 m.
+Fig. 12: Payload’s straight line and circular trajectory tracking results in simulation with heterogeneous robots. The robots
+first takeoff the payload to 1 m height and transport the payload to track the circular trajectory with r = 1 m, Tc = 6 s and
+hc = 1 m.
+zero-mean Gaussian noise N with zero mean and covariance
+QN as
+¯X(t) = X(t) ⊕N, N ∼N (0, QN) ,
+(75)
+where ⊕performs the mapping between the manifold and the
+tangent space such that we can use them similarly to + in the
+vector space. For most of the states in X(t), such as position,
+velocity, and angular velocity, we sample the noise from the
+
+IEEE TRANSACTIONS ON ROBOTICS, VOL. XX, NO. X, DECEMBER 2023
+14
+Fig. 13: Comparison between real-world and simulation experiments. In this case, we show the tracking results in both real
+world and simulation of three “Dragonfly” quadrotors carrying a suspended triangular payload via 1 m cables to track a circular
+trajectory with a period of 6s and a radius of 1m.
+Gaussian distribution in the vector space and directly add it
+component-wise. For the orientation q in X(t), we sample the
+noise σq from the Gaussian distribution in the vector space
+and map it to the quaternion manifold via the corresponding
+exponential function [50] and add it to the orientation q as
+q ⊕σq := q ⊗expq
+σq
+2
+
+,
+(76)
+where ⊗denotes the quaternion product. We set the standard
+deviation of the Gaussian distribution as 10−3 and test the
+same trajectories as those we report in Table III. The trajectory
+tracking tests’ position and orientation Root Mean Square
+Error (RMSE) are reported in Table III accordingly. The
+controllers of all three systems can control the payload to track
+the desired Cartesian trajectory and orientation with minor
+tracking errors and showing similar performance and accuracy
+as in the case of absence of noise.
+2) Real-world vs. Simulation Comparison: In this section,
+we compare simulation and real-world experiments to validate
+our controller, trajectory planner, and simulator models. We
+use the same “Dragonfly” quadrotor platform in both simula-
+tion and real-world environments, which has been used in our
+previous works [9], [13], [47], [49]. The state feedback and
+ground truth in the real-world experiments are provided by the
+Vicon system at 100 Hz.
+To ensure a fair comparison between simulation and real-
+world settings, we use the same control gains for both payload
+controller and robot controllers in both simulation and real-
+world scenarios. Additionally, we also include the plots of
+absolute error between the real-world data and simulation data
+in each experiment, which show the fidelity of the simulator.
+Transportation. In the transportation experiments, we test
+and compare the results of i) 3 “Dragonfly” quadrotors trans-
+porting a suspended triangular payload while tracking a cir-
+cular trajectory generated by the circular trajectory generator,
+ii) 2 “Dragonfly” quadrotors transporting a rigidly attached
+bar payload to track a trajectory generated by minimum-kth-
+
+IEEE TRANSACTIONS ON ROBOTICS, VOL. XX, NO. X, DECEMBER 2023
+15
+Fig. 14: Comparison of real-world and simulation experiments of two quadrotors carrying a bar payload through rigid links to
+track a trajectory generated by the minimum k-th derivative trajectory generators.
+TABLE V: Simulation vs Real-World Payload Transportation
+Task Position Tracking RMSE (m).
+Simulation
+Real-World
+Multi Cable
+x
+0.0699
+0.0703
+y
+0.0716
+0.0862
+z
+0.0140
+0.0349
+Multi Rigid
+x
+0.115
+0.170
+y
+0.116
+0.111
+z
+0.0875
+0.0929
+derivative trajectory. In case i), we conduct the real-world
+flight in our flying arena and collect the corresponding data,
+whereas in case ii), we leverage real-world experiment data of
+our previous work [9]. The experiment results are shown in
+Figs. 13-14 and the RMSE of trajectory position tracking are
+reported in Table V.
+In Table V, we notice that the tracking RMSE in the real
+world is about 0.01 m (1 cm) larger than the simulation
+TABLE VI: Simulation vs Real-World Payload Manipulation
+Task Tracking RMSE (degrees) using multiple quadrotors with
+cable mechanisms
+Traj. Type
+Simulation
+Real-World
+ϕ
+1.992
+3.648
+θ
+1.206
+2.635
+ψ
+5.837
+6.888
+ones. This is reasonable because there are some additional
+unmodeled effects like communication delays or disturbances
+in the real-world environment which are not simulated in
+RotorTM. Based on the results, we can conclude that the real-
+world and simulation experiments have similar tracking errors
+in both payload’s position and velocity, therefore validating
+our simulator.
+Manipulation. We also conduct the payload manipulation
+task in both simulation and real-world environments for com-
+parison. We test that the “Dragonfly” robot team cooperatively
+
+IEEE TRANSACTIONS ON ROBOTICS, VOL. XX, NO. X, DECEMBER 2023
+16
+Fig. 15: Comparison between real-world and simulation experiments. In this case, we show the tracking results in both real
+world and simulation of three “Dragonfly” quadrotors carrying a suspended triangular payload via 1 m cables to cooperatively
+rotate the payload’s yaw, pitch, and roll orientation periodically.
+Fig. 16: Simulation results of a single robot with cable-
+suspended payload. The cable transition from slack to taut
+condition at the moment denoted by the red dashed line, and
+the collision between the robot and the payload occurs.
+rotates the payload’s yaw, pitch, and roll orientation period-
+ically via cables. The orientation tracking RMSE along the
+periodic rotation direction in degrees is reported in Table VI.
+The periodic orientation trajectory tracking results in all 3
+dimensions have been shown in Fig. 15.
+Table VI shows that the orientation tracking RMSE in the
+real world generally is about 1 −2 degrees larger than the
+Fig. 17: Simulation results of multiple robots with cable
+suspended payload. The cable at the front robot transitions
+from slack to taut condition at the moment denoted by the
+red dashed line, and the collision between the robot and the
+payload occurs.
+simulation ones. These are reasonably small errors. Based on
+the results, we can conclude that the real-world and simulation
+experiments have similar tracking errors in the payload’s
+orientation, validating our simulator.
+
+IEEE TRANSACTIONS ON ROBOTICS, VOL. XX, NO. X, DECEMBER 2023
+17
+(a) Before poking the payload, the cable in front is
+taut.
+(b) During poking the payload, the cable in front
+becomes slack.
+(c) After poking the payload, the cable in front
+returns taut.
+Fig. 18: Real-world experiments where we poke the payload with a wand at one of the payload’s corners. The front cable
+becomes slack and reestablishes tension later. We record the system states using the Vicon motion capture system and initialize
+our simulator with the recorded state when the cable is slack. A video of both real-world experiment and simulation can be
+found at this link: https://youtu.be/jzfEVQ3qlPc
+Fig. 19: Payload velocity (real-world vs simulation) and the corresponding error plots. As shown in the figure, we observe the
+payload linear velocity in simulation reaches similar values compared to the ones in the real world, proving the simulator can
+simulate the hybrid system transition with fidelity.
+B. Hybrid System
+1) Simulation Results: We show and validate the inelastic
+collision simulation results of the system with a single “Drag-
+onfly” quadrotor transporting a point-mass payload via a 0.5 m
+cable in Fig. 16. We release the quadrotor at the height of 1 m
+and the payload with a distance of 0.3 m from the quadrotor,
+which is shorter than the taut cable length 0.5 m. Furthermore,
+the direction from the payload to the quadrotor is 30◦from
+the e3 of the world frame I. As we can observe in Fig. 16,
+the collision happens when the distance between the payload
+and quadrotor ∥x −xL∥2 reaches 0.5 m denoted by the red
+dotted line. After the collision, the norm of the relative velocity
+between the quadrotor and payload projected on the cable
+ ˙x|| −˙xL||
+
+2 becomes 0. And the relative velocity orthogonal
+to the cable direction remains the same when the collision
+occurs. Subsequently, the controller will recover the payload
+position to its desired hovering position.
+Similarly, we show and validate the inelastic collision simu-
+lation results of the system with three “Dragonfly” quadrotors
+carrying a rigid-body payload via 1.05 m cables as shown
+in Fig. 17. We initialize the system in the simulator with
+recorded states from Vicon in the corresponding real-world
+experiment when the front cable becomes slack. This ensures
+
+IEEE TRANSACTIONS ON ROBOTICS, VOL. XX, NO. X, DECEMBER 2023
+18
+Fig. 20: Payload angular velocity (real-world vs simulation) and the corresponding error plots. As shown in the figure, we
+observe the payload angular velocity in simulation reaches similar values compared to the ones in the real world, proving the
+simulator can simulate the hybrid system transition with fidelity.
+a fair comparison with real-world data to fully validate our
+model. As shown in Fig. 17, the collision happens when
+the distance between the payload attach point and quadrotor
+∥xk −pk∥2 reaches 1.05 m denoted by the red dotted line. Af-
+ter the collision, the norm of the relative velocity between the
+quadrotor and payload projected on the cable
+ ˙xk|| −˙pk||
+
+2
+becomes 0. Subsequently, the controller recovers the payload
+position and orientation to the desired pose.
+2) Real-world vs. Simulation Comparison: In this section,
+we compare the results from the real world and the simulation
+to prove the ability of our simulator to closely mimic real-
+world systems using our hybrid system collision model in the
+challenging case of an aerial transportation system made of
+three quadrotors.
+As shown in Fig. 18(a), we hover three “Dragonfly” quadro-
+tors with a triangular suspended payload via 3 1.05 m long
+cables. The controller used in real-world experiments is the
+same as the one we introduce in Section VI-B2. We use a
+Vicon motion capture system to provide state feedback to
+the proposed controller and record the system states as well.
+While the system is hovering, we poke the payload’s front
+corner with a long stick to make the payload pitch upward,
+leading the front cable to be slack as shown in Fig. 18. The
+cable becomes taut at a later stage after the quadrotors adjust
+themselves to make the cable taut and control the payload back
+to the desired hovering state. We then initialize the system in
+the simulator with the same parameters and the recorded states
+from Vicon in the corresponding real-world experiment when
+the front cable becomes slack. The results from the real-world
+experiment and simulation are shown in Figs. 17 and 19 - 20.
+In Figs. 19 and 20, we can observe how the payload’s
+velocity and angular velocity changes when the front cable
+transitions from slack to taut in both simulation and real-world
+experiments. The red dash lines in both figures represent the
+moment when the front cable becomes taut from slack in the
+simulation.
+The plots show that the payload linear and angular velocity
+trends before and after the collision in both the real-world
+data and simulation data are closely aligned. Further error
+plots show that the errors between the real-world data and
+simulation data are bounded and converge to 0 in the end.
+We believe that an error within this range is acceptable for
+the purposes of our research and provides a substantial level
+of accuracy for users of our simulator. We also show in the
+attached multimedia material the entire testing procedure, ad-
+ditional experiments, and the collision simulation of multiple
+quadrotors carrying a rigid body payload where two cables
+transition from slack to taut.
+VIII. DISCUSSION AND CONCLUSION
+In this paper, we proposed a simulator for aerial transporta-
+tion and manipulation including single and multiple physically
+interconnected quadrotors via passive mechanisms such as
+
+IEEE TRANSACTIONS ON ROBOTICS, VOL. XX, NO. X, DECEMBER 2023
+19
+cables and rigid links. This work marks the first instance of
+a full hybrid system dynamics model that incorporates slack
+and taut suspended cables between multiple quadrotors and
+payload. Our model includes a collision model for transient
+dynamics between two different system states, supported by a
+proven closed-form analytical solution.
+Furthermore, we have developed trajectory planners and
+controllers for aerial manipulation with passive mechanisms
+and provided user-friendly interfaces to utilize these modules.
+The simulator also allows for the loading of a diverse range
+of system setups, making the simulator a versatile tool for
+both research and educational purposes. To foster innovation
+and collaboration within the community, we have made the
+simulator and its corresponding algorithms open-source.
+We validated RotorTM’s effectiveness and fidelity through
+approaches and the overall simulation framework with a series
+of real-world and simulated experiments, including trajectory
+tracking and hybrid dynamics. The results demonstrate the
+capability of our modeling, planning, and control approaches
+to accurately simulate hybrid dynamics and enable payloads
+to follow trajectories generated by our motion planner.
+While our simulator has shown sufficient fidelity and
+provides flexible interfaces for researchers, we acknowledge
+that there are areas for further enhancement. Currently, the
+simulator does not include motor dynamics, and it does not
+account for external drag forces acting on the payload and the
+MAVs. Moreover, the current version is limited to quadrotors.
+In future iterations, we plan to incorporate low-level rotor
+dynamics and relevant rotor drag forces. We also aim to
+extend the range of aerial robots to include other types of
+aerial robots like hexacopters and octocopters. We want to
+stress that the proposed simulator should not be considered a
+monolithic solution, and we hope, by sharing this framework,
+to encourage the robotics community to collaborate and con-
+tribute by adding additional functionalities that may be helpful
+for different purposes.
+Looking ahead, we envision endowing our simulator with
+photo-realistic features to support data collection for robotics
+and machine learning communities focused on learning and
+navigation for aerial transportation and manipulation. We also
+plan to extend the simulator to include active manipula-
+tion mechanisms, thereby broadening its appeal and usability
+within the community.
+REFERENCES
+[1] Q. Lindsey, D. Mellinger, and V. Kumar, “Construction with Quadrotor
+Teams,” Autonomous Robots, vol. 33, no. 3, pp. 323–336, 2012.
+[2] E. N. Barmpounakis, E. I. Vlahogianni, and J. C. Golias, “Unmanned
+aerial aircraft systems for transportation engineering: Current practice
+and future challenges,” International Journal of Transportation Science
+and Technology, vol. 5, no. 3, pp. 111–122, 2016.
+[3] M. A. Trujillo, J. R. Martinez-de Dios, C. Martin, A. Viguria, and
+A. Ollero, “Novel aerial manipulator for accurate and robust industrial
+ndt contact inspection: A new tool for the oil and gas inspection
+industry,” Sensors, vol. 19, no. 6, 2019.
+[4] A. Ollero, M. Tognon, A. Suarez, D. Lee, and A. Franchi, “Past,
+present, and future of aerial robotic manipulators,” IEEE Transactions
+on Robotics, vol. 38, no. 1, pp. 626–645, 2022.
+[5] J. Lee, R. Balachandran, Y. S. Sarkisov, M. De Stefano, A. Coelho,
+K. Shinde, M. J. Kim, R. Triebel, and K. Kondak, “Visual-inertial
+telepresence for aerial manipulation,” in IEEE International Conference
+on Robotics and Automation (ICRA), 2020, pp. 1222–1229.
+[6] Z. Ouyang, R. Mei, Z. Liu, M. Wei, Z. Zhou, and H. Cheng, “Control of
+an aerial manipulator using a quadrotor with a replaceable robotic arm,”
+in IEEE International Conference on Robotics and Automation (ICRA),
+2021, pp. 153–159.
+[7] D. Mellinger, M. Shomin, N. Michael, and V. Kumar, “Cooperative
+grasping and transport using multiple quadrotors,” Springer Tracts in
+Advanced Robotics, vol. 83 STAR, pp. 545–558, 2012.
+[8] P. E. I. Pounds, D. R. Bersak, and A. M. Dollar, “Grasping from the air:
+Hovering capture and load stability,” in IEEE International Conference
+on Robotics and Automation (ICRA), 2011, pp. 2491–2498.
+[9] G. Loianno and V. Kumar, “Cooperative transportation using small
+quadrotors using monocular vision and inertial sensing,” IEEE Robotics
+and Automation Letters, vol. 3, no. 2, pp. 680–687, 2018.
+[10] R. B¨ahnemann, D. Schindler, M. Kamel, R. Siegwart, and J. Nieto, “A
+decentralized multi-agent unmanned aerial system to search, pick up, and
+relocate objects,” in IEEE International Symposium on Safety, Security
+and Rescue Robotics (SSRR), 2017, pp. 123–128.
+[11] A. Tagliabue, M. Kamel, R. Siegwart, and J. Nieto, “Robust collaborative
+object transportation using multiple MAVs,” The International Journal
+of Robotics Research, vol. 38, no. 9, pp. 1020–1044, 2019.
+[12] G. Loianno, V. Spurny, J. Thomas, T. Baca, D. Thakur, D. Hert,
+R. Penicka, T. Krajnik, A. Zhou, A. Cho, M. Saska, and V. Kumar,
+“Localization, grasping, and transportation of magnetic objects by a
+team of mavs in challenging desert-like environments,” IEEE Robotics
+and Automation Letters, vol. 3, no. 3, pp. 1576–1583, 2018.
+[13] G. Li, R. Ge, and G. Loianno, “Cooperative transportation of cable
+suspended payloads with MAVs using monocular vision and inertial
+sensing,” IEEE Robotics and Automation Letters, vol. 6, no. 3, pp. 5316–
+5323, 2021.
+[14] K. Klausen, C. Meissen, T. I. Fossen, M. Arcak, and T. A. Johansen,
+“Cooperative control for multirotors transporting an unknown suspended
+load under environmental disturbances,” IEEE Transactions on Control
+Systems Technology, vol. 28, no. 2, pp. 653–660, 2020.
+[15] Z. Wang, S. Singh, M. Pavone, and M. Schwager, “Cooperative object
+transport in 3d with multiple quadrotors using no peer communication,”
+in IEEE International Conference on Robotics and Automation (ICRA),
+2018, pp. 1064–1071.
+[16] G. Wu and K. Sreenath, “Geometric control of multiple quadrotors
+transporting a rigid-body load,” in 53rd IEEE Conference on Decision
+and Control (CDC), 2014, pp. 6141–6148.
+[17] L. Taeyoung, “Geometric control of quadrotor UAVs transporting a
+cable-suspended rigid body,” IEEE Transactions on Control Systems
+Technology, vol. 26, no. 1, pp. 255–264, 2018.
+[18] K. Sreenath and V. Kumar, “Dynamics, control and planning for co-
+operative manipulation of payloads suspended by cables from multiple
+quadrotor robots,” in Robotics: Science and Systems (RSS), 2013.
+[19] P. J. Cruz, M. Oishi, and R. Fierro, “Lift of a cable-suspended load by a
+quadrotor: A hybrid system approach,” in American Control Conference
+(ACC), 2015, pp. 1887–1892.
+[20] P. Prajapati, S. Parekh, and V. Vashista, “On the human control of a
+multiple quadcopters with a cable-suspended payload system,” in IEEE
+International Conference on Robotics and Automation (ICRA), 2020, pp.
+2253–2258.
+[21] H. Rastgoftar and E. M. Atkins, “Cooperative aerial lift and manipulation
+(CALM),” Aerospace Science and Technology, vol. 82-83, pp. 105–118,
+2018.
+[22] J. Geng, P. Singla, and J. W. Langelaan, “Load-distribution-based trajec-
+tory planning and control for a multilift system,” Journal of Aerospace
+Information Systems, vol. 19, no. 5, pp. 366–381, 2022.
+[23] F. Furrer, M. Burri, M. Achtelik, and R. Siegwart, “Rotors—a modular
+gazebo mav simulator framework,” in Robot Operating System (ROS):
+The Complete Reference (Volume 1), A. Koubaa, Ed.
+Cham: Springer
+International Publishing, 2016, pp. 595–625.
+[24] F. Okoli, Y. Lang, O. Kermorgant, and S. Caro, “Cable-driven parallel
+robot simulation using gazebo and ros,” in ROMANSY 22 - Robot Design,
+Dynamics and Control. CISM International Centre for Mechanical
+Sciences (Courses and Lectures), A. V. and W. P, Eds., vol. 584. Cham:
+Springer, 2019, pp. 288–295.
+[25] K. Klausen, T. I. Fossen, and T. A. Johansen, “Nonlinear control of
+a multirotor uav with suspended load,” in International Conference on
+Unmanned Aircraft Systems (ICUAS), 2015, pp. 176–184.
+[26] P. Kotaru and K. Sreenath, “Multiple quadrotors carrying a flexible hose:
+dynamics, differential flatness and control,” IFAC-PapersOnLine, vol. 53,
+no. 2, pp. 8832–8839, 2020, 21st IFAC World Congress.
+[27] K. Sreenath, T. Lee, and V. Kumar, “Geometric control and differential
+flatness of a quadrotor UAV with a cable-suspended load,” in IEEE
+Conference on Decision and Control (CDC), 2013, pp. 2269–2274.
+
+IEEE TRANSACTIONS ON ROBOTICS, VOL. XX, NO. X, DECEMBER 2023
+20
+[28] S. Tang and V. Kumar, “Mixed integer quadratic program trajectory
+generation for a quadrotor with a cable-suspended payload,” in IEEE
+International Conference on Robotics and Automation (ICRA), 2015,
+pp. 2216–2222.
+[29] P. J. Cruz and R. Fierro, “Cable-suspended load lifting by a quadrotor
+uav: hybrid model, trajectory generation, and control,” Autonomous
+Robots, vol. 41, no. 8, pp. 1629–1643, 2017.
+[30] J. Zeng, P. Kotaru, M. W. Mueller, and K. Sreenath, “Differential
+flatness based path planning with direct collocation on hybrid modes
+for a quadrotor with a cable-suspended payload,” IEEE Robotics and
+Automation Letters, vol. 5, no. 2, pp. 3074–3081, 2020.
+[31] M. Bisgaard, J. Bendtsen, and A. Cour-Harbo, “Modeling of generic
+slung load system,” Journal of Guidance Control and Dynamics, vol. 32,
+pp. 573–585, 2009.
+[32] P. Kotaru, G. Wu, and K. Sreenath, “Dynamics and control of a quadrotor
+with a payload suspended through an elastic cable,” in American Control
+Conference (ACC), 2017, pp. 3906–3913.
+[33] S. Belkhale, R. Li, G. Kahn, R. McAllister, R. Calandra, and S. Levine,
+“Model-based meta-reinforcement learning for flight with suspended
+payloads,” IEEE Robotics and Automation Letters, vol. 6, no. 2, pp.
+1471–1478, 2021.
+[34] A. Faust, I. Palunko, P. Cruz, R. Fierro, and L. Tapia, “Automated aerial
+suspended cargo delivery through reinforcement learning,” Artificial
+Intelligence, vol. 247, pp. 381–398, 2017, special Issue on AI and
+Robotics.
+[35] H. Hua, Y. Fang, X. Zhang, and C. Qian, “A new nonlinear control
+strategy embedded with reinforcement learning for a multirotor trans-
+porting a suspended payload,” IEEE/ASME Transactions on Mechatron-
+ics, vol. 27, no. 2, pp. 1174–1184, 2022.
+[36] S. Shah, D. Dey, C. Lovett, and A. Kapoor, “Airsim: High-fidelity visual
+and physical simulation for autonomous vehicles,” in Field and Service
+Robotics, M. Hutter and R. Siegwart, Eds. Cham: Springer International
+Publishing, 2018, pp. 621–635.
+[37] Y. Song, S. Naji, E. Kaufmann, A. Loquercio, and D. Scaramuzza,
+“Flightmare: A flexible quadrotor simulator,” in Conference on Robot
+Learning (CoRL), 2020.
+[38] R. Smith, http://www.ode.org/.
+[39] E. Coumans and Y. Bai, “Pybullet, a python module for physics
+simulation for games, robotics and machine learning,” http://pybullet.org,
+2016–2019.
+[40] J. Lee, M. X. Grey, S. Ha, T. Kunz, S. Jain, Y. Ye, S. S. Srinivasa,
+M. Stilman, and C. K. Liu, “Dart: Dynamic animation and robotics
+toolkit,” Journal of Open Source Software, vol. 3, no. 22, p. 500, 2018.
+[41] H. Rastgoftar and E. M. Atkins, “Continuum deformation of a multiple
+quadcopter payload delivery team without inter-agent communication,”
+in International Conference on Unmanned Aircraft Systems (ICUAS),
+2018, pp. 539–548.
+[42] T. Lee, “Geometric control of multiple quadrotor uavs transporting a
+cable-suspended rigid body,” in 53rd IEEE Conference on Decision and
+Control (CDC), 2014, pp. 6155–6160.
+[43] G. Jean, Geometric Methods and Applications For Computer Science
+and Engineering.
+Springer New York, NY, 2011.
+[44] S. Boyd and L. Vandenberghe, Convex optimization.
+Cambridge
+university press, 2004.
+[45] S. Tang, V. W¨uest, and V. Kumar, “Aggressive flight with suspended
+payloads using vision-based control,” IEEE Robotics and Automation
+Letters, vol. 3, no. 2, pp. 1152–1159, 2018.
+[46] G. Loianno, C. Brunner, G. McGrath, and V. Kumar, “Estimation,
+control, and planning for aggressive flight with a small quadrotor with a
+single camera and imu,” IEEE Robotics and Automation Letters, vol. 2,
+no. 2, pp. 404–411, April 2017.
+[47] G. Li and G. Loianno, “Design and experimental evaluation of dis-
+tributed cooperative transportation of cable suspended payloads with
+micro aerial vehicles,” in Experimental Robotics, B. Siciliano, C. Laschi,
+and O. Khatib, Eds.
+Cham: Springer International Publishing, 2021,
+pp. 28–36.
+[48] G. Li, A. Tunchez, and G. Loianno, “PCMPC: Perception-constrained
+model predictive control for quadrotors with suspended loads using a
+single camera and imu,” in IEEE International Conference on Robotics
+and Automation (ICRA), 2021, pp. 2012–2018.
+[49] G. Li, X. Liu, and G. Loianno, “Safety-aware human-robot collaborative
+transportation and manipulation with multiple MAVs,” 2022. [Online].
+Available: https://arxiv.org/abs/2210.05894
+[50] J. Sol`a, “Quaternion kinematics for the error-state kalman filter,” ArXiv,
+vol. abs/1711.02508, 2017.
+Guanrui Li earned his Ph.D. in Electrical and Com-
+puter Engineering at New York University, USA,
+with a focus on robotics and aerial systems. He
+obtained his Bachelor degree in Theoretical and Ap-
+plied Mechanics from Sun Yat-sen University, where
+he was recognized as an Honors Undergraduate, and
+his Master degree in Robotics from the GRASP Lab
+at the University of Pennsylvania. His research is
+centered on the dynamics, planning, and control of
+robotics systems, with applications in aerial trans-
+portation and manipulation, as well as human-robot
+collaboration. Guanrui has received several notable recognitions, including
+the NSF CPS Rising Stars in 2023, the Outstanding Deployed System Paper
+Award finalist at 2022 IEEE ICRA, and the 2022 Dante Youla Award for
+Graduate Research Excellence at NYU. He has an extensive publication record
+in top-tier robotics conferences and journals like ICRA, RA-L, and T-RO, and
+his work has garnered attention in various media, including IEEE Spectrum
+and the Discovery Channel.
+Xinyang Liu Xinyang Liu was borned in Beijing,
+China, in 1999. He received his B.S. degree in me-
+chanical engineering with double minors in robotics
+and computer science from New York University,
+New York, NY, in 2022, where he was named a
+University Honor Scholar and was a member of Tau
+Beta Pi. He is currently in his final year pursuing
+an M.S. degree in Aeronautics and Astronautics
+at Stanford University, Stanford, CA. His research
+interests include control theory, robotics, human-
+robot interactions, and autonomous systems.
+Giuseppe Loianno is an assistant professor at the
+New York University, USA and director of the
+Agile Robotics and Perception Lab (https://wp.nyu.e
+du/arpl/) working on autonomous robots. He re-
+ceived a Ph.D. in robotics from University of Naples
+”Federico II”, Italy in 2014. Prior joining NYU, he
+was post-doctoral researcher, research scientist and
+team leader at the GRASP Lab at the University of
+Pennsylvania in Philadelphia, USA. Dr. Loianno has
+published more than 70 conference papers, journal
+papers, and book chapters. His research interests
+include perception, learning, and control for autonomous robots. He received
+the NSF CAREER Award in 2022 and DARPA Young Faculty Award in
+2022. He is recipient of the IROS Toshio Fukuda Young Professional Award
+in 2022, Conference Editorial Board Best Associate Editor Award at ICRA
+2022, Best Reviewer Award at ICRA 2016, and he was selected as Rising
+Star in AI from KAUST in 2023. He is also currently the co-chair of the
+IEEE RAS Technical Committee on Aerial Robotics and Unmanned Aerial
+Vehicles. He was the the general chair of the IEEE International Symposium
+on Safety, Security and Rescue Robotics (SSRR) in 2021 as well as program
+chair in 2019, 2020, and 2022. His work has been featured in a large number
+of renowned international news and magazines.

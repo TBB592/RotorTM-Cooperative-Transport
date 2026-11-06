@@ -1,0 +1,7 @@
+{
+  "控制器": "composite_filtered",
+  "条件": "sensor_delay",
+  "seed": 0,
+  "异常": "RuntimeError('数值或张紧约束/跟踪筛查越界，停止但保留真实记录')",
+  "样本数": 0
+}

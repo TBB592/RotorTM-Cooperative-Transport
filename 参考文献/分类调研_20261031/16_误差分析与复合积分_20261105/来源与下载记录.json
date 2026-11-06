@@ -1,0 +1,42 @@
+[
+  {
+    "文件": "Goodarzi_2013_几何非线性PID_1304.6765.pdf",
+    "URL": "https://arxiv.org/pdf/1304.6765",
+    "日期": "2026-11-05",
+    "状态": "已下载",
+    "字节": 1902674,
+    "SHA256": "d7342f9dcab852950bd34de8d123a6820e84ba5cc76c0ce79820ba1690125a92"
+  },
+  {
+    "文件": "Lee_2015_刚性载荷几何自适应_1503.01148.pdf",
+    "URL": "https://arxiv.org/pdf/1503.01148",
+    "日期": "2026-11-05",
+    "状态": "已下载",
+    "字节": 1038453,
+    "SHA256": "89b4ba4d11aa7f4db70a0e2f95192b31c1668a505246e343f3115940c1949ee6"
+  },
+  {
+    "文件": "NIST_配对观测.html",
+    "URL": "https://www.itl.nist.gov/div898/handbook/prc/section3/prc311.htm",
+    "日期": "2026-11-05",
+    "状态": "已下载",
+    "字节": 7796,
+    "SHA256": "995e56408c5d2d7017bd30bedd407643f3f3cfde41dd85bfa9047007abaaca1f"
+  },
+  {
+    "文件": "NIST_自相关图.html",
+    "URL": "https://www.itl.nist.gov/div898/handbook/eda/section3/autocopl.htm",
+    "日期": "2026-11-05",
+    "状态": "已下载",
+    "字节": 15176,
+    "SHA256": "50a7ddab80b11576a5d644139d8944f6aacd639ab197c3e48f57acf632c8cb17"
+  },
+  {
+    "文件": "MathWorks_残差分析.html",
+    "URL": "https://www.mathworks.com/help/ident/ug/what-is-residual-analysis.html",
+    "日期": "2026-11-05",
+    "状态": "已下载",
+    "字节": 59965,
+    "SHA256": "dd40ed6aabb8ab98f0495cb82c74ca2e798487098a727a3d4acf191fa4831c74"
+  }
+]

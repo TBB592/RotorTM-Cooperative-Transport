@@ -1,0 +1,65 @@
+[
+  {
+    "配置": [
+      "integral_filtered",
+      "ideal",
+      0.95
+    ],
+    "退出码": 0,
+    "日志": "/mnt/c/Users/lenovo/Desktop/空中合力/数据/约束分配验证_20261106/integral_filtered_ideal_0.95.log"
+  },
+  {
+    "配置": [
+      "allocated_filtered",
+      "ideal",
+      0.95
+    ],
+    "退出码": 0,
+    "日志": "/mnt/c/Users/lenovo/Desktop/空中合力/数据/约束分配验证_20261106/allocated_filtered_ideal_0.95.log"
+  },
+  {
+    "配置": [
+      "integral_filtered",
+      "mass_bias",
+      0.95
+    ],
+    "退出码": 0,
+    "日志": "/mnt/c/Users/lenovo/Desktop/空中合力/数据/约束分配验证_20261106/integral_filtered_mass_bias_0.95.log"
+  },
+  {
+    "配置": [
+      "allocated_filtered",
+      "mass_bias",
+      0.95
+    ],
+    "退出码": 0,
+    "日志": "/mnt/c/Users/lenovo/Desktop/空中合力/数据/约束分配验证_20261106/allocated_filtered_mass_bias_0.95.log"
+  },
+  {
+    "配置": [
+      "integral_filtered",
+      "local_imu_delay",
+      0.95
+    ],
+    "退出码": 0,
+    "日志": "/mnt/c/Users/lenovo/Desktop/空中合力/数据/约束分配验证_20261106/integral_filtered_local_imu_delay_0.95.log"
+  },
+  {
+    "配置": [
+      "allocated_filtered",
+      "local_imu_delay",
+      0.95
+    ],
+    "退出码": 0,
+    "日志": "/mnt/c/Users/lenovo/Desktop/空中合力/数据/约束分配验证_20261106/allocated_filtered_local_imu_delay_0.95.log"
+  },
+  {
+    "配置": [
+      "allocated_filtered",
+      "ideal",
+      0.86
+    ],
+    "退出码": 0,
+    "日志": "/mnt/c/Users/lenovo/Desktop/空中合力/数据/约束分配验证_20261106/allocated_filtered_ideal_0.86.log"
+  }
+]

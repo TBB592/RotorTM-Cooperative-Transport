@@ -1,9 +1,15 @@
 import unittest
 import numpy as np
-from uav_data_report import build_uav_columns
+from uav_data_report import build_uav_columns,register_plot_font
 
 
 class UAVReportTests(unittest.TestCase):
+    def test_old_matplotlib_font_registration(self):
+        from types import SimpleNamespace
+        manager=SimpleNamespace(ttflist=[])
+        api=SimpleNamespace(fontManager=manager,createFontList=lambda paths:['registered:'+paths[0]])
+        register_plot_font(api,'test-font.ttf')
+        self.assertEqual(manager.ttflist,['registered:test-font.ttf'])
     def test_derived_units_and_raw_columns_are_preserved(self):
         c={}
         for group,unit in [('位置','米'),('速度','米每秒'),('角速度','弧度每秒'),('力矩指令','牛米')]:

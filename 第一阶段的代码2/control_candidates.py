@@ -24,6 +24,27 @@ class IntegralCorrection:
         return self.value.copy()
 
 
+class CompositeIntegral:
+    """Bounded load-translation adaptation inspired by arXiv:1304.6765 Eq.18.
+
+    Errors here are desired minus feedback, opposite to the paper. This is
+    an engineering adaptation, not its complete single-quadrotor controller.
+    gain [1/s^2], c [1/s], output [m/s^2].
+    """
+    def __init__(self,gain=1.,c=1.,limit=.8):
+        if not np.isfinite([gain,c,limit]).all() or min(gain,c,limit)<=0:
+            raise ValueError('复合积分参数必须为有限正数')
+        self.gain,self.c,self.limit=gain,c,limit
+        self.reset()
+    def reset(self):self.value=np.zeros(3)
+    def command(self,position_error,velocity_error,dt,enabled=True):
+        ep,ev=np.asarray(position_error,float),np.asarray(velocity_error,float)
+        if ep.shape!=(3,) or ev.shape!=(3,) or not np.isfinite(np.r_[ep,ev,dt]).all() or dt<=0:
+            raise ValueError('复合积分需要有限三维误差及正时间步')
+        if enabled:self.value=np.clip(self.value+self.gain*(ev+self.c*ep)*dt,-self.limit,self.limit)
+        return self.value.copy()
+
+
 class DelayedStateFilter:
     """Constant-velocity Kalman filter at measurement time, then known-delay prediction.
 

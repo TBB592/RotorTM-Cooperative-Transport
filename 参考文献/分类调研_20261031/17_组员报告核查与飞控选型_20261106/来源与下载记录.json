@@ -1,0 +1,30 @@
+[
+  {
+    "文件": "Sun2025_正式补充材料.pdf",
+    "来源": "https://sihaosun.github.io/ScienceRoboticsCAMLs/assets/scirobotics.adu8015_sm.pdf",
+    "日期": "2026-11-06",
+    "状态": "已下载",
+    "SHA256": "9b656e161c9e921730b9d25fad7bc4b91731d12ef4243f820d47c77910e3780e"
+  },
+  {
+    "文件": "Wahba_Honig_2024_优化绳力分配.pdf",
+    "来源": "https://arxiv.org/pdf/2304.02359v2",
+    "日期": "2026-11-06",
+    "状态": "已下载",
+    "SHA256": "d4fc796c862ccd77c40137f6138db693ccc6ac4983138e95905f77c76a389ccd"
+  },
+  {
+    "文件": "Smeur_2017_饱和优先级控制分配.pdf",
+    "来源": "https://www.imavs.org/papers/2017/6.pdf",
+    "日期": "2026-11-06",
+    "状态": "已下载",
+    "SHA256": "563c6fdd1aac5510a24395244c93b48a575fdfd704c4e0514ce9b85e11f71cf7"
+  },
+  {
+    "文件": "Faessler_2017_推力混控与角速率.pdf",
+    "来源": "https://rpg.ifi.uzh.ch/docs/RAL17_Faessler.pdf",
+    "日期": "2026-11-06",
+    "状态": "已下载",
+    "SHA256": "a4ea90c6d3d1f32c85672703723ae371e3f4607676eb92bdd96f9c29e6429d7d"
+  }
+]

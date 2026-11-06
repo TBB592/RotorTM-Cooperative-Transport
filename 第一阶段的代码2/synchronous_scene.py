@@ -2,7 +2,7 @@
 import json,os,signal,socket,subprocess,tempfile,time,shutil,csv,hashlib,sys
 from pathlib import Path
 import numpy as np
-from synchronous_transport import BASE,SOURCE,COMMIT,load_parameters,UpstreamPlant,ControlPolicy,csv_header
+from synchronous_transport import BASE,SOURCE,COMMIT,load_parameters,UpstreamPlant,ControlPolicy,csv_header,diagnostic_header
 from figure_eight import FigureEightMission,HoldReference,StartGate
 from data_paths import new_run_directory
 
@@ -24,7 +24,7 @@ def main():
     import xmlrpc.client
     settings=json.loads((BASE/'参数设置/当前控制实验.json').read_text(encoding='utf-8'))
     kind=settings['任务类型'];name=settings['控制器'];condition=settings['非理想条件']
-    if name not in ['geometric','integral','mpc','integral_filtered'] or condition not in ['ideal','mass_bias','local_imu_delay','sensor_delay']:raise ValueError('无效控制器或条件')
+    if name not in ['geometric','integral','mpc','integral_filtered','composite_filtered','allocated_filtered','coupled_nmpc'] or condition not in ['ideal','mass_bias','local_imu_delay','sensor_delay']:raise ValueError('无效控制器或条件')
     dt=float(settings['物理积分步_秒']);substeps=int(round(.01/dt))
     if dt<=0 or substeps<1 or abs(substeps*dt-.01)>1e-12:raise ValueError('积分步须正且整除0.01秒')
     profile=BASE/'参数设置/论文参考三机科研平台_代理参数/profile.json'
@@ -41,7 +41,7 @@ def main():
         obstacle_config=json.loads((BASE/'参数设置/运输任务/已知障碍规划任务.json').read_text(encoding='utf-8'))
         mission=WaypointMission(obstacle_config['路线']['路径点_米'])
     else:raise ValueError('未识别任务类型')
-    out=None;bag=None;rows=[];feedback_rows=[];core=None;rviz=None;started_at=None;failure=None;done=False
+    out=None;bag=None;rows=[];feedback_rows=[];diagnostics=[];allocation_rows=[];core=None;rviz=None;started_at=None;failure=None;done=False
     gate=StartGate();history=[];rng=np.random.default_rng(settings['随机种子']);step=0;clock=0.;bag_path=None
     try:
         core=subprocess.Popen(['roscore','-p','11432'],stdout=subprocess.DEVNULL,stderr=subprocess.STDOUT,start_new_session=True)
@@ -81,6 +81,13 @@ def main():
             if gate.event.is_set() and started_at is None:
                 started_at=clock
                 out=new_run_directory(BASE.parent/'数据','同步交互运输')
+                if policy.nmpc is not None:
+                    from nmpc_policy import write_records
+                    warm=out/'任务前NMPC等待记录';warm.mkdir()
+                    write_records(warm,policy)
+                    (warm/'说明.md').write_text('任务尚未开始，任务时间固定为0；本目录仅记录初始化/悬停求解，不计入运输统计。',encoding='utf-8')
+                    policy.nmpc_records=[];policy.nmpc_plans=[];policy.nmpc_tracking=[]
+                    policy.nmpc_force_update=True
                 config={'构型':{'n':n},'控制实验设置':settings,'任务':mission.summary(),'模型':'直接调用RotorTM原始EOM；统一物理时间与/clock，外部RK4，不修改原方程',
                     '真实载荷质量_千克':pp.mass,'控制器估计载荷质量_千克':cp.mass,'上游提交':COMMIT,
                     '上游模型SHA256':hashlib.sha256((SOURCE/'rotor_tm_sim/src/rotor_tm_sim/simulation_base.py').read_bytes()).hexdigest(),
@@ -89,6 +96,14 @@ def main():
                     '总推力已裁剪':True,'边界':'无单桨混控；无碰撞动力学、松绳切换或真实风场；物理时间不是运行耗时，误差真实记录'}
                 config.update(起始真实状态=plant.state.tolist(),等待物理时间_秒=clock,
                               积分器起始状态=policy.integral.value.tolist(),实验器SHA256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest())
+                config['配置文件快照']={f.name:yaml.safe_load(f.read_text(encoding='utf-8')) for f in sorted(profile.parent.glob('*.yaml'))}
+                config['积分是否实际启用']=name in ['integral','integral_filtered','composite_filtered','allocated_filtered']
+                config['NMPC设置']=policy.nmpc.configuration() if policy.nmpc else None
+                config['约束分配设置']=dict(cone_degrees=policy.allocator.cone_degrees,min_vertical=policy.allocator.min_vertical,budget_ratio=policy.allocator.budget_ratio) if policy.allocator else None
+                config['外部控制源码SHA256']={name:hashlib.sha256((BASE/name).read_bytes()).hexdigest() for name in ['synchronous_transport.py','allocated_geometric.py','constrained_allocation.py','control_candidates.py','coupled_prediction.py','coupled_nmpc.py','nmpc_policy.py']}
+                config['控制器源码SHA256']=hashlib.sha256((BASE/'control_candidates.py').read_bytes()).hexdigest()
+                config['控制候选参数']=dict(Ki=policy.integral.gain,补偿上限_米每二次方秒=policy.integral.limit,
+                                               复合系数_每秒=getattr(policy.integral,'c',None))
                 (out/'初始参数与来源.json').write_text(json.dumps(config,ensure_ascii=False,indent=2),encoding='utf-8')
                 fd,bag_path=tempfile.mkstemp(suffix='.bag');os.close(fd);bag=rosbag.Bag(bag_path,'w')
                 print('开始当前运输任务；数据目录：'+str(out),flush=True)
@@ -104,7 +119,9 @@ def main():
             if condition=='local_imu_delay':
                 for k in range(1,n+1):feedback[13*k+6:13*k+13]=measured[13*k+6:13*k+13]
             forces,moments=policy.command(feedback,active,t,step)
-            forces=np.clip(forces,0,limits);plant.model.uav_F=forces;plant.model.uav_M=moments.T
+            raw_forces=forces.copy();forces=np.clip(forces,0,limits)
+            policy.previous_saturation=bool(np.any(abs(forces-raw_forces)>1e-10))
+            plant.model.uav_F=forces;plant.model.uav_M=moments.T
             if step%5==0:
                 def publish(topic,pub,msg):
                     pub.publish(msg)
@@ -150,12 +167,16 @@ def main():
                     row=[t,*x[:3],*ref[0],tilt,*q,*x[3:6],*ref[1]]
                     for i in range(n):row.extend([*x[13*(i+1):13*(i+2)],forces[i],*moments[i],.04 if condition in ['sensor_delay','local_imu_delay'] else 0.])
                     rows.append(row);feedback_rows.append([t,*x[:6],*feedback[:6],*policy.last_feedback[:6]])
+                    diagnostics.append(policy.diagnostic_row(t,x,pp,raw_forces,forces))
+                    if policy.last_allocation is not None:
+                        from allocated_geometric import allocation_row
+                        allocation_rows.append(allocation_row(t,policy.last_allocation,raw_forces,forces,limits))
                     pose=PoseStamped();pose.header=desired.header;pose.header.frame_id='simulator'
                     pose.pose.position.x,pose.pose.position.y,pose.pose.position.z=map(float,x[:3]);pose.pose.orientation.w=1.
                     actual_path.header.stamp=stamp;actual_path.poses.append(pose);pathpub.publish(actual_path)
                 if started_at is not None and t>=mission.duration and not done:
                     done=True;gate.finish();bag.close();bag=None;shutil.copyfile(bag_path,str(out/'RotorTM原始话题.bag'));os.unlink(bag_path)
-                    save(out,rows,feedback_rows,n,None)
+                    save(out,rows,feedback_rows,n,None,diagnostics,allocation_rows,policy)
                     print('任务结束，已保存真实数据与图片。场景保持；重新实验请Ctrl+C退出再启动。',flush=True)
             if not np.isfinite(x).all():raise RuntimeError('物理状态非有限，停止并保留失败记录')
             if started_at is not None and int(t)//10>last_print:print('物理任务时间',round(t,2),flush=True);last_print=int(t)//10
@@ -169,7 +190,7 @@ def main():
             bag.close()
             if out is not None:shutil.copyfile(bag_path,str(out/'RotorTM原始话题.bag'))
             os.unlink(bag_path)
-        if out is not None and not done:save(out,rows,feedback_rows,n,failure or '中途结束，未完成任务')
+        if out is not None and not done:save(out,rows,feedback_rows,n,failure or '中途结束，未完成任务',diagnostics,allocation_rows,policy)
         for process in [rviz,core]:
             if process is not None:
                 try:os.killpg(process.pid,signal.SIGINT);process.wait(timeout=8)
@@ -181,7 +202,19 @@ def main():
             except FileNotFoundError:pass
 
 
-def save(out,rows,feedback,n,failure):
+def save(out,rows,feedback,n,failure,diagnostics=None,allocation=None,policy=None):
+    if policy is not None and policy.nmpc is not None and hasattr(policy.nmpc,'last_failure'):
+        (out/'NMPC失败现场.json').write_text(json.dumps(policy.nmpc.last_failure,ensure_ascii=False,indent=2),encoding='utf-8')
+    if policy is not None:
+        from nmpc_policy import write_records
+        write_records(out,policy)
+    if allocation:
+        from allocated_geometric import allocation_header
+        with (out/'分配可行性.csv').open('w',encoding='utf-8-sig',newline='') as f:
+            w=csv.writer(f);w.writerow(allocation_header());w.writerows(allocation)
+    if diagnostics:
+        with (out/'控制误差诊断.csv').open('w',encoding='utf-8-sig',newline='') as f:
+            w=csv.writer(f);w.writerow(diagnostic_header(n));w.writerows(diagnostics)
     with (out/'中文采样数据.csv').open('w',encoding='utf-8-sig',newline='') as f:
         w=csv.writer(f);w.writerow(csv_header(n));w.writerows(rows)
     with (out/'载荷反馈与估计.csv').open('w',encoding='utf-8-sig',newline='') as f:

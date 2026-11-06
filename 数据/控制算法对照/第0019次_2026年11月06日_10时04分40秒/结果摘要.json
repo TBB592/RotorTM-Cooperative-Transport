@@ -1,0 +1,25 @@
+{
+  "控制器": "coupled_nmpc",
+  "条件": "ideal",
+  "seed": 0,
+  "异常": "RuntimeError('Error in Opti::solve [OptiNode] at .../casadi/core/optistack.cpp:165:\\n.../casadi/core/optistack_internal.cpp:1030: Assertion \"return_success(accept_limit)\" failed:\\nSolver failed. You may use opti.debug.value to investigate the latest values of variables. return_status is \\'NonIpopt_Exception_Thrown\\'')",
+  "样本数": 116,
+  "位置RMSE_米": 0.0005934271539979789,
+  "最大位置误差_米": 0.002559100146713104,
+  "载荷倾角峰值_度": 0.01826970621470549,
+  "实际速度峰值_米每秒": 0.1631565504723101,
+  "末段位置误差_米": 0.0001862805010382432,
+  "最大绳长残差_米": 5.604263638048224e-06,
+  "总推力裁剪次数": 0,
+  "墙钟耗时_秒": 127.23705070200003,
+  "几何控制单周期CPU最大_秒": 16.55990015999987,
+  "MPC求解最大耗时_秒": null,
+  "MPC求解失败数": 0,
+  "耦合NMPC求解次数": 79,
+  "耦合NMPC失败次数": 1,
+  "耦合NMPC最大求解耗时_秒": 16.51419217600005,
+  "时间一致性": {
+    "有效采样数": 0
+  },
+  "上游源码未改变": true
+}

@@ -1,0 +1,35 @@
+{
+  "受保护文件数": 500,
+  "改变的保护文件": [],
+  "历史原始CSV未变化": true,
+  "最终试验": [
+    {
+      "目录": "第0011次_2026年11月06日_19时03分27秒",
+      "原始CSV_SHA256": "90d2a8bc584fd8c1555af7d14a6f19b0131f29064317f422f9f587f500908ea1",
+      "图片数": 9,
+      "每机数据表数": 3,
+      "轨迹跟踪CSV": true,
+      "独立原版EOM检查": true,
+      "异常": null
+    },
+    {
+      "目录": "第0012次_2026年11月06日_19时07分07秒",
+      "原始CSV_SHA256": "cf6d16a4ca90ba3b48e5221d24d539479d05e6a9f5cd2e3bdf5c48765449d64c",
+      "图片数": 9,
+      "每机数据表数": 3,
+      "轨迹跟踪CSV": true,
+      "独立原版EOM检查": true,
+      "异常": null
+    },
+    {
+      "目录": "第0013次_2026年11月06日_19时11分24秒",
+      "原始CSV_SHA256": "5db4e6468ed1fdf69c9e3db4ac7d97fe5d55afd1630239ac3fdca07063827b48",
+      "图片数": 9,
+      "每机数据表数": 3,
+      "轨迹跟踪CSV": true,
+      "独立原版EOM检查": true,
+      "异常": "RuntimeError('Error in Opti::solve [OptiNode] at .../casadi/core/optistack.cpp:165:\\n.../casadi/core/optistack_internal.cpp:1030: Assertion \"return_success(accept_limit)\" failed:\\nSolver failed. You may use opti.debug.value to investigate the latest values of variables. return_status is \\'Infeasible_Problem_Detected\\'')"
+    }
+  ],
+  "作图期间数据未变化": true
+}

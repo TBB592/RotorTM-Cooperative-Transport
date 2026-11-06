@@ -1,0 +1,101 @@
+{
+  "说明": "参数预先锁定；种子0开发检查、1至6为配对噪声重复。单圈约60.55s；同一动力学/轨迹/总推力约束。未生成完整ROS bag。",
+  "cases": [
+    {
+      "controller": "integral_filtered",
+      "condition": "ideal",
+      "seed": 0
+    },
+    {
+      "controller": "composite_filtered",
+      "condition": "ideal",
+      "seed": 0
+    },
+    {
+      "controller": "integral_filtered",
+      "condition": "mass_bias",
+      "seed": 0
+    },
+    {
+      "controller": "composite_filtered",
+      "condition": "mass_bias",
+      "seed": 0
+    },
+    {
+      "controller": "integral_filtered",
+      "condition": "local_imu_delay",
+      "seed": 1
+    },
+    {
+      "controller": "composite_filtered",
+      "condition": "local_imu_delay",
+      "seed": 1
+    },
+    {
+      "controller": "integral_filtered",
+      "condition": "local_imu_delay",
+      "seed": 2
+    },
+    {
+      "controller": "composite_filtered",
+      "condition": "local_imu_delay",
+      "seed": 2
+    },
+    {
+      "controller": "integral_filtered",
+      "condition": "local_imu_delay",
+      "seed": 3
+    },
+    {
+      "controller": "composite_filtered",
+      "condition": "local_imu_delay",
+      "seed": 3
+    },
+    {
+      "controller": "integral_filtered",
+      "condition": "local_imu_delay",
+      "seed": 4
+    },
+    {
+      "controller": "composite_filtered",
+      "condition": "local_imu_delay",
+      "seed": 4
+    },
+    {
+      "controller": "integral_filtered",
+      "condition": "local_imu_delay",
+      "seed": 5
+    },
+    {
+      "controller": "composite_filtered",
+      "condition": "local_imu_delay",
+      "seed": 5
+    },
+    {
+      "controller": "integral_filtered",
+      "condition": "local_imu_delay",
+      "seed": 6
+    },
+    {
+      "controller": "composite_filtered",
+      "condition": "local_imu_delay",
+      "seed": 6
+    },
+    {
+      "controller": "composite_filtered",
+      "condition": "mass_bias",
+      "seed": 0,
+      "dt": 0.0025
+    },
+    {
+      "controller": "composite_filtered",
+      "condition": "sensor_delay",
+      "seed": 0
+    }
+  ],
+  "源码SHA256": {
+    "control_candidates.py": "268abc0e5594ce7134801b857ea2d13e34accdf5a17a13db7d14969546c16d55",
+    "synchronous_transport.py": "d1949977c095fa2865a1c1db9477a835a8ab13d4af4ff3522970bc410ec8c328",
+    "error_analysis.py": "5dd8ec1da449922d64f32ac2112a5c34f3594eec64caf04537f6270c6b5a8ed5"
+  }
+}

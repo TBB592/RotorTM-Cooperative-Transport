@@ -4,6 +4,11 @@ from pathlib import Path
 import numpy as np
 
 
+def register_plot_font(api,font):
+    if hasattr(api.fontManager,'addfont'):api.fontManager.addfont(str(font))
+    else:api.fontManager.ttflist.extend(api.createFontList([str(font)]))
+
+
 def build_uav_columns(t,c,i,limit=None):
     prefix='无人机%d'%i
     out={'任务时间_秒':np.asarray(t)}
@@ -46,7 +51,7 @@ def export_uav_report(folder,c=None,config=None,plots=True):
     def position(i):return np.column_stack([c['无人机%d位置%s_米'%(i,a)] for a in 'XYZ'])
     for i in ids:
         prefix='无人机%d'%i;model_name=config['参数']['mechanism']['robot_list'][i-1]
-        model=config.get('无人机参数',{}).get(model_name)
+        model=config.get('无人机参数',{}).get(model_name) or config.get('配置文件快照',{}).get(model_name+'.yaml')
         limit=model['num_props']*model['motor_coefficients']*model['max_rpm']**2 if model else None
         table=build_uav_columns(t,c,i,limit);tables[i]=table
         write_columns(folder/(prefix+'_完整状态与控制数据.csv'),table)
@@ -84,9 +89,10 @@ def export_uav_report(folder,c=None,config=None,plots=True):
         import matplotlib
         matplotlib.use('Agg')
         import matplotlib.pyplot as plt
+        from mpl_toolkits.mplot3d import Axes3D  # Registers projection on Matplotlib3.1.
         from matplotlib import font_manager
         font=next(p for p in [Path('C:/Windows/Fonts/msyh.ttc'),Path('/mnt/c/Windows/Fonts/msyh.ttc')] if p.exists())
-        font_manager.fontManager.addfont(str(font))
+        register_plot_font(font_manager,font)
         plt.rcParams.update({'font.family':font_manager.FontProperties(fname=str(font)).get_name(),'axes.unicode_minus':False})
         def save(fig,name):
             fig.tight_layout();fig.savefig(folder/name,dpi=150,bbox_inches='tight');plt.close(fig);made.append(name)
@@ -96,7 +102,15 @@ def export_uav_report(folder,c=None,config=None,plots=True):
         ax.plot(*desired.T,'--',label='载荷参考');ax.plot(*load.T,label='载荷实际',linewidth=1.8)
         for i in ids:ax.plot(*position(i).T,label='无人机%d实际'%i,alpha=.8)
         extent=np.ptp(np.vstack([load,*[position(i) for i in ids]]),axis=0)
-        ax.set_box_aspect(np.maximum(extent,.1));ax.set(xlabel='X（米）',ylabel='Y（米）',title='三维实际轨迹与载荷参考')
+        if hasattr(ax,'set_box_aspect'):ax.set_box_aspect(np.maximum(extent,.1))
+        else:
+            # Matplotlib3.1 has no box-aspect setter. Keep equal coordinate spans
+            # and state the display limitation; never rescale recorded positions.
+            allpoints=np.vstack([load,*[position(i) for i in ids]])
+            center=(allpoints.min(axis=0)+allpoints.max(axis=0))/2;half=max(float(extent.max())/2,.1)
+            ax.set_xlim(center[0]-half,center[0]+half);ax.set_ylim(center[1]-half,center[1]+half);ax.set_zlim(center[2]-half,center[2]+half)
+            ax.text2D(.02,.02,'旧版绘图：坐标跨度相同，屏幕盒比例不作物理量解读',transform=ax.transAxes,fontsize=8)
+        ax.set(xlabel='X（米）',ylabel='Y（米）',title='三维实际轨迹与载荷参考')
         ax.text2D(.965,.61,'Z（米）',transform=ax.transAxes,rotation=90,ha='center')
         ax.legend(loc='upper left',fontsize=9);save(fig,'12_三维实际轨迹.png')
         fig,axes=plt.subplots(2,1,figsize=(10,7),sharex=True)

@@ -5,8 +5,27 @@
   "随机种子": 0,
   "物理积分步_秒": 0.005,
   "说明": "默认理想工况，采用积分补偿几何控制；选择local_imu_delay时才启用位置速度KF与已知40ms延迟预测。不是全系统NMPC。",
-  "可选控制器": ["geometric", "integral", "mpc", "integral_filtered"],
-  "可选非理想条件": ["ideal", "mass_bias", "local_imu_delay", "sensor_delay"],
-  "可选任务类型": ["八字", "已知障碍规划"],
-  "边界": "sensor_delay为全通道40ms延迟压力工况，已出现失败；不建议作为正常演示。该文件保存后下次启动生效。"
+  "可选控制器": [
+    "geometric",
+    "integral",
+    "mpc",
+    "integral_filtered",
+    "composite_filtered",
+    "allocated_filtered",
+    "coupled_nmpc"
+  ],
+  "复合候选说明": "2026-11-05对照中，composite_filtered改善理想/质量失配，但六组噪声延迟中退化；仅供研究对照，默认仍为integral_filtered。",
+  "可选非理想条件": [
+    "ideal",
+    "mass_bias",
+    "local_imu_delay",
+    "sensor_delay"
+  ],
+  "可选任务类型": [
+    "八字",
+    "已知障碍规划"
+  ],
+  "边界": "sensor_delay为全通道40ms延迟压力工况，已出现失败；不建议作为正常演示。该文件保存后下次启动生效。",
+  "约束分配候选说明": "allocated_filtered：保留积分几何控制，在虚拟绳力层加入凸QP；名义推力预算不能保证后级真实推力或单电机可行。默认待实际对照后决定。",
+  "耦合NMPC说明": "coupled_nmpc：31维耦合预测＋100Hz各机轨迹跟踪＋原姿态。单圈理想改善，质量失配约9cm静差，噪声时延30.8s失败；求解慢于0.2s周期，默认两圈未验证。仅研究候选，默认保持integral_filtered。"
 }

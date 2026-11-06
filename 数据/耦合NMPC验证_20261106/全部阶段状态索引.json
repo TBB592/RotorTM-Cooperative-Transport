@@ -1,0 +1,80 @@
+[
+  {
+    "目录": "第0001次_2026年11月06日_10时08分39秒",
+    "条件": "ideal",
+    "样本数": 0,
+    "异常": "RuntimeError('Error in Opti::solve [OptiNode] at .../casadi/core/optistack.cpp:165:\\n.../casadi/core/optistack_internal.cpp:1030: Assertion \"return_success(accept_limit)\" failed:\\nSolver failed. You may use opti.debug.value to investigate the latest values of variables. return_status is \\'Maximum_Iterations_Exceeded\\'')"
+  },
+  {
+    "目录": "第0002次_2026年11月06日_10时09分07秒",
+    "条件": "ideal",
+    "样本数": 90,
+    "异常": "RuntimeError('Error in Opti::solve [OptiNode] at .../casadi/core/optistack.cpp:165:\\n.../casadi/core/optistack_internal.cpp:1030: Assertion \"return_success(accept_limit)\" failed:\\nSolver failed. You may use opti.debug.value to investigate the latest values of variables. return_status is \\'NonIpopt_Exception_Thrown\\'')"
+  },
+  {
+    "目录": "第0003次_2026年11月06日_10时11分55秒",
+    "条件": "ideal",
+    "样本数": 0,
+    "异常": "RuntimeError(\"Error in Opti::solve [OptiNode] at .../casadi/core/optistack.cpp:165:\\n.../casadi/core/function_internal.cpp:146: Error calling IpoptInterface::init for 'solver':\\nError in Function::call for 'nlp' [MXFunction] at .../casadi/core/function.cpp:370:\\nError in Function::operator() for 'coupled_rk4' [MXFunction] at .../casadi/core/function.cpp:1522:\\n.../casadi/core/linsol_internal.cpp:65: eval_sx not defined for LinsolQr\")"
+  },
+  {
+    "目录": "第0004次_2026年11月06日_10时12分16秒",
+    "条件": "ideal",
+    "样本数": 0,
+    "异常": "SX完全展开＋精确Hessian的C代码已超过470MB，主动终止本次性能排查；没有任务采样，不算成功。生成的本次临时C文件已清理。"
+  },
+  {
+    "目录": "第0005次_2026年11月06日_10时15分08秒",
+    "条件": "ideal",
+    "样本数": 0,
+    "异常": "RuntimeError('Error in Opti::solve [OptiNode] at .../casadi/core/optistack.cpp:165:\\n.../casadi/core/function_internal.cpp:154: Error calling IpoptInterface::finalize for \\'solver\\':\\n.../casadi/solvers/shell_compiler.cpp:231: Compilation failed. Tried \"gcc -O1 -fPIC -c jit_tmpi3VFBF.c -o /tmp/tmp_casadi_compiler_shellsy9QPG.o\"')"
+  },
+  {
+    "目录": "第0006次_2026年11月06日_10时16分56秒",
+    "条件": "ideal",
+    "样本数": 0,
+    "异常": "RuntimeError('Error in Opti::solve [OptiNode] at .../casadi/core/optistack.cpp:165:\\n.../casadi/core/function_internal.cpp:154: Error calling IpoptInterface::finalize for \\'solver\\':\\n.../casadi/solvers/shell_compiler.cpp:231: Compilation failed. Tried \"gcc -O1 -fPIC -c jit_tmpWeOuUH.c -o /tmp/tmp_casadi_compiler_shellrptubJ.o\"')"
+  },
+  {
+    "目录": "第0007次_2026年11月06日_10时24分01秒",
+    "条件": "ideal",
+    "样本数": 156,
+    "异常": "RuntimeError('Error in Opti::solve [OptiNode] at .../casadi/core/optistack.cpp:165:\\n.../casadi/core/optistack_internal.cpp:1030: Assertion \"return_success(accept_limit)\" failed:\\nSolver failed. You may use opti.debug.value to investigate the latest values of variables. return_status is \\'Maximum_Iterations_Exceeded\\'')"
+  },
+  {
+    "目录": "第0008次_2026年11月06日_18时40分53秒",
+    "条件": "ideal",
+    "样本数": 518,
+    "异常": "RuntimeError('Error in Opti::solve [OptiNode] at .../casadi/core/optistack.cpp:165:\\n.../casadi/core/optistack_internal.cpp:1030: Assertion \"return_success(accept_limit)\" failed:\\nSolver failed. You may use opti.debug.value to investigate the latest values of variables. return_status is \\'Maximum_Iterations_Exceeded\\'')"
+  },
+  {
+    "目录": "第0009次_2026年11月06日_18时47分11秒",
+    "条件": "ideal",
+    "样本数": 632,
+    "异常": "RuntimeError('Error in Opti::solve [OptiNode] at .../casadi/core/optistack.cpp:165:\\n.../casadi/core/optistack_internal.cpp:1030: Assertion \"return_success(accept_limit)\" failed:\\nSolver failed. You may use opti.debug.value to investigate the latest values of variables. return_status is \\'Maximum_Iterations_Exceeded\\'')"
+  },
+  {
+    "目录": "第0010次_2026年11月06日_18时53分03秒",
+    "条件": "ideal",
+    "样本数": 1124,
+    "异常": "RuntimeError('Error in Opti::solve [OptiNode] at .../casadi/core/optistack.cpp:165:\\n.../casadi/core/optistack_internal.cpp:1030: Assertion \"return_success(accept_limit)\" failed:\\nSolver failed. You may use opti.debug.value to investigate the latest values of variables. return_status is \\'Infeasible_Problem_Detected\\'')"
+  },
+  {
+    "目录": "第0011次_2026年11月06日_19时03分27秒",
+    "条件": "ideal",
+    "样本数": 1212,
+    "异常": null
+  },
+  {
+    "目录": "第0012次_2026年11月06日_19时07分07秒",
+    "条件": "mass_bias",
+    "样本数": 1212,
+    "异常": null
+  },
+  {
+    "目录": "第0013次_2026年11月06日_19时11分24秒",
+    "条件": "local_imu_delay",
+    "样本数": 616,
+    "异常": "RuntimeError('Error in Opti::solve [OptiNode] at .../casadi/core/optistack.cpp:165:\\n.../casadi/core/optistack_internal.cpp:1030: Assertion \"return_success(accept_limit)\" failed:\\nSolver failed. You may use opti.debug.value to investigate the latest values of variables. return_status is \\'Infeasible_Problem_Detected\\'')"
+  }
+]

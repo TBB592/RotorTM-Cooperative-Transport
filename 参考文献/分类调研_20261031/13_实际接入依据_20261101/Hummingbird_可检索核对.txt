@@ -1,0 +1,82 @@
+© 2014 Clearpath Robotics, Inc. All Rights Reserved.  Clearpath Robotics, Husky, Husky A200, and clearpathrobotics.com are trademarks of Clearpath Robotics. 
+All other product and company names listed are trademarks or trade names of their respective companies.
+TECHNICAL SPECIFICATIONS
+SIZE AND WEIGHT
+ENVELOP DIMENSIONS (L x W x H)
+540 x 540 x 85.5 mm (21.3 x 21.3 x 5.2 in)
+WEIGHT
+550 g (1.21 lb)
+NUMBER OF PROPELLERS 
+4
+PROPELLER SIZE
+130 mm (8 in)
+FLIGHT PERFORMANCE
+CRUISE SPEED
+36 km/h
+MAX. SPEED
+50 km/h
+MAX. PAYLOAD
+200 g
+MAX. FLIGHT TIME / WITH MAX. PAYLOAD
+20 min / 12 min
+BATTERY AND POWER SYSTEM
+BATTERY / CAPACITY
+LiPo 11.1V / 2100 mAh
+COMMUNICATIONS
+METHOD 1
+User sends direct motor commands via onboard communication system; access is provided to IMU 
+data (raw and calculated) for users’ flight control software.
+METHOD 2
+User issues angle and position commands via external computer. Communication is via serial inter-
+face. Access is provided to IMU data (raw and calculated).
+METHOD 3
+User issues waypoint commands via external computer. Flight stabalization is performed using 
+provided flight control software using off-board computer. Communication is via serial interface.
+FLIGHT DATA
+RAW DATA
+Pressure sensor value; Gyro readings; Magnetic field; Accelerometer; Temperature.
+CALCULATED DATA
+Angles (integration of gyro outputs); Reference angles; Drift (compensated); Angular velocities; 
+Horizontal/vertical accelerations; Total acceleration; Magnetic field sensor output (calibrated); 
+Compass reading (refernece for yaw angle); Speed (integrated accelerations); Height (state esti-
+mate or from  pressure sensor); Difference of height (after data fusion or by pressure sensor). 
+GPS
+Latitude/longtitude; GPS height; Speed in x and y; GPS heading; Accuracy estimates in mm and 
+mm/s; Number of satellites; GPS status information.
+WAYPOINT
+Absolute coordinates; Maximum speed to travel to waypoint in %; Time to stay at a waypoint; Posi-
+tion accuracy; Checksum; Yaw; Height over origin.
+KEY FEATURES
+AVAILABLE ACCESSORIES
+Compass Module, Remove Control Unit, Xbee Datalink Module, JTAG Programming/Debugging 
+Module, Propeller Protection Packages, LiPO Battery Packs, Carrying Cases, etc.
+Contact us today for pricing and a free 30 minute technical assessment:  1-800-301-3863
+HUMMINGBIRD
+TM
+UNMANNED AERIAL VEHICLE
+TOP
+C. 540 mm
+    [21.3 in]
+B. 340 mm
+    [13.4 in]
+A. 133 mm
+     [5.2 in]
+B
+C
+C
+D
+E
+SIDE
+A
+A. 60 mm
+    [2.4 in]
+A
+B
+B. 126 mm
+    [5 in]
+C. 33 mm
+    [1.3 in]
+E. 85.5 mm
+    [3.4 in]
+D. 55 mm
+    [2.2 in]

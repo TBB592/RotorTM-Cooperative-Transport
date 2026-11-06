@@ -1,0 +1,7 @@
+{
+  "控制器": "coupled_nmpc",
+  "条件": "ideal",
+  "seed": 1,
+  "异常": "RuntimeError('Error in Opti::solve [OptiNode] at .../casadi/core/optistack.cpp:165:\\n.../casadi/core/optistack_internal.cpp:1030: Assertion \"return_success(accept_limit)\" failed:\\nSolver failed. You may use opti.debug.value to investigate the latest values of variables. return_status is \\'Maximum_Iterations_Exceeded\\'')",
+  "样本数": 0
+}

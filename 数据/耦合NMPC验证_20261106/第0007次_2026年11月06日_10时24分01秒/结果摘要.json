@@ -1,0 +1,31 @@
+{
+  "控制器": "coupled_nmpc",
+  "条件": "ideal",
+  "seed": 1,
+  "异常": "RuntimeError('Error in Opti::solve [OptiNode] at .../casadi/core/optistack.cpp:165:\\n.../casadi/core/optistack_internal.cpp:1030: Assertion \"return_success(accept_limit)\" failed:\\nSolver failed. You may use opti.debug.value to investigate the latest values of variables. return_status is \\'Maximum_Iterations_Exceeded\\'')",
+  "样本数": 156,
+  "位置RMSE_米": 0.00593811336330807,
+  "最大位置误差_米": 0.033125746893959696,
+  "载荷倾角峰值_度": 0.30163154271761006,
+  "实际速度峰值_米每秒": 0.3782394221620202,
+  "末段位置误差_米": 0.033125746893959696,
+  "最大绳长残差_米": 0.0003254670720000963,
+  "总推力裁剪次数": 0,
+  "墙钟耗时_秒": 112.20194438499948,
+  "几何控制单周期CPU最大_秒": 73.59360205099983,
+  "MPC求解最大耗时_秒": null,
+  "MPC求解失败数": 0,
+  "耦合NMPC求解次数": 99,
+  "耦合NMPC失败次数": 1,
+  "耦合NMPC最大求解耗时_秒": 73.56047816,
+  "时间一致性": {
+    "有效采样数": 5,
+    "位置导数与速度比例中位数": 0.9844972212004962,
+    "比例5与95百分位": [
+      0.9818082267122833,
+      0.9902326934878737
+    ],
+    "解释": "理想同一时间基准下接近1；偏离也可能来自采样或状态误差，不能单独认定全部因果"
+  },
+  "上游源码未改变": true
+}

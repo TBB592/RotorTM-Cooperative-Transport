@@ -1,0 +1,7 @@
+{
+  "控制器": "coupled_nmpc",
+  "条件": "ideal",
+  "seed": 1,
+  "异常": "RuntimeError('Error in Opti::solve [OptiNode] at .../casadi/core/optistack.cpp:165:\\n.../casadi/core/function_internal.cpp:154: Error calling IpoptInterface::finalize for \\'solver\\':\\n.../casadi/solvers/shell_compiler.cpp:231: Compilation failed. Tried \"gcc -O1 -fPIC -c jit_tmpi3VFBF.c -o /tmp/tmp_casadi_compiler_shellsy9QPG.o\"')",
+  "样本数": 0
+}

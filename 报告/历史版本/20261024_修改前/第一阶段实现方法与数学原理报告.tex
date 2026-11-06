@@ -1,0 +1,357 @@
+% 编译：tectonic 第一阶段实现方法与数学原理报告.tex
+\documentclass[UTF8,a4paper,11pt,fontset=none]{ctexart}
+\usepackage{fontspec}
+\IfFileExists{C:/Windows/Fonts/times.ttf}{
+\setmainfont[Path=C:/Windows/Fonts/,BoldFont=timesbd.ttf,ItalicFont=timesi.ttf]{times.ttf}}{
+\setmainfont[Path=/mnt/c/Windows/Fonts/,BoldFont=timesbd.ttf,ItalicFont=timesi.ttf]{times.ttf}}
+\IfFileExists{C:/Windows/Fonts/msyh.ttc}{
+\setCJKmainfont[Path=C:/Windows/Fonts/,BoldFont=msyhbd.ttc]{msyh.ttc}}{
+\setCJKmainfont[Path=/mnt/c/Windows/Fonts/,BoldFont=msyhbd.ttc]{msyh.ttc}}
+\usepackage[margin=24mm]{geometry}
+\usepackage{amsmath,amssymb,bm,booktabs,longtable,array,enumitem,fancyhdr,hyperref,graphicx}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{3em}
+\setlist{nosep,leftmargin=2em}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{多无人机协同吊运：第一阶段实现说明}\fancyfoot[C]{\thepage}
+\setlength{\headheight}{15pt}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\e}{\bm e_3}
+\newcommand{\sat}{\operatorname{sat}}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert}
+\title{多无人机协同吊运项目\\第一阶段实现方法与数学原理报告}
+\author{基于当前项目源码的技术核查稿}
+\date{2026年10月24日}
+\begin{document}
+\maketitle
+\begin{abstract}
+本报告说明当前三无人机协同吊运系统怎样从参数配置、力学建模、运动参考生成和协同控制，形成可计算、可记录的仿真闭环。第一阶段的主要作用是建立研究基线，使无人机依靠推力和力矩改变载荷运动，为后续复杂载荷、参数失配与抗扰研究提供可信接口。系统借用RotorTM的接口、基础控制和可视化资源，并加入单边弹性阻尼绳索、端点质量等效、地面起飞流程、独立标称参数、受限执行器及记录功能。报告依据当前桌面源码整理；公式区分物理对象、控制器近似和工程保护，不把算法名称或程序通过直接等同于真实运输能力。正文补充一组现存圆周CSV的独立复核结果，不据此推断全部工况的性能或成功率。
+\end{abstract}
+\noindent\textbf{关键词：}多无人机；协同吊运；几何控制；弹性绳索；有界最小二乘；数值仿真
+\tableofcontents
+\newpage
+
+\section{第一阶段的目的与实现边界}
+\subsection{这一阶段要解决什么}
+第一阶段建立的是可用于后续研究的基础试验系统：给定载荷和无人机参数，生成运输参考，通过反馈控制输出各机推力、力矩，再由动力学积分算出载荷和无人机的实际运动。它不以复刻动画为最终目标，也不应提前认定已经解决未知载荷或真实风场下的安全运输。
+
+实际闭环为：
+\begin{center}
+参数与任务参考 $\longrightarrow$ 载荷控制 $\longrightarrow$ 受力分配\\[3pt]
+$\longrightarrow$ 绳索方向控制 $\longrightarrow$ 无人机姿态控制\\[3pt]
+$\longrightarrow$ 有界旋翼执行器 $\longrightarrow$ 耦合力学积分\\[3pt]
+$\longrightarrow$ 状态与拉力反馈 $\longrightarrow$ 控制器。
+\end{center}
+无人机模型接收的是总推力和机体系力矩，不是直接指定下一帧位置。RViz只显示已计算状态，不负责求解力学。
+
+\subsection{哪些已经实现，哪些不能混为一谈}
+\begin{longtable}{p{.27\linewidth}p{.66\linewidth}}
+\toprule 模块 & 当前实现及含义\\\midrule
+力学对象 & 三架刚体无人机、一个刚性载荷、三根单连接弹性阻尼绳索；绳索质量分配到端点。\\
+基础飞控 & 载荷位置速度反馈、姿态反馈、伪逆受力分配、绳索方向反馈、无人机几何姿态控制。\\
+工程扩展 & 地面起飞状态机、拉力反馈、高度积分补偿、旋翼推力边界、参数与记录接口。\\
+研究验证 & 已有核查和实验脚本；某项能力是否成立仍须对应配置、原始记录和评价结果支持。\\
+暂不具备 & 高保真松绳形状、绳索弯曲接触、真实电机动态、完整几何防碰撞及严格安全保证。\\\bottomrule
+\end{longtable}
+\textbf{来源关系：}基础协同控制沿用项目中的RotorTM控制实现；新增模块是本项目的工程扩展，不能仅凭组合这些模块就认定具有学术创新。
+
+\section{变量、参数与初始状态}
+\subsection{统一记号}
+世界坐标系第三轴向上，$\e=[0,0,1]^\mathsf T$。载荷位置、速度、姿态、机体系角速度分别记作位置$\bm x_L$、速度$\bm v_L$、姿态$R_L$及角速度$\bm\Omega_L$；第$i$架无人机对应为$\bm x_i,\bm v_i,R_i,\bm\Omega_i$。$R$将机体系向量变换到世界系，$\widehat{\bm a}\bm b=\bm a\times\bm b$。旋转矩阵误差的逆映射记为$(\cdot)^\vee$。
+
+$\bm\rho_i$为载荷质心到吊点的机体系向量，$L_i$为绳索自然长度，$\bm p_i=\bm x_L+R_L\bm\rho_i$为吊点世界坐标。本文绳索方向$\bm\xi_i$\textbf{从无人机指向载荷吊点}，载荷受到的向上绳力则沿$-\bm\xi_i$。
+
+\subsection{默认输入参数}
+\begin{longtable}{p{.48\linewidth}p{.45\linewidth}}
+\toprule 参数 & 默认数值\\\midrule
+无人机数量与本体质量 & 3架；每架0.25千克\\
+单机惯量对角项 & $(0.000601,0.000589,0.001076)$千克·平方米\\
+机臂长度；理论单机最大总推力 & 0.1075米；约4.239749牛顿\\
+载荷本体质量 & 0.278千克\\
+载荷惯量对角项 & $I_{xx}=I_{yy}=0.00625019392$，$I_{zz}=0.01245978846$千克·平方米\\
+三个原始吊点坐标，单位米 & $(-0.154,-0.267,0.01125)$；$(0.3083,0,0.01125)$；$(-0.154,0.267,0.01125)$\\
+绳索自然长度；线密度 & 每根1米；0.006千克每米\\
+轴向刚度参数$EA$；黏性参数$\eta A$ & 500牛顿；5牛顿·秒\\
+离散单元；积分最大子步长 & 每根1个；0.001秒\\
+主循环步长；默认传感器设置 & 0.01秒；噪声和配置延迟均为零\\\bottomrule
+\end{longtable}
+绳索材料、交叉形旋翼布局及偏航力矩系数是研究设定，尚未实物标定。默认参数匹配是已知参数基线，并不代表已辨识未知质量或质心。
+
+\subsection{地面初态与悬停参考不同}
+地面初始化令载荷中心为$(0,0,0.04)$米，各机中心高度为0.08米；无人机水平位置从等效吊点沿水平径向向外延伸0.65米。所有刚体初始速度、角速度为零，姿态为单位姿态。载荷1米高度是起飞后的默认目标，不是地面初始高度。旧初始条件文件中的坐标不应直接代替当前地面初始化函数。
+
+\section{耦合力学模型：怎样算出真实运动}
+\subsection{绳索质量等效与质心修正}
+当前每根绳索只有一个弹性连接，其质量$m_{ri}=\lambda L_i$各有一半分到载荷端和无人机端。令$a_i=m_{ri}/2$，载荷本体质量为$m_{L0}$，则
+\begin{align}
+ m_L&=m_{L0}+\sum_i a_i,& m_i&=m_{i0}+a_i,\\
+ \bm c&=\frac{\sum_i a_i\bm\rho_i^{0}}{m_L},&\bm\rho_i&=\bm\rho_i^{0}-\bm c.
+\end{align}
+定义$D(\bm r)=\norm{\bm r}^2I-\bm r\bm r^\mathsf T$，等效惯量为
+\begin{equation}
+ J_L=J_{L0}+\sum_i a_iD(\bm\rho_i^0)-m_LD(\bm c).
+\end{equation}
+这一步使用平行轴定理，保证质量、吊点参考和转动惯量对应同一个质心。默认值对应等效载荷质量0.287千克、各机0.253千克、系统总质量1.046千克。模型与控制器各自从声明的参数计算等效量；二者可以配置不同参数，不能把真实对象修改后的质量暗中传给控制器。
+
+\subsection{只拉不推的弹性阻尼绳索}
+令$\bm d_i=\bm x_i-\bm p_i$，$\ell_i=\norm{\bm d_i}$，$\bm n_i=\bm d_i/\ell_i=-\bm\xi_i$。吊点速度及伸长速率为
+\begin{align}
+ \dot{\bm p}_i&=\bm v_L+R_L(\bm\Omega_L\times\bm\rho_i),\\
+ \dot\ell_i&=\bm n_i^\mathsf T(\bm v_i-\dot{\bm p}_i).
+\end{align}
+源码中的单边Kelvin--Voigt关系可写为
+\begin{equation}
+ T_i=\begin{cases}
+ \max\!\left(0,\dfrac{EA(\ell_i-L_i)+\eta A\dot\ell_i}{L_i}\right),&\ell_i\ge L_i,\\
+ 0,&\ell_i<L_i.
+ \end{cases}
+\end{equation}
+因此$EA$单位为牛顿，等效弹簧刚度是$EA/L_i$，阻尼系数是$\eta A/L_i$。伸长不足自然长度时绳索不传递压力。应变和单元弹性能为
+\begin{equation}
+ \varepsilon_i=(\ell_i-L_i)/L_i,\qquad
+ E_i=\tfrac12 EA L_i\max(\varepsilon_i,0)^2.
+\end{equation}
+拉力很小时判为松弛单元；当前诊断阈值为$10^{-5}$牛顿。\textbf{单连接模型中绳索两端拉力数值相同}，其自重通过端点质量体现，不是解析了连续绳索沿程的张力分布。松绳显示线也不是真实下垂形状。
+
+\subsection{牛顿--欧拉方程}
+载荷所受第$i$根绳力为$\bm f_i=T_i\bm n_i$，无人机所受绳力为$-\bm f_i$。空中动力学为
+\begin{align}
+ m_L\dot{\bm v}_L&=-m_Lg\e+\sum_i\bm f_i+\bm f_{\rm ext},\\
+ J_L\dot{\bm\Omega}_L&=\sum_i\bm\rho_i\times(R_L^\mathsf T\bm f_i)
+ -\bm\Omega_L\times J_L\bm\Omega_L+\bm\tau_{\rm ext},\\
+ m_i\dot{\bm v}_i&=-m_ig\e+f_iR_i\e-\bm f_i,\\
+ J_i\dot{\bm\Omega}_i&=\bm M_i-\bm\Omega_i\times J_i\bm\Omega_i.
+\end{align}
+其中$f_i$为旋翼实际总推力，$\bm M_i$为实际力矩，外力在世界系、载荷外力矩在机体系解释。位置满足$\dot{\bm x}=\bm v$。姿态使用标量在前的四元数$Q=[q_0,\bm q_v]$积分：
+\begin{equation}
+ \dot q_0=-\tfrac12\bm q_v^\mathsf T\bm\Omega,\qquad
+ \dot{\bm q}_v=\tfrac12(q_0\bm\Omega+\bm q_v\times\bm\Omega).
+\end{equation}
+每个积分子步后归一化四元数。归一化是数值处理，不是把姿态误差设为零。
+
+\subsection{四阶龙格--库塔积分与地面近似}
+对状态方程$\dot{\bm s}=F(\bm s,\bm u)$，每个子步执行
+\begin{align}
+ k_1&=F(s),&k_2&=F(s+hk_1/2),\\
+ k_3&=F(s+hk_2/2),&k_4&=F(s+hk_3),\\
+ s^+&=s+\frac h6(k_1+2k_2+2k_3+k_4).
+\end{align}
+每个主循环中输入保持，积分子步还受刚度与阻尼条件约束：
+\begin{equation}
+ h\le\min\left(h_{\max},\ \tfrac12\min_i\sqrt{m_{{\rm eff},i}/k_i},\
+ \tfrac12\min_i m_{{\rm eff},i}/c_i\right).
+\end{equation}
+单连接时$m_{{\rm eff},i}=(1/m_i+n/m_L)^{-1}$，$k_i=EA/L_i$，$c_i=\eta A/L_i$。这是实现中的数值步长限制，不是完整的收敛证明。
+
+地面采用平面支撑和不倾覆起落架近似。触地时限制穿透和向下速度，并可重置接触姿态、角速度。\textbf{因此不能说整个程序从来没有状态投影；准确表述是空中运动由动力学积分计算，地面接触存在明确的简化投影。}
+
+\section{轨迹与起飞：先提出可跟踪的运动要求}
+\subsection{五次多项式平滑参考}
+起飞各段与直线参考采用端点速度、加速度为零的平滑函数。令$u=t/T\in[0,1]$，则
+\begin{equation}
+ s(u)=10u^3-15u^4+6u^5,\quad
+ \bm x_d(t)=\bm x_0+s(u)(\bm x_1-\bm x_0).
+\end{equation}
+\begin{equation}
+ \dot s=\frac{30u^2-60u^3+30u^4}{T},\qquad
+ \ddot s=\frac{60u-180u^2+120u^3}{T^2}.
+\end{equation}
+作用是减少参考突变对绳索的激励；实际状态仍由控制和力学决定。它不是障碍环境下的最优路径规划，也不是人工势场算法。
+
+\subsection{地面起飞状态机}
+起飞分为自由上升、慢速收紧、载荷抬升、队形调整和空中交接。参考速度默认依次为0.5、0.04、0.45、0.35米每秒；收紧阶段更慢以减少突然张紧。交接要求载荷位置误差、速度、倾角及各机速度进入阈值并持续0.6秒，位置阈值为0.04米，载荷速度阈值为0.05米每秒，倾角阈值为3度；还要求每根绳索上端拉力超过0.05牛顿且推力需求不超过上限。状态机超时会停止继续圆周任务，不应将超时当作成功。
+
+起飞阶段采用单独的无人机位置速度控制，并补偿测得的绳力：
+\begin{equation}
+ \bm u_i^{\rm to}=m_i^{\rm nom}\left[\bm a_{di}+6(\bm x_{di}-\bm x_i)+4(\bm v_{di}-\bm v_i)+g\e\right]-\bm f_{ri}^{\rm meas}.
+\end{equation}
+再按所需力方向生成姿态、计算几何姿态力矩和限幅推力。这里位置速度增益为6和4，区别于空中协同载荷控制。绳力来自当前模型诊断接口，属于理想仿真读数；此起飞阶段不能被描述为已经只依靠有噪声的真实传感器工作。队形参考的路径导数使用有限差分计算，不是通过修改实际无人机位置完成队形变换。
+
+\subsection{两圈圆周和返回}
+圆周几何可表示为
+\begin{equation}
+ \bm x_d=\bm c+r[\cos\theta,\sin\theta,0]^\mathsf T+z_d\e.
+\end{equation}
+任务默认半径1米、匀速周期10秒，两圈的总角位移为$4\pi$，加减速角位移也计入圈数。任务时长辅助函数使用
+\begin{equation}
+ \omega=2\pi/P,\quad t_r=\omega/(\pi/40),\quad
+ t_c=NP-t_r,\quad T=2t_r+t_c.
+\end{equation}
+代入$P=10$秒、$N=2$得到$t_r=8$秒、$t_c=12$秒、总参考时长28秒，随后记录约5秒悬停。圆周起点取起飞后悬停位置；这不等于执行了返回地面和降落。
+
+\section{协同飞控：怎样让无人机调整}
+\subsection{载荷位置与姿态反馈}
+定义$\bm e_x=\bm x_d-\bm x_L$，$\bm e_v=\bm v_d-\bm v_L$。载荷期望加速度、合力为
+\begin{align}
+ \bm a_c&=\bm a_d+K_x\bm e_x+K_v\bm e_v+b_z\e,\\
+ \bm F_d&=m_L(g\e+\bm a_c).
+\end{align}
+这是一种带参考加速度前馈的位置、速度反馈，而非模型预测控制。载荷姿态误差和角速度误差为
+\begin{align}
+ \bm e_R&=\tfrac12(R_d^\mathsf TR_L-R_L^\mathsf TR_d)^\vee,\\
+ \bm e_\Omega&=\bm\Omega_L-R_L^\mathsf TR_d\bm\Omega_d,\\
+ \bm M_d&=-K_R\bm e_R-K_\Omega\bm e_\Omega.
+\end{align}
+当前主要用于近水平、固定期望姿态运输；载荷控制代码没有完整实现任意快速姿态参考所需的角加速度前馈，不能据此宣称全局或任意机动跟踪性能。
+
+\subsection{伪逆受力分配}
+在载荷机体系构造几何矩阵
+\begin{equation}
+ P=\begin{bmatrix}I&I&I\\\widehat{\rho}_1&\widehat{\rho}_2&\widehat{\rho}_3\end{bmatrix},\quad
+ \bm b=\begin{bmatrix}R_L^\mathsf T\bm F_d\\\bm M_d\end{bmatrix}.
+\end{equation}
+各绳期望作用力堆叠向量为
+\begin{equation}
+ \bm\mu_d=\operatorname{diag}(R_L,R_L,R_L)P^\dagger\bm b.
+\end{equation}
+伪逆给出最小范数解，秩不足时是最小二乘解。\textbf{它不是考虑所有拉力、推力和碰撞限制的安全优化分配器。}代码还将期望力的负世界竖直分量截为零；截断后原合力、合力矩等式未必保持。三个虚拟三维力也不能被理解为在固定绳索方向下独立实现任意六维作用力。
+
+\subsection{绳索方向运动学与抑摆反馈}
+设$\bm r_i=\bm p_i-\bm x_i$，$\bm v_{ri}=\dot{\bm p}_i-\bm v_i$，精确方向导数为
+\begin{equation}
+ \bm\xi_i=\frac{\bm r_i}{\norm{\bm r_i}},\qquad
+ \dot{\bm\xi}_i=\frac{(I-\bm\xi_i\bm\xi_i^\mathsf T)\bm v_{ri}}{\norm{\bm r_i}}.
+\end{equation}
+投影去掉轴向伸长分量，避免把绳子变长误认为方向旋转。方向参考及误差为
+\begin{equation}
+ \bm\xi_{di}=-\frac{\bm\mu_{di}}{\norm{\bm\mu_{di}}},\quad
+ \bm\omega_i=\bm\xi_i\times\dot{\bm\xi}_i,\quad
+ \bm e_{\xi i}=\bm\xi_{di}\times\bm\xi_i.
+\end{equation}
+当前实现令期望方向导数为零，因此对应方向角速度参考为零。省略下标，平行和垂直控制分量为
+\begin{align}
+ \bm u_\parallel&=\xi\xi^\mathsf T\mu_d+ml\norm{\omega}^2\xi+m\xi\xi^\mathsf T\bm a_a,\\
+ \bm u_\perp&=-ml\xi\times(K_\xi\bm e_\xi+K_\omega\omega)
+ -m\xi\times(\xi\times\bm a_a),\\
+ \bm u&=\bm u_\parallel+\bm u_\perp+\Delta\bm u_T.
+\end{align}
+这里$l$是控制器标称绳长，$\bm a_a$包含期望吊点加速度和重力项。$\bm u_\perp$通过改变无人机运动抑制绳索方向误差与角速度。\textbf{这套基础控制基于近似定长绳索结构，而对象是弹性绳索，二者并非完全一致模型；高弹性或松绳条件需要另行验证。}
+
+\subsection{无人机几何姿态控制}
+所需世界系合力$\bm u_i$给出期望机体第三轴$\bm b_{3d}=\bm u_i/\norm{\bm u_i}$，再结合期望航向构造$R_{di}$。当前机体方向上的推力指令为
+\begin{equation}
+ f_i^{\rm cmd}=\bm u_i^\mathsf T R_i\e.
+\end{equation}
+无人机姿态误差沿用旋转矩阵误差，力矩指令为
+\begin{equation}
+ \bm M_i^{\rm cmd}=-K_{Ri}\bm e_{Ri}-K_{\Omega i}\bm e_{\Omega i}
+ +\bm\Omega_i\times J_i\bm\Omega_i.
+\end{equation}
+该控制直接在旋转矩阵上构造误差，避免以欧拉角作为主要控制状态。当前期望角速度采用简化设置，不等于完整的高阶几何前馈控制，也不构成全局稳定性证明。
+
+\subsection{拉力反馈：低通滤波、限幅和失效退出}
+传感器接口接收绳力向量，取其模长$T_m$。离散低通滤波为
+\begin{equation}
+ \alpha=\frac{\Delta t}{\tau+\Delta t},\qquad
+ \bar T_k=\bar T_{k-1}+\alpha(T_{m,k}-\bar T_{k-1}).
+\end{equation}
+目标轴向拉力及修正为
+\begin{equation}
+ T_d=\max(0,-\xi^\mathsf T\mu_d),\quad
+ \delta T=\sat_{[-0.25,0.25]}[0.3(T_d-\bar T)],\quad
+ \Delta\bm u_T=-\xi\delta T.
+\end{equation}
+默认滤波时间常数0.05秒、消息接收超时0.25秒。时间戳倒退、坐标系不匹配和无效数值会被拒绝；禁用或超时时修正归零。当前测量来自仿真消息，不能写作已接入真实力传感器。是否比关闭反馈更好，需要同模型同轨迹的对照数据，不能仅凭此公式认定。
+
+\subsection{高度积分补偿及抗积分饱和}
+针对恒定重力补偿偏差，使用
+\begin{equation}
+ b_{z,k+1}=\sat_{[-2,2]}\{b_{z,k}+2e_{z,k}\Delta t\}.
+\end{equation}
+补偿量的作用是竖直加速度偏置。只有空中且功能开启时积分；推力上饱和而积分继续增大时暂停，对下饱和同理。时间间隔异常或超过0.2秒时跳过该次更新，非空中阶段重置。它可减小常值偏差，但不是质量估计器，更不能恢复已超过推力上限的运输能力。
+
+\section{有界旋翼分配：不能让控制指令无限实现}
+设四旋翼推力为$\bm z=[z_1,z_2,z_3,z_4]^\mathsf T$。交叉形布局令$a=l/\sqrt2$，四个旋翼坐标依次为$(a,a)$、$(-a,a)$、$(-a,-a)$和$(a,-a)$，则
+\begin{equation}
+ \bm w=B\bm z,\quad B=\begin{bmatrix}
+ 1&1&1&1\\a&a&-a&-a\\-a&a&a&-a\\\kappa&-\kappa&\kappa&-\kappa
+ \end{bmatrix},\qquad 0\le z_j\le F_{\max}/4.
+\end{equation}
+$\bm w=[f,M_x,M_y,M_z]^\mathsf T$，默认$\kappa=0.01$米，是未标定研究参数。若$B^{-1}w_{\rm cmd}$满足边界则直接采用；否则调用有界线性最小二乘：
+\begin{equation}
+ \min_{0\le\bm z\le F_{\max}/4}\norm{WD^{-1}(B\bm z-\bm w_{\rm cmd})}^2,
+\end{equation}
+其中$W=\operatorname{diag}(4,2,2,1)$，
+\begin{equation}
+ D=\operatorname{diag}(F_{\max},lF_{\max},lF_{\max},\kappa F_{\max}).
+\end{equation}
+实际施加值是$\bm w_{\rm act}=B\bm z$，不可行指令会留下残差。此优化是\textbf{单机旋翼执行层分配}，不是前面的多机载荷受力优化。当前没有电机响应延迟和电池电压动态，推力下界采用零，不是配置文件最小转速对应的怠速推力。
+
+\section{记录、评价与阶段验收}
+\subsection{原始记录与任务表}
+原始消息包保留各话题时间戳及实际发布值，覆盖记录器订阅后的场景过程；圆周CSV则是任务期间的采样整理。不同话题异步到达，不能默认同一行来自完全相同的物理时刻，应检查各机消息时间和参考消息时差。
+
+中文曲线模块在CSV保存后读取本次数据，生成轨迹、位置误差、倾角、拉力、应变松弛和无人机速度六张图。它不插值、不平滑、不改变原始表；绘图失败单独提示，不改变运输成功判定。仅启动场景、没有执行圆周任务时，不会自动生成圆周任务曲线。
+
+\subsection{评价公式与判定口径}
+三维位置误差、采样均方根误差、最大误差为
+\begin{equation}
+ e_k=\norm{\bm x_{L,k}-\bm x_{d,k}},\quad
+ E_{\rm rms}=\sqrt{\frac1N\sum_{k=1}^N e_k^2},\quad E_{\max}=\max_k e_k.
+\end{equation}
+这是对记录行的等权统计；非均匀采样时不等同于时间积分意义的均方根误差。载荷相对竖直方向的倾角可用
+\begin{equation}
+ \alpha=\arccos\bigl(\operatorname{clip}(\e^\mathsf T R_L\e,-1,1)\bigr).
+\end{equation}
+倾角小并不能排除整体平移振荡。还应看误差、速度、绳索方向角速度和停止后衰减。
+
+当前圆周脚本返回判据要求：载荷距出发悬停点小于0.03米、三机各自返回误差均小于0.05米、最后载荷速度小于0.03米每秒。这是\textbf{末点判定}，不等于全程安全或连续保持门槛；完整验收应另外分析末段持续表现、拉力与推力边界。
+
+\subsection{第一阶段应怎样检验}
+\begin{enumerate}
+\item \textbf{物理一致性：}检查静力平衡、自由落体、零推力不能起飞、内力作用反作用及质量惯量参考一致性。
+\item \textbf{基础控制：}无载单机位置与姿态响应、单机吊载、三机对称与偏心载荷悬停、小幅启停与返回。
+\item \textbf{扰动恢复：}区分整体位置偏差、载荷相对运动、无人机姿态偏差和角速度偏差；不能只展示精确平衡初态。
+\item \textbf{公平对照：}同对象、同轨迹、同限制、同测量条件下比较拉力反馈开关；保留未改善或恶化结果。
+\item \textbf{数值可信度：}减小积分步长并比较轨迹、峰值与末段指标；检查真实指令与执行值、ROS接口和离线输入回放的一致性。
+\item \textbf{可复核性：}保存配置、源码版本、初始状态、原始表与评价公式；明确终止条件和缺失数据。
+\end{enumerate}
+参数失配、外力、噪声和时延可以作为探索，但它们不应被默认已知参数基线的成功结果掩盖。
+
+\subsection{本报告的证据范围}
+本次实际检查了控制、绳索、执行器、起飞、计时和记录相关源码，并在此前自动绘图任务中完成Windows和Linux环境的三项绘图检查。\textbf{这些检查不是运输性能实验，也不是完整第一阶段验收。}编写期间出现一组新保存的圆周数据，下面从其原始CSV重新计算指标。已删除实验不能由当前文件重新核算；本报告不引用历史对话中的成功率或测试总数来代替现存证据。
+
+
+\clearpage
+\subsection{现存案例：两圈运输后返回}
+案例目录为“圆周运输／第0001次\_2026年10月24日\_13时44分39秒”。原始表包含1480行，任务记录跨度约32.990秒。本次独立计算得到：
+\begin{center}
+\begin{tabular}{lr}\toprule 指标 & 复核数值\\\midrule
+采样位置均方根误差 & 0.0206866米\\
+最大三维位置误差 & 0.0364739米\\
+载荷最大倾角 & 0.0370416度\\
+最后5秒最大位置误差 & 0.00375368米\\
+三根绳索载荷端最小拉力 & 0.935970牛顿\\
+记录中的最大松弛单元数量 & 0\\\bottomrule
+\end{tabular}
+\end{center}
+同目录结果摘要记录载荷返回出发悬停点误差约$8.89445\times10^{-5}$米，脚本末点返回判据为真。该摘要值与上表重新计算的过程指标应区分来源。此案例支持本次记录条件下误差较小、载荷近水平、绳索持续受拉；不支持实物必然达到同样精度、遇到噪声时延仍稳定，或拉力反馈优于关闭反馈等结论。该表从空中圆周任务开始采样，不覆盖完整起飞。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{报告插图/本次实验位置误差.png}
+\caption{现存案例的原始采样位置及误差曲线。曲线来自实验目录，不是示意或合成数据。}
+\end{figure}
+
+\clearpage
+\section{源码对应表与后续研究接口}
+下表以“第一阶段的代码”为相对根目录，长路径按模块说明定位。
+\begin{longtable}{>{\raggedright\arraybackslash}p{.30\linewidth}>{\raggedright\arraybackslash}p{.63\linewidth}}
+\toprule 功能 & 文件与定位\\\midrule
+力学积分、绳索本构 & 仿真包中的\texttt{flexible\_cables.py}：绳索力、刚体导数、四阶积分。\\
+质量惯量与方向导数 & 工具包中的\texttt{coupled\_mechanics.py}。\\
+载荷与无人机控制 & 控制包中的\texttt{controller.py}及\texttt{controller\_node.py}。\\
+拉力反馈与高度补偿 & 控制包中的\texttt{tension\_feedback.py}、\texttt{height\_bias.py}。\\
+旋翼推力边界 & 仿真包中的\texttt{bounded\_actuator.py}。\\
+地面起飞与ROS连接 & 仿真包中的\texttt{ground\_takeoff.py}、\texttt{flexible\_simulation.py}。\\
+参数独立加载 & 工具包中的\texttt{transport\_parameters.py}及控制包中的\texttt{effective\_parameters.py}。\\
+任务与两圈计时 & 根目录\texttt{three\_uav\_experiment.py}、\texttt{circle\_mission.py}。\\
+中文曲线 & 根目录\texttt{experiment\_plots.py}。\\
+材料与开关 & 配置包的绳索、载荷、无人机配置；仿真包\texttt{editable\_launch.launch}。\\\bottomrule
+\end{longtable}
+仿真包目录为\path{RotorTM-Python-ROS/rotor_tm_sim/src/rotor_tm_sim/}；控制包对应\path{rotor_tm_control/src/rotor_tm_control/}；工具包对应\path{rotor_tm_utils/src/rotor_tm_utils/}。随附校验清单记录本次阅读源码的文件摘要，便于后续识别版本变化。
+
+后续研究应在不改变物理对象评价口径的前提下，逐步替换伪逆分配为带能力约束的分配、改进弹性绳索下的方向控制，并研究未知参数和测量误差。每次只改变明确模块，使用同一组工况比较跟踪、摆动、推力余量和计算代价，避免把放慢速度或换模型造成的改善误认为控制算法收益。
+
+\section*{阅读提示}
+给初学者的理解顺序是：先读第三节明白“力怎样产生运动”，再读第五节明白“误差怎样改变无人机指令”，最后读第七节判断“记录是否支持结论”。本报告是一份当前实现说明和可复核路线，不替代开题报告中的全部研究目标，也不等于已经完成实物试验。
+\end{document}
