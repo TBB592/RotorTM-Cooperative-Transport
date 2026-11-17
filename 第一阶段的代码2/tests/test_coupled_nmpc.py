@@ -1,3 +1,12 @@
+
+# Locate the project root for direct CLI execution and unittest discovery.
+import sys as _layout_sys
+from pathlib import Path as _LayoutPath
+for _layout_root in _LayoutPath(__file__).resolve().parents:
+    if (_layout_root/'project_paths.py').is_file():
+        _layout_sys.path.insert(0,str(_layout_root));break
+from project_paths import ROOT as PROJECT_ROOT,source_file
+from data_paths import group_path
 import importlib.util
 import unittest
 import numpy as np
@@ -68,3 +77,42 @@ class CoupledModelTests(unittest.TestCase):
         with self.assertRaises(ValueError):solver.reset(wrong,self.u)
         solver.reset(self.p,self.u)
         self.assertIsNone(solver.last)
+
+    def test_expanded_solver_keeps_constraints(self):
+        from coupled_nmpc import CoupledNMPC
+        from figure_eight import HoldReference
+        solver=CoupledNMPC(self.p,self.u,curvature='exact',expand=True)
+        r=solver.command(self.plant.state,HoldReference(),0)
+        self.assertLess(r['violation'],1e-5)
+        self.assertTrue(solver.configuration()['符号展开'])
+        self.assertIn('精确',solver.configuration()['Hessian'])
+
+    def test_disturbance_parameter_preserves_nominal_and_sensitivity(self):
+        x=self.model.pack(self.plant.state)
+        f=np.column_stack([np.zeros(3),np.zeros(3),self.plant.model.uav_F]).ravel()
+        nominal=self.model.evaluate(x,f)
+        zero=self.model.evaluate(x,f,disturbance=np.zeros(3))
+        np.testing.assert_allclose(zero['derivative'],nominal['derivative'])
+        G=np.asarray(self.model.force_sensitivity(x,f))
+        for i in range(3):
+            w=np.eye(3)[i]*1e-5
+            d=self.model.evaluate(x,f,disturbance=w)['derivative']
+            np.testing.assert_allclose((d[3:6]-nominal['derivative'][3:6])/1e-5,G[:,i],atol=1e-7)
+
+    def test_initial_noise_does_not_make_future_separation_impossible(self):
+        # Synthetic estimator-error fixture, not a flight result.
+        from synchronous_transport import load_parameters,UpstreamPlant,BASE
+        from coupled_nmpc import CoupledNMPC
+        from figure_eight import HoldReference
+        p,u=load_parameters(BASE/'参数设置/三机刚性箱体_级联带宽设计/profile.json')
+        plant=UpstreamPlant(p,u);x=plant.state.copy()
+        direction=x[26:29]-x[13:16];direction/=np.linalg.norm(direction)
+        x[13:16]+=.0065*direction;x[26:29]-=.0065*direction
+        solver=CoupledNMPC(p,u,expand=True,curvature='gauss-newton',warm_start=True)
+        result=solver.command(x,HoldReference(),0)
+        self.assertLess(result['violation'],1e-4)
+        positions=solver.model.evaluate(solver.model.pack(x),solver.hover)['uav_positions']
+        self.assertLess(np.linalg.norm(positions[0]-positions[1]),.35)
+        for k in range(1,solver.N+1):
+            positions=solver.model.evaluate(result['states'][:,k],result['inputs'][:,min(k,solver.N-1)])['uav_positions']
+            self.assertGreaterEqual(min(np.linalg.norm(positions[i]-positions[j]) for i in range(3) for j in range(i)),.35-1e-5)

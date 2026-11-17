@@ -1,0 +1,29 @@
+{
+  "积分器": "RotorTM原生协同推进段 / scipy.integrate.solve_ivp / RK23",
+  "上游文件": "/mnt/f/空中合力/Git工作副本/第一阶段的代码2/开源基线/RotorTM_7c70274c0017/rotor_tm_sim/src/rotor_tm_sim/simulation_base.py",
+  "上游文件SHA256": "f5d25e3b23ed2191b5695d3bcce5a8356d47687fa77c0da7eee401667b6a2da0",
+  "原生推进段SHA256": "c90b0c39e325056262046af6514c266bc02d8cf87fba9143b9cde3157acc4f83",
+  "相对容差": 0.001,
+  "绝对容差": 1e-06,
+  "接口适配": [
+    "同状态双调用原生EOM同步载荷加速度缓存（未改原方程）",
+    "物理外力经耦合质量矩阵换算原生加速度注入字段，每次RHS随状态更新",
+    "逐索绑定事件闭包",
+    "松索优先的原生guard槽位映射为实际机号",
+    "事件末状态与剩余物理时间连续推进",
+    "有界事件/冲击循环与失败退出"
+  ],
+  "原生复用": [
+    "协同EOM",
+    "cooperativeGuard",
+    "cooperative_check_inelastic",
+    "rigidbody_quad_inelastic_cable_collision",
+    "isslack_multi",
+    "istaut"
+  ],
+  "限制": "原生绳松紧判据是几何阈值，不是严格张力互补求解；无地面接触、真实绳弹性或松绳恢复控制保证",
+  "累计推进时间_秒": 14.400000000000002,
+  "控制区间数": 2880,
+  "原生求解段数": 2880,
+  "事件": []
+}

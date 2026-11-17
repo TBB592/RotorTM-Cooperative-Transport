@@ -1,0 +1,16 @@
+cable_length:
+- 3.0
+- 3.0
+- 3.0
+inertia:
+  Ixx: 7.23
+  Ixy: 0.0
+  Ixz: 0.0
+  Iyx: 0.0
+  Iyy: 8.160000000000002
+  Iyz: 0.0
+  Izx: 0.0
+  Izy: 0.0
+  Izz: 14.430000000000001
+mass: 9.0
+mesh_path: payload.stl

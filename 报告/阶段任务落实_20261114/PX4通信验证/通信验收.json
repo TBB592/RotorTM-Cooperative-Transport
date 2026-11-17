@@ -1,0 +1,4 @@
+{
+  "通过": false,
+  "异常": "RuntimeError('PX4 simulator port did not start; see process log')"
+}

@@ -1,3 +1,12 @@
+
+# Locate the project root for direct CLI execution and unittest discovery.
+import sys as _layout_sys
+from pathlib import Path as _LayoutPath
+for _layout_root in _LayoutPath(__file__).resolve().parents:
+    if (_layout_root/'project_paths.py').is_file():
+        _layout_sys.path.insert(0,str(_layout_root));break
+from project_paths import ROOT as PROJECT_ROOT,source_file
+from data_paths import group_path
 import unittest
 import numpy as np
 from transport_mission import TransportMission
@@ -25,7 +34,8 @@ class MissionTests(unittest.TestCase):
         import os,json,tempfile
         from pathlib import Path
         from run_literature_baseline import load_external_profile
-        with tempfile.TemporaryDirectory() as tmp:
+        # Windows relpath requires a common drive; this tests relative profiles, not cross-drive paths.
+        with tempfile.TemporaryDirectory(dir=Path.cwd()) as tmp:
             root=Path(tmp);(root/'payload.yaml').write_text('mass: 1')
             (root/'profile.json').write_text(json.dumps({'文件':{'payload':'payload.yaml'}}))
             relative=Path(os.path.relpath(root/'profile.json'))

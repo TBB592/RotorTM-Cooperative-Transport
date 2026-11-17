@@ -1,0 +1,12 @@
+inertia:
+  Ixx: 0.031733333333333336
+  Ixy: 0.0
+  Ixz: 0.0
+  Iyx: 0.0
+  Iyy: 0.042
+  Iyz: 0.0
+  Izx: 0.0
+  Izy: 0.0
+  Izz: 0.056933333333333336
+mass: 1.12
+mesh_path: payload.stl

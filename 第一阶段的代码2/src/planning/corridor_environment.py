@@ -1,0 +1,104 @@
+"""Known AABB map and spatial test wrench, not a CFD or contact dynamics model."""
+import heapq
+import numpy as np
+
+def segment_hits_box(a,b,box,padding=0.):
+ a,b=np.asarray(a,float),np.asarray(b,float);lo,hi=np.asarray(box,float)
+ lo,hi=lo-padding,hi+padding;d=b-a;t0,t1=0.,1.
+ for i in range(3):
+  if abs(d[i])<1e-12:
+   if a[i]<lo[i] or a[i]>hi[i]:return False
+  else:
+   u,v=sorted([(lo[i]-a[i])/d[i],(hi[i]-a[i])/d[i]])
+   t0,t1=max(t0,u),min(t1,v)
+   if t0>t1:return False
+ return True
+
+def plan_3d(start,goal,obstacles,envelope,resolution,bounds,extra_clear=None):
+ start,goal=np.asarray(start,float),np.asarray(goal,float);low,high=np.asarray(bounds,float).reshape(2,3)
+ if resolution<=0 or envelope<0 or not np.isfinite(np.r_[start,goal,low,high,envelope,resolution]).all():raise ValueError('规划参数无效')
+ if np.any(high<low) or any(np.any(p<low) or np.any(p>high) for p in [start,goal]):raise ValueError('起终点超出地图')
+ def clear(a,b):return not any(segment_hits_box(a,b,o,envelope) for o in obstacles) and (extra_clear is None or extra_clear(a,b))
+ if not clear(start,start) or not clear(goal,goal):raise ValueError('运输编队包络不能通过起终点')
+ def idx(p):return tuple(np.rint((p-low)/resolution).astype(int))
+ def pos(k):return low+np.asarray(k)*resolution
+ limit=np.floor((high-low)/resolution).astype(int)
+ def connected_index(p):
+  nearest=np.asarray(idx(p));candidates=[]
+  for d in [(i,j,k) for i in [-1,0,1] for j in [-1,0,1] for k in [-1,0,1]]:
+   k=tuple(nearest+d)
+   if min(k)>=0 and np.all(np.asarray(k)<=limit) and clear(p,pos(k)):candidates.append((np.linalg.norm(pos(k)-p),k))
+  if not candidates:raise ValueError('端点相邻栅格均不可行')
+  return min(candidates)[1]
+ first,last=connected_index(start),connected_index(goal)
+ costs={first:0.};parent={};q=[(np.linalg.norm(start-goal),0.,first)]
+ moves=[(i,j,k) for i in [-1,0,1] for j in [-1,0,1] for k in [-1,0,1] if (i or j or k) and all(delta==0 or limit[axis]>0 for axis,delta in enumerate((i,j,k)))]
+ while q:
+  _,g,k=heapq.heappop(q)
+  if g>costs[k]+1e-10:continue
+  if k==last:break
+  for delta in moves:
+   n=tuple(np.asarray(k)+delta)
+   if min(n)<0 or np.any(np.asarray(n)>limit) or not clear(pos(k),pos(n)):continue
+   ng=g+np.linalg.norm(delta)*resolution
+   if ng>=costs.get(n,float('inf')):continue
+   costs[n]=ng;parent[n]=k;heapq.heappush(q,(ng+np.linalg.norm(pos(n)-goal),ng,n))
+ if last not in costs:raise ValueError('三维地图无可行路线')
+ keys=[last]
+ while keys[-1]!=first:keys.append(parent[keys[-1]])
+ path=[start]+[pos(k) for k in keys[::-1]]+[goal]
+ out=[path[0]];i=0
+ while i<len(path)-1:
+  j=len(path)-1
+  while j>i+1 and not clear(path[i],path[j]):j-=1
+  if np.linalg.norm(path[j]-out[-1])>1e-10:out.append(path[j])
+  i=j
+ return np.asarray(out)
+
+class CorridorEnvironment:
+ def __init__(self,config):self.config=config;self.obstacles=config['障碍包围盒_米'];self.records=[]
+ def wrench(self,position,t):
+  s=self.config.get('廊道扰动',{});lo,hi=np.asarray(s.get('区域_米',[[0,0,0],[0,0,0]]),float);p=np.asarray(position)
+  edge=float(np.min(np.r_[p-lo,hi-p]));u=np.clip(edge/s.get('过渡距离_米',1.),0.,1.);gate=u*u*(3-2*u)
+  # Repeatable smooth test load, triggered by actual position, never passed to controller.
+  return gate*(1+.2*np.sin(2*np.pi*.3*t))*np.asarray(s.get('外力世界系_牛',[0,0,0])),gate*np.asarray(s.get('外力矩机体系_牛米',[0,0,0]))
+ def apply(self,plant,t):
+  from native_wrench import physical_to_native_wrench
+  f,m=self.wrench(plant.state[:3],t)
+  plant.model.physical_payload_wrench=(f.copy(),m.copy())
+  plant.model.ext_force,plant.model.ext_torque=physical_to_native_wrench(plant,f,m)
+  return f,m
+ def collision(self,x,p,uav_radius,box_radius):
+  from scipy.spatial.transform import Rotation
+  rot=Rotation.from_quat(np.r_[x[7:10],x[6]]).as_matrix();anchors=x[:3]+(rot@p.rho_vec_list).T
+  robots=np.asarray([x[13*(i+1):13*(i+1)+3] for i in range(p.nquad)])
+  hits=[]
+  limits=getattr(p,'control_constraints',{})
+  for i in range(p.nquad+1):
+   q=x[13*i+6:13*i+10];q=q/np.linalg.norm(q)
+   tilt=np.degrees(np.arccos(np.clip(1-2*(q[1]**2+q[2]**2),-1,1)))
+   bound=limits.get('载荷倾角限制_度',35.) if i==0 else limits.get('合力锥半角_度',25.)
+   if tilt>bound:hits.append('载荷实际倾角超限' if i==0 else '无人机%d实际倾角超限'%i)
+  for k,o in enumerate(self.obstacles):
+   if segment_hits_box(x[:3],x[:3],o,box_radius):hits.append('箱体保守球包络/障碍%d'%k)
+   for i in range(p.nquad):
+    if segment_hits_box(robots[i],robots[i],o,uav_radius):hits.append('无人机%d/障碍%d'%(i+1,k))
+    if segment_hits_box(anchors[i],robots[i],o,.02):hits.append('绳索%d/障碍%d'%(i+1,k))
+  for i in range(p.nquad):
+   for j in range(i):
+    if np.linalg.norm(robots[i]-robots[j])<2*uav_radius: hits.append('无人机包络相交%d/%d'%(i+1,j+1))
+  return hits
+
+def make_mission(config):
+ from route_planning import WaypointMission
+ waypoints=config['必经点_米'];path=[np.asarray(waypoints[0],float)]
+ for a,b in zip(waypoints[:-1],waypoints[1:]):
+  part=plan_3d(a,b,config['障碍包围盒_米'],config['编队保守球半径_米'],config['栅格_米'],config['地图范围_米'])
+  path.extend(part[1:])
+ mission=WaypointMission(path,config['速度上限_米每秒'],config['加速度上限_米每二次方秒'],config['jerk上限_米每三次方秒'],config.get('终点保持_秒',5))
+ old=mission.summary
+ def summary():
+  result=old();result.update(类型='三维廊道升降绕障运输',运动时间_秒=mission.motion_duration,环境=config,边界='已知静态AABB地图；三维A*连续线段检查；逐段停车；保守编队包络，非在线感知、非接触碰撞或CFD')
+  return result
+ mission.summary=summary
+ return mission,CorridorEnvironment(config)

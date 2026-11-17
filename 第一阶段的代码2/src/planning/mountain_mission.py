@@ -1,0 +1,140 @@
+"""Known cylindrical obstacles and analytic hill, external to native dynamics."""
+import numpy as np
+from scipy.interpolate import make_interp_spline,PPoly
+from math import comb
+from corridor_environment import CorridorEnvironment,plan_3d
+
+def segment_hits_cylinder(a,b,c,padding=0.):
+ a,b=np.asarray(a,float),np.asarray(b,float);cx,cy,r,z0,z1=c;d=b-a;r+=padding;z0-=padding;z1+=padding
+ lo,hi=0.,1.
+ if abs(d[2])<1e-12:
+  if not z0<=a[2]<=z1:return False
+ else:
+  x,y=sorted([(z0-a[2])/d[2],(z1-a[2])/d[2]]);lo,hi=max(lo,x),min(hi,y)
+  if lo>hi:return False
+ o=a[:2]-[cx,cy];den=d[:2]@d[:2]
+ u=np.clip(-o@d[:2]/den,lo,hi) if den>1e-20 else lo
+ return np.linalg.norm(o+u*d[:2])<=r
+
+def height(points,s):
+ p=np.asarray(points);c=np.asarray(s['中心XY_米']);scale=np.asarray(s['尺度XY_米'])
+ h=s['底高_米']+s['山高_米']*np.exp(-np.sum(((p[...,:2]-c)/scale)**2,axis=-1))
+ # Capping a Lipschitz surface preserves its slope bound and creates a real flat summit.
+ return np.minimum(h,s['平台高度_米']) if '平台高度_米' in s else h
+
+def terrain_slope(s):return s['山高_米']*np.sqrt(2/np.e)*np.linalg.norm(1/np.asarray(s['尺度XY_米']))
+
+def terrain_clear(a,b,s,clearance):
+ a,b=np.asarray(a,float),np.asarray(b,float);d=b-a;N=max(1,int(np.ceil(np.linalg.norm(d)/.5)));p=a+np.linspace(0,1,N+1)[:,None]*d
+ # Certified between samples using a global Lipschitz bound on z-h(x,y).
+ margin=(abs(d[2])+terrain_slope(s)*np.linalg.norm(d[:2]))/(2*N)
+ return bool(np.min(p[:,2]-height(p,s))>=clearance+margin)
+
+
+def random_cylinders(settings,terrain):
+ """Reproducible static layout; rejection never silently reduces count."""
+ n=int(settings['数量']);bounds=np.asarray(settings['区域XY_米'],float);rr=np.asarray(settings['半径范围_米'],float);hh=np.asarray(settings['高度范围_米'],float);spacing=float(settings['最小中心距离_米'])
+ if n<1 or bounds.shape!=(2,2) or not np.all(np.isfinite(np.r_[bounds.ravel(),rr,hh,spacing])) or np.any(bounds[1]<=bounds[0]) or rr[0]<=0 or rr[1]<rr[0] or hh[0]<=0 or hh[1]<hh[0] or spacing<0:raise ValueError('无效随机圆柱设置')
+ rng=np.random.default_rng(int(settings['随机种子']));out=[]
+ for _ in range(10000):
+  xy=rng.uniform(bounds[0],bounds[1]);r=float(rng.uniform(*rr));h=float(rng.uniform(*hh))
+  if any(np.linalg.norm(xy-np.asarray(c[:2]))<max(spacing,r+c[2]) for c in out):continue
+  z=float(height(xy,terrain));out.append([float(xy[0]),float(xy[1]),r,z,z+h])
+  if len(out)==n:return out
+ raise ValueError('随机圆柱无法满足指定数量和间距；请扩大区域或减少数量，不静默删除障碍')
+
+def derivative_bound(spline,order):
+ # Convert each polynomial interval to Bernstein form, then subdivide its
+ # vector convex hull. Every returned value remains a continuous upper bound.
+ pp=[PPoly.from_spline((spline.t,spline.c[:,j],spline.k)).derivative(order) for j in range(3)]
+ best=0.
+ for k,(a,b) in enumerate(zip(pp[0].x[:-1],pp[0].x[1:])):
+  if b<=a or a<0 or b>1:continue
+  degree=pp[0].c.shape[0]-1;power=np.column_stack([v.c[:,k][::-1] for v in pp])*(b-a)**np.arange(degree+1)[:,None]
+  control=np.array([sum(power[i]*comb(j,i)/comb(degree,i) for i in range(j+1)) for j in range(degree+1)])
+  pending=[control]
+  for _ in range(5):
+   pieces=[]
+   for c in pending:
+    left=[c[0]];right=[c[-1]]
+    for j in range(degree):
+     c=(c[:-1]+c[1:])/2;left.append(c[0]);right.append(c[-1])
+    pieces.extend([np.asarray(left),np.asarray(right[::-1])])
+   pending=pieces
+  best=max(best,max(float(np.linalg.norm(c,axis=1).max()) for c in pending))
+ return best
+
+class SmoothPathMission:
+ def __init__(self,path,speed,acceleration,jerk,hold=5.):
+  self.path=np.asarray(path,float);self.limits=(speed,acceleration,jerk);self.hold=hold
+  dist=np.linalg.norm(np.diff(self.path,axis=0),axis=1)
+  if min(self.limits)<=0 or hold<0 or np.any(dist<=0):raise ValueError('无效轨迹限制或重复路径点')
+  knots=np.r_[0,np.cumsum(dist)];knots/=knots[-1];zero=np.zeros(3)
+  self.spline=make_interp_spline(knots,self.path,k=5,bc_type=([(1,zero),(2,zero)],[(1,zero),(2,zero)]))
+  # Derivative B-spline convex hull bounds continuous derivative norms.
+  self.bounds=[derivative_bound(self.spline,k) for k in [1,2,3]]
+  self.motion_duration=max(self.bounds[0]/speed,np.sqrt(self.bounds[1]/acceleration),np.cbrt(self.bounds[2]/jerk));self.duration=self.motion_duration+hold
+ def sample(self,t):
+  if t<=0:return self.path[0].copy(),np.zeros(3),np.zeros(3),self.spline.derivative(3)(0)/self.motion_duration**3
+  if t>=self.motion_duration:return self.path[-1].copy(),np.zeros(3),np.zeros(3),np.zeros(3)
+  u=t/self.motion_duration
+  return tuple(np.asarray(self.spline(u) if k==0 else self.spline.derivative(k)(u)/self.motion_duration**k) for k in range(4))
+ def summary(self):return {'类型':'山地圆柱绕障连续运输','路径点_米':self.path.tolist(),'运动时间_秒':self.motion_duration,'总任务时间_秒':self.duration,'参考速度加速度jerk上限':list(self.limits),'连续导数控制点保守上界':self.bounds,'参考方法':'五次插值B样条，内部点不停站，端点速度/加速度零；统一时间缩放，不是时间最优解'}
+
+
+class StopWaypointMission:
+ """C2 quintic straight segments: conservative fallback, not time optimal."""
+ def __init__(self,path,speed,acceleration,jerk,hold=5.):
+  self.path=np.asarray(path,float);self.parts=[SmoothPathMission([a,b],speed,acceleration,jerk,0) for a,b in zip(self.path[:-1],self.path[1:])]
+  self.ends=np.cumsum([p.motion_duration for p in self.parts]);self.motion_duration=float(self.ends[-1]);self.duration=self.motion_duration+hold;self.limits=(speed,acceleration,jerk)
+ def sample(self,t):
+  if t>=self.motion_duration:return self.path[-1].copy(),np.zeros(3),np.zeros(3),np.zeros(3)
+  i=min(int(np.searchsorted(self.ends,max(0,t),side='right')),len(self.parts)-1);start=0 if i==0 else self.ends[i-1]
+  return self.parts[i].sample(t-start)
+ def summary(self):return {'类型':'山地圆柱绕障连续运输','路径点_米':self.path.tolist(),'运动时间_秒':self.motion_duration,'总任务时间_秒':self.duration,'参考速度加速度jerk上限':list(self.limits),'内部停靠次数':len(self.parts)-1,'参考方法':'A*折线分段五次平滑起停，位置速度加速度连续；转折处停靠，非时间最优'}
+
+class MountainEnvironment(CorridorEnvironment):
+ def __init__(self,config):
+  super().__init__(config);self.cylinders=config['圆柱障碍_米'];self.terrain=config['山地']
+ def clear(self,a,b,radius,terrain_margin=None):
+  if any(segment_hits_cylinder(a,b,c,radius) for c in self.cylinders):return False
+  return terrain_clear(a,b,self.terrain,self.config['地形规划净空_米'] if terrain_margin is None else terrain_margin)
+ def collision(self,x,p,uav_radius,box_radius):
+  hits=super().collision(x,p,uav_radius,box_radius)
+  from scipy.spatial.transform import Rotation
+  rot=Rotation.from_quat(np.r_[x[7:10],x[6]]).as_matrix();anchors=x[:3]+(rot@p.rho_vec_list).T
+  robots=[x[13*(i+1):13*(i+1)+3] for i in range(p.nquad)]
+  points=[(x[:3],box_radius,'箱体')]+[(r,uav_radius,'无人机%d'%(i+1)) for i,r in enumerate(robots)]
+  for point,r,label in points:
+   if any(segment_hits_cylinder(point,point,c,r) for c in self.cylinders):hits.append(label+'圆柱包络碰撞')
+   if point[2]-height(point,self.terrain)<r*np.sqrt(1+terrain_slope(self.terrain)**2):hits.append(label+'地形包络越界')
+  for i,r in enumerate(robots):
+   if any(segment_hits_cylinder(anchors[i],r,c,.02) for c in self.cylinders) or not terrain_clear(anchors[i],r,self.terrain,.02):hits.append('绳索%d环境越界'%(i+1))
+  return hits
+
+def make_mountain_mission(config):
+ import copy
+ config=copy.deepcopy(config)
+ if '随机圆柱布局' in config:config['圆柱障碍_米']=random_cylinders(config['随机圆柱布局'],config['山地'])
+ env=MountainEnvironment(config);path=[np.asarray(config['必经点_米'][0],float)]
+ for a,b in zip(config['必经点_米'][:-1],config['必经点_米'][1:]):
+  bounds=list(config['地图范围_米'])
+  if max(a[0],b[0])<=config.get('绕柱阶段终点X_米',-np.inf):
+   bounds[5]=min(bounds[5],config['山脚飞行高度上限_米'])
+   if '山脚固定高度_米' in config:bounds[2]=bounds[5]=float(config['山脚固定高度_米'])
+  part=[np.asarray(a,float),np.asarray(b,float)] if env.clear(a,b,config['编队保守球半径_米']+1.) else plan_3d(a,b,[],config['编队保守球半径_米']+1.,config['栅格_米'],bounds,extra_clear=lambda x,y:env.clear(x,y,config['编队保守球半径_米']+1.))
+  path.extend(part[1:])
+ mission=SmoothPathMission(path,config['速度上限_米每秒'],config['加速度上限_米每二次方秒'],config['jerk上限_米每三次方秒'],config.get('终点保持_秒',8))
+ N=max(10,int(np.ceil(mission.bounds[0]/.25)));delta=mission.bounds[0]/(2*N)
+ safe=all(env.clear(point,point,config['编队保守球半径_米']+delta,config['地形规划净空_米']+np.sqrt(1+terrain_slope(env.terrain)**2)*delta) for point in mission.spline(np.linspace(0,1,N+1)))
+ method='样条采样加连续位移上界'
+ if not safe:
+  if not config.get('平滑失效时分段停靠',False):raise ValueError('平滑轨迹未通过带连续位移余量的环境检查，不输出穿障碍路线')
+  if not all(env.clear(a,b,config['编队保守球半径_米']) for a,b in zip(path[:-1],path[1:])):raise ValueError('分段路径未通过几何检查')
+  mission=StopWaypointMission(path,config['速度上限_米每秒'],config['加速度上限_米每二次方秒'],config['jerk上限_米每三次方秒'],config.get('终点保持_秒',8));N=len(path)-1;delta=0.;method='逐直线段圆柱连续相交检查与地形Lipschitz界，转折点停靠'
+ old=mission.summary
+ def summary():
+  result=old();result.update(环境=config,轨迹几何检查方法=method,连续轨迹几何检查点数=N+1,点间位移上界_米=delta,边界='研究地形/已知圆柱，连续轨迹保守检查，实际逐部件监督；无真实接触/风场/在线感知。终点为空中交付悬停。')
+  return result
+ mission.summary=summary
+ return mission,env

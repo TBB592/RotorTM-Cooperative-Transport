@@ -1,6 +1,15 @@
+
+# Locate the project root for direct CLI execution and unittest discovery.
+import sys as _layout_sys
+from pathlib import Path as _LayoutPath
+for _layout_root in _LayoutPath(__file__).resolve().parents:
+    if (_layout_root/'project_paths.py').is_file():
+        _layout_sys.path.insert(0,str(_layout_root));break
+from project_paths import ROOT as PROJECT_ROOT,source_file
+from data_paths import group_path
 import os,subprocess,tempfile,unittest
 from pathlib import Path
-BASE=Path(__file__).resolve().parents[1]
+BASE=PROJECT_ROOT
 class WindowsLauncherTests(unittest.TestCase):
     def test_bootstrap_is_ascii_to_avoid_console_codepage_parsing(self):
         self.assertTrue((BASE/'启动RotorTM.cmd').read_bytes().isascii(),'CMD bootstrap must not depend on decoding Chinese UTF-8 source')

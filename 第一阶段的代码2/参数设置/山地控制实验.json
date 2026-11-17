@@ -1,0 +1,41 @@
+{
+  "控制器": "spread_integral",
+  "非理想条件": "ideal",
+  "任务类型": "山地圆柱",
+  "随机种子": 0,
+  "物理积分步_秒": 0.005,
+  "说明": "重载尺度三机张开吊运，零空间内力＋原生几何控制＋有界抗饱和积分；已知山地/圆柱，平滑内部不停站参考。ideal仅指反馈理想，仍施加任务中的空间外力和力矩。C候选请求9m/s，实际标称峰值7.23m/s；不是恒速或最优证明。",
+  "可选控制器": [
+    "geometric",
+    "integral",
+    "mpc",
+    "integral_filtered",
+    "composite_filtered",
+    "allocated_filtered",
+    "coupled_nmpc",
+    "spread_geometric",
+    "spread_integral"
+  ],
+  "可选非理想条件": [
+    "ideal",
+    "mass_bias",
+    "local_imu_delay",
+    "sensor_delay"
+  ],
+  "可选任务类型": [
+    "八字",
+    "已知障碍规划",
+    "三维廊道",
+    "山地圆柱"
+  ],
+  "边界": "65kg/展开尺寸参照FlyCart30，惯量与总推力运行预算为研究估算，非实机标定；5m有效绳长已由原生读取器核验；无真实下洗/气动/地面接触。",
+  "约束分配候选说明": "allocated_filtered保留为箱体对照；可在本文件将控制器改为该值后重启。QP只是虚拟受力层约束，不等于单电机或全几何安全保证。",
+  "参数配置": "参数设置/重载张开队形研究配置/profile.json",
+  "可选参数配置": [
+    "参数设置/三机刚性箱体_级联带宽设计/profile.json",
+    "参数设置/三机刚性箱体_论文总能力/profile.json",
+    "参数设置/论文参考三机科研平台_代理参数/profile.json",
+    "参数设置/大型三机廊道研究配置/profile.json",
+    "参数设置/重载张开队形研究配置/profile.json"
+  ]
+}

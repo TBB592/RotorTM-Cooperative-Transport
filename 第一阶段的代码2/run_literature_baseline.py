@@ -1,4 +1,13 @@
 """Run pinned upstream equations/controller with external logging only."""
+
+# Locate the project root for direct CLI execution and unittest discovery.
+import sys as _layout_sys
+from pathlib import Path as _LayoutPath
+for _layout_root in _LayoutPath(__file__).resolve().parents:
+    if (_layout_root/'project_paths.py').is_file():
+        _layout_sys.path.insert(0,str(_layout_root));break
+from project_paths import ROOT as PROJECT_ROOT,source_file
+from data_paths import group_path
 import argparse,csv,json,os,signal,subprocess,tempfile,time,hashlib,socket,threading,queue,shutil
 import xml.etree.ElementTree as ET
 from pathlib import Path
