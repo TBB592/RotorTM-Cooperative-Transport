@@ -115,7 +115,7 @@ def rope_tensions(mj,data):
     np.add.at(forces,data.efc_id[:data.nefc][mask],np.abs(data.efc_force[:data.nefc][mask]))
     return forces
 
-def _position_attitude_controls(craft,pos,velocity_state,rotation,omega,anchors,target,velocity,acceleration,tension,body_moment_factor,horizontal_weight=1.):
+def _position_attitude_controls(craft,pos,velocity_state,rotation,omega,anchors,target,velocity,acceleration,tension,body_moment_factor,horizontal_weight=1.,use_craft_position_gains=False):
     direction=pos-anchors
     length=np.linalg.norm(direction,axis=1)
     if np.any(length<1e-8):
@@ -127,7 +127,11 @@ def _position_attitude_controls(craft,pos,velocity_state,rotation,omega,anchors,
     for i,p in enumerate(craft):
         R=rotation[i]
         v,w=velocity_state[i],omega[i]
-        desired=p.mass*(acceleration[i]+[0,0,p.grav]+4.*(target[i]-pos[i])+4.*(velocity[i]-v))
+        error_position=target[i]-pos[i]
+        error_velocity=velocity[i]-v
+        correction_p=p.Kp@error_position if use_craft_position_gains else 4.*error_position
+        correction_v=p.Kd@error_velocity if use_craft_position_gains else 4.*error_velocity
+        desired=p.mass*(acceleration[i]+[0,0,p.grav]+correction_p+correction_v)
         desired+=tension[i]*direction[i]
         desired[:2]*=horizontal[i]
         z=desired/np.linalg.norm(desired)
@@ -139,13 +143,13 @@ def _position_attitude_controls(craft,pos,velocity_state,rotation,omega,anchors,
         request.append(command)
         moments.append((-p.Kpe@e-p.Kde@w+np.cross(w,p.I@w))*factors[i])
     return np.asarray(request),np.asarray(moments)
-def controls_from_feedback(states,rho,craft,target,velocity,acceleration,tension,body_moment_factor,horizontal_weight=1.):
+def controls_from_feedback(states,rho,craft,target,velocity,acceleration,tension,body_moment_factor,horizontal_weight=1.,use_craft_position_gains=False):
     """Ground-stage controller consumes measured poses, not MuJoCo state."""
     attitudes=Rotation.from_quat(states[:,[7,8,9,6]]).as_matrix()
     anchors=states[0,:3]+(attitudes[0]@rho).T
     return _position_attitude_controls(craft,states[1:,:3],states[1:,3:6],attitudes[1:],
                                      states[1:,10:13],anchors,target,velocity,acceleration,
-                                     tension,body_moment_factor,horizontal_weight)
+                                     tension,body_moment_factor,horizontal_weight,use_craft_position_gains)
 
 def controls(model,data,body_ids,joints,craft,target,velocity,acceleration,tension,body_moment_factor):
     pos=data.xpos[body_ids[1:]]

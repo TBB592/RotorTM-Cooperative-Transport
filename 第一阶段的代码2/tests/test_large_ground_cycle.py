@@ -1,4 +1,6 @@
+import json
 import sys
+from types import SimpleNamespace
 from contextlib import redirect_stdout
 from io import StringIO
 from unittest.mock import patch
@@ -38,7 +40,7 @@ class LargeGroundCycleTests(unittest.TestCase):
              patch.object(mountain,'integrated_run',return_value=(folder,result)) as run, \
              patch.object(mountain,'replay_mountain') as replay, redirect_stdout(StringIO()):
             self.assertEqual(mountain.main(),2)
-            run.assert_called_once_with(sys.modules['mujoco'],'noise_delay_actuator',6100,False)
+            run.assert_called_once_with(sys.modules['mujoco'],'noise_delay_actuator',6100,False,takeoff_controller='baseline')
             replay.assert_called_once_with(sys.modules['mujoco'],folder)
 
 
@@ -50,6 +52,38 @@ class LargeGroundCycleTests(unittest.TestCase):
             self.assertTrue(folder.name.startswith('第0001次_'))
             self.assertTrue(folder.is_dir())
             publish.assert_not_called()
+
+
+    def test_actuator_matched_attitude_gains_follow_lag_and_keep_original_craft(self):
+        inertia=np.diag([2.,3.,4.])
+        craft=SimpleNamespace(I=inertia,Kpe=11.*np.eye(3),Kde=5.*np.eye(3))
+        matched,=mountain.actuator_matched_craft([craft],.05)
+        self.assertIs(matched.I,inertia)
+        self.assertIsNot(matched,craft)
+        rate=1./.15
+        np.testing.assert_allclose(matched.Kpe,.05*rate**3*inertia)
+        np.testing.assert_allclose(matched.Kde,3.*.05*rate**2*inertia)
+        np.testing.assert_allclose(craft.Kpe,11.*np.eye(3))
+
+    def test_collision_snapshot_captures_guard_sample_even_when_csv_ends_before_it(self):
+        try:
+            import mujoco
+        except ImportError:
+            self.skipTest('MuJoCo is required for the actual collision sample')
+        with TemporaryDirectory() as workspace, \
+             patch.object(mountain,'new_run_directory',return_value=Path(workspace)), \
+             patch.object(mountain,'write_summary_plot'):
+            folder,result=mountain.integrated_run(mujoco,'noise_delay_actuator',6100)
+            self.assertFalse(result['通过'])
+            path=folder/'停机瞬间.json'
+            self.assertTrue(path.is_file())
+            snapshot=json.loads(path.read_text(encoding='utf-8'))
+            self.assertAlmostEqual(snapshot['时间_秒'],result['最后时间_秒'])
+            with np.load(folder/'积分姿态回放.npz') as replay:
+                self.assertLess(replay['time'][-1],snapshot['时间_秒'])
+            contacts=[c for c in snapshot['有效物理接触'] if c['非预期接触']]
+            self.assertTrue(any(set(c['两侧几何'])=={'payload','uav2'} for c in contacts))
+            self.assertEqual(len(snapshot['各体状态']['uav2']['姿态四元数WXYZ']),4)
 
 
 if __name__=='__main__':

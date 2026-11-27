@@ -1,6 +1,7 @@
 """Experimental physical ground-to-ground APF route in one MuJoCo data timeline."""
 import argparse
 import csv
+from copy import copy
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -24,6 +25,7 @@ FEEDBACK_CONFIG=CODE/'参数设置'/'大机全程非理想参数.json'
 CONDITIONS=('ideal','noise','noise_delay','noise_delay_actuator')
 DEFAULT_CONDITION='noise_delay_actuator'
 DEFAULT_SEED=6100
+TAKEOFF_CONTROLLERS=('baseline','actuator_matched')
 PAD_THICKNESS=.12
 TARGET_XY_ERROR=.20
 NAMES_PHASES=('出发坪承重','三机起飞与吊起','APF 山地运输','箱体下降交付','三机降落','接触降推力','落地静止')
@@ -87,7 +89,53 @@ def state_from_model(model, data, ids, joints):
                           data.qvel[dof+3:dof+6]])
     return np.asarray(rows)
 
-def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False):
+def actuator_matched_craft(craft,tau):
+    """Use a repeated small-angle pole for inertia with first-order torque lag."""
+    if not np.isfinite(tau) or tau<=0:
+        raise ValueError('执行器匹配起飞要求正的有限时间常数')
+    pole=1./(3.*tau)
+    candidates=[]
+    for vehicle in craft:
+        candidate=copy(vehicle)
+        candidate.Kpe=vehicle.I*(tau*pole**3)
+        candidate.Kde=vehicle.I*(3.*tau*pole**2)
+        candidates.append(candidate)
+    return candidates
+
+
+def stop_snapshot(mj,model,data,bodies,states,normal,tensions,tilt,other,phase,failure):
+    def finite(value):
+        value=np.asarray(value,dtype=float)
+        return np.where(np.isfinite(value),value,None).tolist()
+
+    unexpected={frozenset(pair) for pair in other}
+    contacts=[]
+    for i in range(data.ncon):
+        contact=data.contact[i]
+        if contact.efc_address<0:
+            continue
+        ids=(int(contact.geom1),int(contact.geom2))
+        wrench=np.zeros(6)
+        mj.mj_contactForce(model,data,i,wrench)
+        contacts.append({'两侧几何':[model.geom(n).name for n in ids],
+                         '非预期接触':frozenset(ids) in unexpected,
+                         '接触间隙_米':finite(contact.dist),
+                         '接触位置XYZ_米':finite(contact.pos),
+                         '接触法向力_牛':finite(wrench[0])})
+    body_state={}
+    for i,name in enumerate(NAMES):
+        state=states[i]
+        body_state[name]={'位置XYZ_米':finite(state[:3]),'速度XYZ_米每秒':finite(state[3:6]),
+                          '姿态四元数WXYZ':finite(state[6:10]),'机体系角速度XYZ_弧度每秒':finite(state[10:]),
+                          '倾角_度':finite(tilt[i]),'平台法向承重_牛':finite(normal[i]),
+                          '最近施加的世界系力XYZ_牛':finite(data.xfrc_applied[bodies[i],:3]),
+                          '最近施加的世界系力矩XYZ_牛米':finite(data.xfrc_applied[bodies[i],3:])}
+    return {'时间_秒':finite(data.time),'停止阶段':NAMES_PHASES[phase],
+            '异常':failure,'各体状态':body_state,'绳索张力_牛':finite(tensions),
+            '有效物理接触':contacts}
+
+
+def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeoff_controller='baseline'):
     sensor_cfg=json.loads(FEEDBACK_CONFIG.read_text(encoding='utf-8'))
     nonideal=condition!='ideal'
     with_delay=condition in ('noise_delay','noise_delay_actuator')
@@ -143,6 +191,12 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False):
     policy=ControlPolicy('spread_integral',payload,aircraft)
     actuators=(make_actuators(sensor_cfg['执行器'],payload,aircraft,np.zeros(len(aircraft)))
                if condition=='noise_delay_actuator' else None)
+    if takeoff_controller not in TAKEOFF_CONTROLLERS:
+        raise ValueError('未知起飞控制器')
+    use_matched_takeoff=takeoff_controller=='actuator_matched'
+    if use_matched_takeoff and actuators is None:
+        raise ValueError('执行器匹配起飞要求启用执行器联合工况')
+    takeoff_craft=actuator_matched_craft(aircraft,actuators.tau) if use_matched_takeoff else aircraft
     out=new_run_directory(CODE.parent/'数据','大机山地起降',publish=False)
     (out/'模型.xml').write_text(xml,encoding='utf-8')
     (out/'输入参数.json').write_text(json.dumps({
@@ -151,6 +205,10 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False):
         '物理步_秒':DT,'控制步_秒':CONTROLLER_DT,'源码SHA256':sha256(Path(__file__).read_bytes()).hexdigest(),
         '控制':'空中使用项目原spread_integral，起降使用独立位置与姿态控制并显式补偿模拟绳力',
         '工况':condition,'随机种子':seed,'位置姿态反馈模型':sensor.configuration(),'非理想参数来源':sensor_cfg,
+        '起飞控制器':takeoff_controller,
+        '起飞机体增益':[{'位置比例':(a.Kp if use_matched_takeoff else 4.*np.eye(3)).tolist(),
+                       '速度反馈':(a.Kd if use_matched_takeoff else 4.*np.eye(3)).tolist(),
+                       '姿态比例':a.Kpe.tolist(),'角速度反馈':a.Kde.tolist()} for a in takeoff_craft],
         '单机接触渐减':not legacy_touchdown,'接触后渐退水平位置控制':not legacy_touchdown,'执行器实际启用':actuators is not None,'接触与绳力反馈':'理想仿真传感器代理，按当前控制周期采样',
         '阶段判据速度处理':'噪声模式采用因果一阶低通，仅用于阶段接管；实际安全监护使用物理状态',
         '边界':'真实接触求解的研究代理；采用聚合推力与力矩，未做实机飞行验证'},
@@ -290,8 +348,10 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False):
                     horizontal_weight=(landing_factor-landing.floor)/(1.-landing.floor)
                     if phase==5:
                         scale=scale*max(0.,1.-local/1.5)
-                request,torque=controls_from_feedback(observed,payload.rho_vec_list,aircraft,target,v,a,
-                    smooth_tension,scale,horizontal_weight=horizontal_weight)
+                matched_phase=phase==1 and use_matched_takeoff
+                craft=takeoff_craft if matched_phase else aircraft
+                request,torque=controls_from_feedback(observed,payload.rho_vec_list,craft,target,v,a,
+                    smooth_tension,scale,horizontal_weight=horizontal_weight,use_craft_position_gains=matched_phase)
             else:
                 request,torque=np.zeros(3),np.zeros((3,3))
         except (ValueError, RuntimeError, FloatingPointError, np.linalg.LinAlgError) as exc:
@@ -324,6 +384,9 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False):
                 data.xfrc_applied[body_id,:3]=applied[i]*rotation[:,2]
                 data.xfrc_applied[body_id,3:]=rotation@torque[i]
             mj.mj_step(model,data)
+    if failure is not None:
+        snapshot=stop_snapshot(mj,model,data,bodies,states,normal,tensions,tilt,other,phase,failure)
+        (out/'停机瞬间.json').write_text(json.dumps(snapshot,ensure_ascii=False,indent=2,allow_nan=False),encoding='utf-8')
     h=np.asarray(rows)
     columns=['时间_秒','阶段编号']+[f'{n}中心{a}_米' for n in NAMES for a in 'XYZ']
     columns += [f'{n}地面支撑_牛' for n in NAMES]+[f'绳{i}张力_牛' for i in (1,2,3)]
@@ -362,7 +425,7 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False):
     if actuators is not None:
         checks['无聚合力矩硬裁剪']=moment_clip==0
     result={'通过':all(checks.values()),'各项':checks,'异常':failure,'事件':events,
-        '工况':condition,'种子':seed,'停止阶段':NAMES_PHASES[phase],
+        '工况':condition,'种子':seed,'停止阶段':NAMES_PHASES[phase],'起飞控制器':takeoff_controller,
         '聚合力矩硬裁剪周期数':moment_clip if actuators is not None else None,
         '单机接触渐减':not legacy_touchdown,
         '首次确认接触减推_秒':[float(t) if np.isfinite(t) else None for t in landing.first],
@@ -440,13 +503,14 @@ def main():
     ap.add_argument('--condition',choices=CONDITIONS,default=DEFAULT_CONDITION,help='默认在同一任务中启用测量噪声、时延和执行器响应')
     ap.add_argument('--seed',type=int,default=DEFAULT_SEED)
     ap.add_argument('--legacy-touchdown',action='store_true',help='复现未采用单机接触渐减的对照')
+    ap.add_argument('--takeoff-controller',choices=TAKEOFF_CONTROLLERS,default='baseline',help='显式选择执行器匹配起飞候选')
     args=ap.parse_args()
     import mujoco as mj
     if args.replay:
         replay_mountain(mj,args.replay)
         return 0
     print(f'开始一次山地起降仿真，工况 {args.condition}，随机种子 {args.seed}。记录可回放的实际运动。',flush=True)
-    folder,result=integrated_run(mj,args.condition,args.seed,args.legacy_touchdown)
+    folder,result=integrated_run(mj,args.condition,args.seed,args.legacy_touchdown,takeoff_controller=args.takeoff_controller)
     print(folder,flush=True)
     print(json.dumps(result,ensure_ascii=False),flush=True)
     if args.view and result['任务采样数']>0:
