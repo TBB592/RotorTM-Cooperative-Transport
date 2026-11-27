@@ -1,0 +1,19 @@
+arm_length: 1.1
+inertia:
+  Ixx: 56.40935083333333
+  Ixy: 0.0
+  Ixz: 0.0
+  Iyx: 0.0
+  Iyy: 47.324382083333326
+  Iyz: 0.0
+  Izx: 0.0
+  Izy: 0.0
+  Izz: 94.01830208333332
+mass: 65.0
+max_angle: 30
+max_rpm: 7500
+mesh_path: package://rotor_tm/mesh/uav/hummingbird.mesh
+min_rpm: 1500
+motor_coefficients: 5.55e-08
+num_props: 8
+uav_name: heavy_proxy

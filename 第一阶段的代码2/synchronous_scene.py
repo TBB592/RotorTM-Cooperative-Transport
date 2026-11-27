@@ -34,7 +34,7 @@ def main():
     settings=json.loads((BASE/'参数设置/当前控制实验.json').read_text(encoding='utf-8'))
     if '--nmpc' in sys.argv:settings['控制器']='coupled_nmpc'
     kind=settings['任务类型'];name=settings['控制器'];condition=settings['非理想条件']
-    if name not in ['spread_constrained','spread_force','spread_filtered','spread_integral','spread_geometric','geometric','integral','mpc','integral_filtered','composite_filtered','allocated_filtered','coupled_nmpc'] or condition not in ['ideal','mass_bias','local_imu_delay','sensor_delay']:raise ValueError('无效控制器或条件')
+    if name not in ['spread_inner_bounded_ff','spread_inner_bounded','spread_inner_aware','spread_constrained','spread_force','spread_filtered','spread_integral','spread_geometric','geometric','integral','mpc','integral_filtered','composite_filtered','allocated_filtered','coupled_nmpc'] or condition not in ['ideal','mass_bias','local_imu_delay','sensor_delay']:raise ValueError('无效控制器或条件')
     dt=float(settings['物理积分步_秒']);substeps=int(round(.01/dt))
     if dt<=0 or substeps<1 or abs(substeps*dt-.01)>1e-12:raise ValueError('积分步须正且整除0.01秒')
     from profile_selection import profile_pair
@@ -56,20 +56,22 @@ def main():
     if kind=='山地圆柱':
         from mountain_mission import make_mountain_mission
         task=json.loads((BASE/'参数设置/运输任务/山地圆柱运输任务.json').read_text(encoding='utf-8'))
-        mission,environment=make_mountain_mission(task);obstacle_config=None
+        mission,environment=make_mountain_mission(task)
     elif kind=='三维廊道':
         from corridor_environment import make_mission
         task=json.loads((BASE/'参数设置/运输任务/三维廊道任务.json').read_text(encoding='utf-8'))
-        mission,environment=make_mission(task);obstacle_config=None
+        mission,environment=make_mission(task)
     elif kind=='八字':
         task=json.loads((BASE/'参数设置/运输任务/当前运输任务.json').read_text(encoding='utf-8'))
         mission=FigureEightMission(task['X幅值_米'],task['Y幅值_米'],task['请求峰值速度_米每秒'],task['加速度限制_米每二次方秒'],task['jerk限制_米每三次方秒'],task['完整八字圈数'],task['终点保持_秒'])
-        obstacle_config=None
     elif kind=='已知障碍规划':
-        from route_planning import WaypointMission
-        obstacle_config=json.loads((BASE/'参数设置/运输任务/已知障碍规划任务.json').read_text(encoding='utf-8'))
-        mission=WaypointMission(obstacle_config['路线']['路径点_米'])
+        from known_obstacle_mission import make_known_obstacle_mission
+        task=json.loads((BASE/'参数设置/运输任务/已知障碍规划任务.json').read_text(encoding='utf-8'))
+        mission,environment=make_known_obstacle_mission(task,pp)
     else:raise ValueError('未识别任务类型')
+    departure=getattr(mission,'initial_position',None)
+    if departure is not None:
+        plant.state.reshape(-1,13)[:,:3]+=departure
     out=None;bag=None;rows=[];feedback_rows=[];diagnostics=[];allocation_rows=[];core=None;rviz=None;started_at=None;failure=None;done=False
     from force_measurements import SimulatedLoadCells
     load_cells=SimulatedLoadCells(seed=settings['随机种子']+100000,noise=0. if condition in ['ideal','mass_bias'] else .5)
@@ -88,6 +90,7 @@ def main():
         commands=[rospy.Publisher('/controller_%d/%s/fm_cmd'%(i+1,s),FMCommand,queue_size=1) for i,s in enumerate(names)]
         reference=rospy.Publisher('/payload/des_traj',PositionCommand,queue_size=1)
         markerpub=rospy.Publisher('/transport/markers',MarkerArray,queue_size=1)
+        static_pub=rospy.Publisher('/transport/static_markers',MarkerArray,queue_size=1,latch=True)
         pathpub=rospy.Publisher('/payload/path',RosPath,queue_size=1)
         tf=tf2_ros.TransformBroadcaster()
         def begin(req):
@@ -104,6 +107,10 @@ def main():
                 camera['Distance']=30.
                 for display in view['Visualization Manager'].get('Displays',[]):
                     if display.get('Class')=='rviz/Grid':display['Plane Cell Count']=100;display['Cell Size']=5.;display['Offset']={'X':0.,'Y':0.,'Z':environment.terrain['底高_米']}
+        view['Visualization Manager']['Displays'].append({
+            'Class':'rviz/MarkerArray', 'Name':'Terrain and obstacles',
+            'Enabled':True, 'Value':True, 'Marker Topic':'/transport/static_markers',
+        })
         view['Window Geometry'].pop('QMainWindow State',None)
         fd,viewname=tempfile.mkstemp(suffix='.rviz');os.close(fd)
         Path(viewname).write_text(yaml.safe_dump(view),encoding='utf-8')
@@ -117,6 +124,18 @@ def main():
             if not mesh_path.is_absolute():mesh_path=true_profile.parent/mesh_path
         triangles=stl_triangles(mesh_path)
         points=[Point(*map(float,p)) for p in np.concatenate([triangles,triangles[:,::-1,:]]).reshape(-1,3)]
+        vehicle_points=[]
+        if environment is not None:
+            arms=pp.vehicle_geometry.get('机臂数',6)
+            if arms==4:
+                dims=np.asarray(pp.vehicle_geometry['无人机展开尺寸_米']);rad=pp.vehicle_geometry['旋翼半径_米'];cx,cy=(dims[:2]-2*rad)/2
+                centers=np.array([[cx,cy,0],[-cx,cy,0],[-cx,-cy,0],[cx,-cy,0]])
+                centers*=pp.vehicle_geometry['轴距_米']/(2*np.linalg.norm(centers[0]))
+            else:centers=[pp.vehicle_geometry.get('轴距_米',1.133)/2*np.array([np.cos(angle),np.sin(angle),0.]) for angle in np.arange(arms)*2*np.pi/arms]
+            for center in centers:
+                vehicle_points.extend([Point(0,0,0),Point(*map(float,center))])
+                for a,b in zip(np.linspace(0,2*np.pi,25)[:-1],np.linspace(0,2*np.pi,25)[1:]):
+                    vehicle_points.extend([Point(*map(float,center+pp.vehicle_geometry.get('旋翼半径_米',.267)*np.array([np.cos(a),np.sin(a),0]))),Point(*map(float,center+pp.vehicle_geometry.get('旋翼半径_米',.267)*np.array([np.cos(b),np.sin(b),0])))])
         terrain_points=[]
         if environment is not None and hasattr(environment,'terrain'):
             from mountain_mission import height
@@ -125,9 +144,42 @@ def main():
                 for j in range(len(yy)-1):
                     corners=np.array([[xx[i],yy[j]],[xx[i+1],yy[j]],[xx[i+1],yy[j+1]],[xx[i],yy[j+1]]]);zz=height(corners,environment.terrain)
                     for k in [0,1,2,0,2,3]:terrain_points.append(Point(float(corners[k,0]),float(corners[k,1]),float(zz[k])))
+        static_markers=MarkerArray()
+        if environment is not None:
+            for i,box in enumerate(environment.obstacles):
+                lo,hi=np.asarray(box);center=(lo+hi)/2
+                m=Marker();m.header.frame_id='simulator';m.header.stamp=rospy.Time(0);m.id=200+i;m.type=1;m.pose.orientation.w=1.
+                m.pose.position.x,m.pose.position.y,m.pose.position.z=map(float,center)
+                m.scale.x,m.scale.y,m.scale.z=map(float,hi-lo);m.color.r=m.color.g=m.color.b=.4;m.color.a=.45
+                static_markers.markers.append(m)
+        if environment is not None and hasattr(environment,'cylinders'):
+            for i,(cx,cy,r,z0,z1) in enumerate(environment.cylinders):
+                m=Marker();m.header.frame_id='simulator';m.header.stamp=rospy.Time(0);m.id=300+i;m.type=3;m.pose.orientation.w=1.;m.pose.position.x=cx;m.pose.position.y=cy;m.pose.position.z=(z0+z1)/2;m.scale.x=m.scale.y=2*r;m.scale.z=z1-z0;m.color.r=.5;m.color.g=.35;m.color.a=.7;static_markers.markers.append(m)
+        if terrain_points:
+            m=Marker();m.header.frame_id='simulator';m.header.stamp=rospy.Time(0);m.id=400;m.type=11;m.pose.orientation.w=1.;m.scale.x=m.scale.y=m.scale.z=1.;m.points=terrain_points;m.color.r=.35;m.color.g=.5;m.color.b=.25;m.color.a=.65;static_markers.markers.append(m)
+        if environment is not None and '山顶交付区' in environment.config:
+            pad=environment.config['山顶交付区'];m=Marker();m.header.frame_id='simulator';m.header.stamp=rospy.Time(0);m.id=401;m.type=1;m.pose.orientation.w=1.
+            m.pose.position.x,m.pose.position.y=pad['中心XY_米'];m.pose.position.z=pad['地面高度_米']+.015
+            m.scale.x,m.scale.y=pad['尺寸XY_米'];m.scale.z=.03;m.color.r=.85;m.color.g=.75;m.color.b=.25;m.color.a=1.;static_markers.markers.append(m)
+        if environment is not None and '随机阵风' in environment.config.get('廊道扰动',{}):
+            lo,hi=np.asarray(environment.config['廊道扰动']['区域_米'],float)
+            wind=Marker()
+            wind.header.frame_id='simulator';wind.id=402;wind.type=Marker.LINE_LIST
+            wind.pose.orientation.w=1.;wind.scale.x=.16
+            wind.color.g=.65;wind.color.b=.85;wind.color.a=.75
+            for axis in range(3):
+                sides=[j for j in range(3) if j!=axis]
+                for first in (lo[sides[0]],hi[sides[0]]):
+                    for second in (lo[sides[1]],hi[sides[1]]):
+                        start=lo.copy();start[sides]=[first,second]
+                        end=start.copy();end[axis]=hi[axis]
+                        wind.points.extend([Point(*map(float,start)),Point(*map(float,end))])
+            static_markers.markers.append(wind)
+        if static_markers.markers:
+            static_pub.publish(static_markers)
         actual_path=RosPath();actual_path.header.frame_id='simulator'
         limits=np.array([u.maxF for u in pu]);last_print=0
-        print('同步场景已启动，只保持悬停；点击开始运输.cmd执行当前配置路线。控制器：'+name+'，条件：'+condition,flush=True)
+        print('同步场景已启动，只保持悬停；实时窗口按约四分之一仿真速度播放。点击开始运输.cmd执行当前配置路线。控制器：'+name+'，条件：'+condition,flush=True)
         while not rospy.is_shutdown():
             wall_start=time.monotonic()
             stamp=rospy.Time.from_sec(1.+clock)
@@ -160,10 +212,10 @@ def main():
                 config['研究实验配置']=experiment;config['实际生效参数']=effective
                 config['模拟测力接口']={'坐标':'世界系，作用于载荷','采样周期_秒':.01,'噪声标准差_牛':load_cells.noise,'量程_牛':load_cells.range,'最小有效拉力_牛':load_cells.minimum,'说明':'模拟测力；物理时间减去等待物理时间即任务时间；不等同实测传感器'}
                 config['受力反馈候选']={'启用':policy.force_feedback is not None,'比例增益':.1,'限幅_牛':10.,'变化率_牛每秒':100.,'超时_秒':.05}
-                config['积分是否实际启用']=name in ['spread_constrained','spread_force','spread_integral','integral','integral_filtered','composite_filtered','allocated_filtered']
+                config['积分是否实际启用']=name in ['spread_inner_bounded_ff','spread_inner_bounded','spread_inner_aware','spread_constrained','spread_force','spread_integral','integral','integral_filtered','composite_filtered','allocated_filtered']
                 config['NMPC设置']=policy.nmpc.configuration() if policy.nmpc else None
                 config['约束分配设置']=dict(cone_degrees=policy.allocator.cone_degrees,min_vertical=policy.allocator.min_vertical,budget_ratio=policy.allocator.budget_ratio) if policy.allocator else None
-                config['外部控制源码SHA256']={name:hashlib.sha256(source_file(name).read_bytes()).hexdigest() for name in ['synchronous_transport.py','allocated_geometric.py','constrained_allocation.py','control_candidates.py','coupled_prediction.py','coupled_nmpc.py','nmpc_policy.py','native_propagation.py','disturbance_observer.py','spread_formation.py','mountain_mission.py','corridor_environment.py','profile_selection.py','native_wrench.py','force_measurements.py','tension_feedback.py','norm_allocation.py','actuator_dynamics.py','research_experiment.py','basic_transport.py']}
+                config['外部控制源码SHA256']={name:hashlib.sha256(source_file(name).read_bytes()).hexdigest() for name in ['synchronous_transport.py','allocated_geometric.py','constrained_allocation.py','control_candidates.py','coupled_prediction.py','coupled_nmpc.py','nmpc_policy.py','native_propagation.py','disturbance_observer.py','spread_formation.py','mountain_mission.py','corridor_environment.py','profile_selection.py','native_wrench.py','force_measurements.py','tension_feedback.py','norm_allocation.py','native_inner_force.py','actuator_dynamics.py','research_experiment.py','basic_transport.py','known_obstacle_mission.py','artificial_potential.py','wind_course.py']}
                 config['控制器源码SHA256']=hashlib.sha256((source_file('control_candidates.py')).read_bytes()).hexdigest()
                 config['控制候选参数']=dict(Ki=policy.integral.gain,补偿上限_米每二次方秒=policy.integral.limit,
                                                复合系数_每秒=getattr(policy.integral,'c',None))
@@ -176,7 +228,7 @@ def main():
                 hits=environment.collision(plant.state,pp,pp.vehicle_geometry['无人机保守球半径_米'],np.linalg.norm(pp.vehicle_geometry['箱体尺寸_米'])/2)
                 if started_at is not None and step%5==0:environment_rows.append([t,*fext,*mext,len(hits),*plant.model.ext_force,*plant.model.ext_torque])
                 if hits:raise RuntimeError('几何安全筛查停止:'+','.join(hits))
-            active=HoldReference() if started_at is None else mission
+            active=HoldReference() if started_at is None and departure is None else mission
             x=plant.state.copy();ref=active.sample(t);measured=x.copy()
             if condition in ['sensor_delay','local_imu_delay']:
                 for k in range(n+1):
@@ -193,6 +245,53 @@ def main():
             policy.previous_saturation=bool(np.any(abs(limited_forces-raw_forces)>1e-10) or (actuators is not None and actuators.saturated))
             policy.notify_applied(forces)
             plant.model.uav_F=forces;plant.model.uav_M=moments.T
+            # Draw at a regular wall-clock pace while the original controller and
+            # integrator continue to use their fixed simulation time steps.
+            if markerpub.get_num_connections() or (bag is not None and step%2==0):
+                markers=MarkerArray()
+                for k in range(n+1):
+                    s=x[13*k:13*(k+1)];m=Marker();m.header.frame_id='simulator';m.header.stamp=stamp;m.id=k
+                    m.pose.position.x,m.pose.position.y,m.pose.position.z=map(float,s[:3])
+                    m.pose.orientation.w,m.pose.orientation.x,m.pose.orientation.y,m.pose.orientation.z=map(float,s[6:10])
+                    m.color.a=1.
+                    if k==0:
+                        m.type=11;m.points=points;m.scale.x=m.scale.y=m.scale.z=1.
+                        m.color.r,m.color.g,m.color.b=.95,.45,.08;m.colors=[m.color]*len(points)
+                    else:
+                        if environment is None:
+                            m.type=10;m.mesh_resource='package://rotor_tm/mesh/uav/hummingbird.mesh';m.scale.x=m.scale.y=m.scale.z=.5
+                        else:
+                            # Schematic hexarotor: official wheelbase, conservative envelope checked separately.
+                            m.type=5;m.scale.x=.035
+                            m.points=vehicle_points
+                        m.color.b=1.
+                    markers.markers.append(m)
+                R=utilslib.QuatToRot(x[6:10]);cables=Marker();cables.header.frame_id='simulator';cables.header.stamp=stamp;cables.id=n+2;cables.type=5
+                cables.pose.orientation.w=1.;cables.scale.x=.04 if environment is not None else .008;cables.color.r=cables.color.g=cables.color.b=.08;cables.color.a=1. # Display width only, not a measured rope diameter.
+                angles=[]
+                for i in range(n):
+                    attachment=x[:3]+R@pp.rho_vec_list[:,i]
+                    vehicle=x[13*(i+1):13*(i+1)+3]
+                    delta=vehicle-attachment
+                    angles.append(np.degrees(np.arctan2(np.linalg.norm(delta[:2]),delta[2])))
+                    cables.points.extend([Point(*map(float,attachment)),Point(*map(float,vehicle))])
+                markers.markers.append(cables)
+                label=Marker();label.header=cables.header;label.id=n+3;label.type=Marker.TEXT_VIEW_FACING
+                label.pose.orientation.w=1.
+                label.pose.position=Point(*map(float,x[:3]+[0.,0.,max(pp.cable_length)+1.]))
+                label.scale.z=.6 if environment is not None else .16
+                label.color.a=1.
+                tilt=np.degrees(np.arctan2(np.linalg.norm(R[:2,2]),R[2,2]))
+                angle_text=' / '.join(f'{angle:.1f}' for angle in angles)
+                pitch=np.degrees(np.arctan2(-R[2,0],np.linalg.norm(R[:2,0])))
+                label.text=f'Sim {t:.2f}s | Box tilt {tilt:.2f} deg | Pitch {pitch:+.2f} deg\nCable angles from vertical: {angle_text} deg'
+                if environment is not None:
+                    label.text+=f'\nApplied load force: {np.linalg.norm(fext):.1f} N'
+                markers.markers.append(label)
+                markerpub.publish(markers)
+                if bag is not None and step%2==0:bag.write('/transport/markers',markers,stamp)
+                trans=TransformStamped();trans.header.stamp=stamp;trans.header.frame_id='simulator';trans.child_frame_id='transport_camera'
+                trans.transform.translation.x,trans.transform.translation.y,trans.transform.translation.z=map(float,x[:3]);trans.transform.rotation.w=1.;tf.sendTransform(trans)
             if step%5==0:
                 if started_at is not None and not done:plant.integration.sample(t,x)
                 def publish(topic,pub,msg):
@@ -211,59 +310,6 @@ def main():
                 for i in range(n):
                     cmd=FMCommand();cmd.header.stamp=stamp;cmd.thrust=float(forces[i]);cmd.moments.x,cmd.moments.y,cmd.moments.z=map(float,moments[i])
                     publish('/controller_%d/%s/fm_cmd'%(i+1,names[i]),commands[i],cmd)
-                markers=MarkerArray()
-                for k in range(n+1):
-                    s=x[13*k:13*(k+1)];m=Marker();m.header.frame_id='simulator';m.header.stamp=stamp;m.id=k
-                    m.pose.position.x,m.pose.position.y,m.pose.position.z=map(float,s[:3])
-                    m.pose.orientation.w,m.pose.orientation.x,m.pose.orientation.y,m.pose.orientation.z=map(float,s[6:10])
-                    m.color.a=1.
-                    if k==0:
-                        m.type=11;m.points=points;m.scale.x=m.scale.y=m.scale.z=1.
-                        m.color.r,m.color.g,m.color.b=.95,.45,.08;m.colors=[m.color]*len(points)
-                    else:
-                        if environment is None:
-                            m.type=10;m.mesh_resource='package://rotor_tm/mesh/uav/hummingbird.mesh';m.scale.x=m.scale.y=m.scale.z=.5
-                        else:
-                            # Schematic hexarotor: official wheelbase, conservative envelope checked separately.
-                            m.type=5;m.scale.x=.035
-                            arms=pp.vehicle_geometry.get('机臂数',6)
-                            if arms==4:
-                                dims=np.asarray(pp.vehicle_geometry['无人机展开尺寸_米']);rad=pp.vehicle_geometry['旋翼半径_米'];cx,cy=(dims[:2]-2*rad)/2
-                                centers=np.array([[cx,cy,0],[-cx,cy,0],[-cx,-cy,0],[cx,-cy,0]])
-                                centers*=pp.vehicle_geometry['轴距_米']/(2*np.linalg.norm(centers[0]))
-                            else:centers=[pp.vehicle_geometry.get('轴距_米',1.133)/2*np.array([np.cos(angle),np.sin(angle),0.]) for angle in np.arange(arms)*2*np.pi/arms]
-                            for center in centers:
-                                m.points.extend([Point(0,0,0),Point(*map(float,center))])
-                                for a,b in zip(np.linspace(0,2*np.pi,25)[:-1],np.linspace(0,2*np.pi,25)[1:]):
-                                    m.points.extend([Point(*map(float,center+pp.vehicle_geometry.get('旋翼半径_米',.267)*np.array([np.cos(a),np.sin(a),0]))),Point(*map(float,center+pp.vehicle_geometry.get('旋翼半径_米',.267)*np.array([np.cos(b),np.sin(b),0])))])
-                        m.color.b=1.
-                    markers.markers.append(m)
-                R=utilslib.QuatToRot(x[6:10]);cables=Marker();cables.header.frame_id='simulator';cables.header.stamp=stamp;cables.id=n+2;cables.type=5
-                cables.pose.orientation.w=1.;cables.scale.x=.04 if environment is not None else .008;cables.color.r=cables.color.g=cables.color.b=.08;cables.color.a=1. # Display width only, not a measured rope diameter.
-                for i in range(n):cables.points.extend([Point(*map(float,x[:3]+R@pp.rho_vec_list[:,i])),Point(*map(float,x[13*(i+1):13*(i+1)+3]))])
-                markers.markers.append(cables)
-                if obstacle_config:
-                    for i,(ox,oy,r) in enumerate(obstacle_config['障碍_中心XY及半径_米']):
-                        m=Marker();m.header.frame_id='simulator';m.header.stamp=stamp;m.id=100+i;m.type=3;m.pose.orientation.w=1.;m.pose.position.x=ox;m.pose.position.y=oy
-                        m.scale.x=m.scale.y=2*r;m.scale.z=3.;m.color.r=.5;m.color.a=.5;markers.markers.append(m)
-                if environment is not None:
-                    for i,box in enumerate(environment.obstacles):
-                        lo,hi=np.asarray(box);center=(lo+hi)/2
-                        m=Marker();m.header.frame_id='simulator';m.header.stamp=stamp;m.id=200+i;m.type=1;m.pose.orientation.w=1.
-                        m.pose.position.x,m.pose.position.y,m.pose.position.z=map(float,center)
-                        m.scale.x,m.scale.y,m.scale.z=map(float,hi-lo);m.color.r=m.color.g=m.color.b=.4;m.color.a=.45
-                        markers.markers.append(m)
-                if environment is not None and hasattr(environment,'cylinders'):
-                    for i,(cx,cy,r,z0,z1) in enumerate(environment.cylinders):
-                        m=Marker();m.header.frame_id='simulator';m.header.stamp=stamp;m.id=300+i;m.type=3;m.pose.orientation.w=1.;m.pose.position.x=cx;m.pose.position.y=cy;m.pose.position.z=(z0+z1)/2;m.scale.x=m.scale.y=2*r;m.scale.z=z1-z0;m.color.r=.5;m.color.g=.35;m.color.a=.7;markers.markers.append(m)
-                    m=Marker();m.header.frame_id='simulator';m.header.stamp=stamp;m.id=400;m.type=11;m.pose.orientation.w=1.;m.scale.x=m.scale.y=m.scale.z=1.;m.points=terrain_points;m.color.r=.35;m.color.g=.5;m.color.b=.25;m.color.a=.65;markers.markers.append(m)
-                if environment is not None and '山顶交付区' in environment.config:
-                    pad=environment.config['山顶交付区'];m=Marker();m.header.frame_id='simulator';m.header.stamp=stamp;m.id=401;m.type=1;m.pose.orientation.w=1.
-                    m.pose.position.x,m.pose.position.y=pad['中心XY_米'];m.pose.position.z=pad['地面高度_米']+.015
-                    m.scale.x,m.scale.y=pad['尺寸XY_米'];m.scale.z=.03;m.color.r=.85;m.color.g=.75;m.color.b=.25;m.color.a=1.;markers.markers.append(m)
-                publish('/transport/markers',markerpub,markers)
-                trans=TransformStamped();trans.header.stamp=stamp;trans.header.frame_id='simulator';trans.child_frame_id='transport_camera'
-                trans.transform.translation.x,trans.transform.translation.y,trans.transform.translation.z=map(float,x[:3]);trans.transform.rotation.w=1.;tf.sendTransform(trans)
                 if started_at is not None and not done:
                     q=x[6:10];tilt=np.degrees(np.arccos(np.clip(1-2*(q[1]**2+q[2]**2),-1,1)))
                     row=[t,*x[:3],*ref[0],tilt,*q,*x[3:6],*ref[1]]
@@ -275,7 +321,9 @@ def main():
                         allocation_rows.append(allocation_row(t,policy.last_allocation,raw_forces,forces,limits))
                     pose=PoseStamped();pose.header=desired.header;pose.header.frame_id='simulator'
                     pose.pose.position.x,pose.pose.position.y,pose.pose.position.z=map(float,x[:3]);pose.pose.orientation.w=1.
-                    actual_path.header.stamp=stamp;actual_path.poses.append(pose);pathpub.publish(actual_path)
+                    actual_path.header.stamp=stamp;actual_path.poses.append(pose)
+                    if step%20==0 or t>=mission.duration:
+                        pathpub.publish(actual_path)
                 if started_at is not None and t>=mission.duration and not done:
                     if environment is not None:
                         with (out/'廊道扰动与几何检查.csv').open('w',encoding='utf-8-sig',newline='') as f:
@@ -290,7 +338,7 @@ def main():
             if started_at is not None and int(t)//10>last_print:print('物理任务时间',round(t,2),flush=True);last_print=int(t)//10
             for sub in range(substeps):plant.step(clock+sub*dt,dt)
             clock+=.01;step+=1
-            time.sleep(max(0,.01-(time.monotonic()-wall_start)))
+            time.sleep(max(0,.04-(time.monotonic()-wall_start)))
     except KeyboardInterrupt:pass
     except Exception as exc:failure=repr(exc);raise
     finally:
@@ -369,6 +417,13 @@ if __name__=='__main__':
         s=json.loads((BASE/'参数设置/当前控制实验.json').read_text(encoding='utf-8'))
         if '--nmpc' in sys.argv:s['控制器']='coupled_nmpc'
         task=json.loads((BASE/'参数设置/运输任务/当前运输任务.json').read_text(encoding='utf-8'))
-        out,result=run(SimpleNamespace(controller=s['控制器'],condition=s['非理想条件'],seed=s['随机种子'],dt=s['物理积分步_秒'],laps=task['完整八字圈数'],mission='mountain' if s['任务类型']=='山地圆柱' else 'corridor' if s['任务类型']=='三维廊道' else 'planned' if s['任务类型']=='已知障碍规划' else 'eight'))
+        from scene_configuration import headless_arguments
+        out,result=run(headless_arguments(s,task,BASE))
+        if '--replay' in sys.argv:
+            from large_transport_replay import make_replay
+            try:
+                make_replay(out)
+            except (OSError, KeyError, ValueError, TypeError) as exc:
+                print(f'回放未生成：{exc}。请查看保留的计算记录：{out}',flush=True)
         raise SystemExit(1 if result.get('异常') else 0)
     else:main()

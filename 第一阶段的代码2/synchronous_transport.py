@@ -113,14 +113,16 @@ class ControlPolicy:
     def __init__(self,name,p,u,delayed=False,local_imu=False,allocation_settings=None,nmpc_solver=None):
         from rotor_tm_control.controller import controller
         self.name,self.p,self.u=name,p,u
-        self.controllers=[controller() for _ in u]
-        self.integral=CompositeIntegral() if name=='composite_filtered' else IntegralCorrection(limit=2. if name in ['spread_integral','spread_force','spread_constrained'] else .8)
+        from attitude_rate_feedforward import make_rate_controller
+        self.controllers=[make_rate_controller() if name=='spread_inner_bounded_ff' else controller() for _ in u]
+        self.integral=CompositeIntegral() if name=='composite_filtered' else IntegralCorrection(limit=2. if name in ['spread_integral','spread_force','spread_inner_bounded_ff','spread_inner_bounded','spread_inner_aware','spread_constrained'] else .8)
         from tension_feedback import TensionFeedback
         self.force_feedback=TensionFeedback(len(u)) if name=='spread_force' else None
         self.mpc=PreviewMPC();self.last_acc=np.zeros(3);self.previous_saturation=False
-        self.filter=DelayedStateFilter(local_imu=local_imu) if name in ['spread_constrained','spread_force','spread_filtered','spread_integral','integral_filtered','composite_filtered','allocated_filtered','coupled_nmpc'] and delayed else None
+        self.filter=DelayedStateFilter(local_imu=local_imu) if name in ['spread_inner_bounded_ff','spread_inner_bounded','spread_inner_aware','spread_constrained','spread_force','spread_filtered','spread_integral','integral_filtered','composite_filtered','allocated_filtered','coupled_nmpc'] and delayed else None
         from norm_allocation import NormAllocator
-        self.norm_allocator=NormAllocator() if name=='spread_constrained' else None
+        from native_inner_force import InnerAwareAllocator,BoundedInnerAllocator
+        self.norm_allocator=BoundedInnerAllocator() if name in ['spread_inner_bounded','spread_inner_bounded_ff'] else InnerAwareAllocator() if name=='spread_inner_aware' else NormAllocator() if name=='spread_constrained' else None
         self.allocator=None;self.last_allocation=None
         if name=='allocated_filtered':
             from constrained_allocation import CableAllocator
@@ -145,7 +147,7 @@ class ControlPolicy:
         pl,qd=assemble_feedback(feedback,p,mission.sample(t))
         if self.name=='composite_filtered':
             pl['acc_des']+=self.integral.command((pl['pos_des']-pl['pos']).ravel(),(pl['vel_des']-pl['vel']).ravel(),.01,enabled=not self.previous_saturation).reshape(3,1)
-        elif self.name in ['spread_integral','spread_force','spread_constrained']:
+        elif self.name in ['spread_integral','spread_force','spread_inner_bounded_ff','spread_inner_bounded','spread_inner_aware','spread_constrained']:
             pl['acc_des']+=self.integral.command(pl['pos_des'].ravel()-pl['pos'].ravel(),.01,enabled=not self.previous_saturation).reshape(3,1)
         elif self.name in ['integral','integral_filtered','allocated_filtered']:
             pl['acc_des']+=self.integral.command(pl['pos_des'].ravel()-pl['pos'].ravel(),.01).reshape(3,1)
@@ -170,7 +172,7 @@ class ControlPolicy:
                 for i in range(len(u)):record.extend([*pref[i],*vref[i],*corrected[i]])
                 self.nmpc_tracking.append(record)
             self.last_mu=np.array([-result['tensions'][i]*result['states'][13+6*i:16+6*i,1] for i in range(len(u))])
-        elif self.name in ['spread_geometric','spread_filtered','spread_integral','spread_force','spread_constrained']:
+        elif self.name in ['spread_geometric','spread_filtered','spread_integral','spread_force','spread_inner_bounded_ff','spread_inner_bounded','spread_inner_aware','spread_constrained']:
             from spread_formation import commands
             forces,moments,self.last_rotations,self.last_mu,self.last_spread_scale=commands(pl,qd,p,u,self.controllers,self.force_feedback,force_packet,step*.01,self.norm_allocator)
             if self.norm_allocator is not None:self.last_allocation=self.norm_allocator.last
@@ -243,9 +245,21 @@ def run(args):
     actuators=make_actuators(experiment.get('执行器',{}),pp,pu,plant.model.uav_F)
     policy=ControlPolicy(args.controller,cp,cu,delayed=args.condition in ['sensor_delay','local_imu_delay'],local_imu=args.condition=='local_imu_delay',allocation_settings=getattr(args,'allocation_settings',None),nmpc_solver=getattr(args,'nmpc_solver',None))
     policy.integral.gain=float(experiment.get('控制带宽',{}).get('积分增益_每三次方秒',policy.integral.gain))
+    prediction=experiment.get('延迟姿态预测')
+    if prediction is not None:
+        if policy.filter is None:
+            raise ValueError('延迟姿态预测要求启用有延迟的反馈工况')
+        policy.filter=DelayedStateFilter(local_imu=args.condition=='local_imu_delay',
+                                         attitude_prediction=prediction)
     mpc=policy.mpc
     environment=None;environment_rows=[]
-    if getattr(args,'mission','eight')=='mountain':
+    reference_mission = getattr(args, 'reference_mission', None)
+    mission_kind = getattr(args, 'mission', 'eight')
+    if reference_mission is not None:
+        if mission_kind != 'basic':
+            raise ValueError('外部参考只用于无场景的基础验证入口')
+        mission = reference_mission
+    elif mission_kind=='mountain':
         from mountain_mission import make_mountain_mission
         route=json.loads((BASE/'参数设置/运输任务/山地圆柱运输任务.json').read_text(encoding='utf-8'))
         if getattr(args,'speed',None) is not None:route['速度上限_米每秒']=args.speed
@@ -256,10 +270,10 @@ def run(args):
         from corridor_environment import make_mission
         route=json.loads((BASE/'参数设置/运输任务/三维廊道任务.json').read_text(encoding='utf-8'))
         mission,environment=make_mission(route)
-    elif getattr(args,'mission','eight')=='planned':
-        from route_planning import WaypointMission
+    elif mission_kind=='planned':
+        from known_obstacle_mission import make_known_obstacle_mission
         route=json.loads((BASE/'参数设置/运输任务/已知障碍规划任务.json').read_text(encoding='utf-8'))
-        mission=WaypointMission(route['路线']['路径点_米'])
+        mission,environment=make_known_obstacle_mission(route,pp)
     elif getattr(args,'mission','eight')=='basic':
         from basic_transport import BasicMission
         mission=BasicMission(**experiment.get('基础任务',{}))
@@ -272,6 +286,9 @@ def run(args):
     hashes={k:hashlib.sha256(v.read_bytes()).hexdigest() for k,v in sourcefiles.items()}
     import simulation_base as module
     if hashlib.sha256(Path(module.__file__).read_bytes()).hexdigest()!=hashes['物理模型']:raise RuntimeError('运行物理模型并非固定原版')
+    departure=getattr(mission,'initial_position',None)
+    if departure is not None:
+        plant.state.reshape(-1,13)[:,:3]+=departure
     config={'控制器':args.controller,'非理想条件':args.condition,'随机种子':args.seed,'物理积分步_秒':dt,'控制周期_秒':control_dt,
         '控制候选参数':{'复合积分Ki_每二次方秒':1.,'复合积分c_每秒':1.,'补偿限幅_米每二次方秒':.8} if args.controller=='composite_filtered' else {'原积分Ki_每三次方秒':.35,'补偿限幅_米每二次方秒':.8},
         '真实参数组':json.loads(true_profile.read_text(encoding='utf-8')),
@@ -286,19 +303,41 @@ def run(args):
         '参数组':json.loads(profile.read_text(encoding='utf-8')),
         '参数':{'payload':yaml.safe_load((true_profile.parent/'payload.yaml').read_text()),'mechanism':yaml.safe_load((true_profile.parent/'mechanism.yaml').read_text())}}
     config['研究实验配置']=experiment;config['实际生效参数']=effective
+    config['实际延迟姿态预测']=policy.filter.attitude_prediction if policy.filter else None
+    if reference_mission is not None:
+        import inspect
+        reference_path = Path(inspect.getfile(type(reference_mission)))
+        data = reference_path.read_bytes()
+        config['外部参考源码'] = {'文件':reference_path.name, 'SHA256':hashlib.sha256(data).hexdigest()}
+        (out/('参考源码快照_' + reference_path.name)).write_bytes(data)
+
     config['起始真实状态']=plant.state.tolist()
     config['执行器模型']=dict(启用=actuators is not None,说明='聚合一阶滞后/变化率与力矩预算敏感性，非FlyCart电机标定')
     config['控制候选参数'].update(实际积分Ki_每三次方秒=policy.integral.gain,实际积分限幅_米每二次方秒=policy.integral.limit)
-    config['模拟测力接口']={'坐标':'世界系，作用于载荷','采样周期_秒':.01,'噪声标准差_牛':0. if args.condition in ['ideal','mass_bias'] else .5,'量程_牛':1000.,'最小有效拉力_牛':.5,'说明':'仿真测量，非硬件标定；由上一保持输入及原生加速度生成'}
+    force_noise = float(getattr(args, 'force_noise_std', 0. if args.condition in ['ideal','mass_bias'] else .5))
+    if not np.isfinite(force_noise) or force_noise < 0:
+        raise ValueError('力测量噪声标准差必须为非负有限值')
+    config['模拟测力接口']={'坐标':'世界系，作用于载荷','采样周期_秒':control_dt,'噪声标准差_牛':force_noise,'量程_牛':1000.,'最小有效拉力_牛':.5,'说明':'仿真测量，非硬件标定；由上一保持输入及原生加速度生成'}
+    estimator_type = getattr(args, 'load_pose_estimator', None)
+    load_estimator = None
+    if estimator_type is not None:
+        import inspect
+        load_estimator = estimator_type(cp.rho_vec_list.T, cp.cable_length)
+        estimator_source = Path(inspect.getfile(estimator_type))
+        source_bytes = estimator_source.read_bytes()
+        config['载荷反馈估计'] = load_estimator.configuration()
+        config['载荷反馈估计']['源码SHA256'] = hashlib.sha256(source_bytes).hexdigest()
+        (out/('估计器源码快照_' + estimator_source.name)).write_bytes(source_bytes)
+        load_estimate_rows, force_history = [], []
     config['受力反馈候选']={'启用':policy.force_feedback is not None,'比例增益':.1,'限幅_牛':10.,'变化率_牛每秒':100.,'超时_秒':.05}
-    config['积分是否实际启用']=args.controller in ['spread_constrained','spread_force','spread_integral','integral','integral_filtered','composite_filtered','allocated_filtered']
-    config['外部控制源码SHA256']={name:hashlib.sha256(source_file(name).read_bytes()).hexdigest() for name in ['synchronous_transport.py','allocated_geometric.py','constrained_allocation.py','control_candidates.py','coupled_prediction.py','coupled_nmpc.py','nmpc_policy.py','native_propagation.py','disturbance_observer.py','spread_formation.py','mountain_mission.py','corridor_environment.py','profile_selection.py','native_wrench.py','force_measurements.py','tension_feedback.py','norm_allocation.py','actuator_dynamics.py','research_experiment.py','basic_transport.py','stable_finish.py']}
+    config['积分是否实际启用']=args.controller in ['spread_inner_bounded_ff','spread_inner_bounded','spread_inner_aware','spread_constrained','spread_force','spread_integral','integral','integral_filtered','composite_filtered','allocated_filtered']
+    config['外部控制源码SHA256']={name:hashlib.sha256(source_file(name).read_bytes()).hexdigest() for name in ['synchronous_transport.py','allocated_geometric.py','constrained_allocation.py','control_candidates.py','coupled_prediction.py','coupled_nmpc.py','nmpc_policy.py','native_propagation.py','disturbance_observer.py','spread_formation.py','mountain_mission.py','corridor_environment.py','known_obstacle_mission.py','artificial_potential.py','wind_course.py','profile_selection.py','native_wrench.py','force_measurements.py','tension_feedback.py','norm_allocation.py','native_inner_force.py','attitude_rate_feedforward.py','actuator_dynamics.py','research_experiment.py','basic_transport.py','stable_finish.py']}
     snapshots=out/'控制源码快照';snapshots.mkdir(exist_ok=True)
     for name in config['外部控制源码SHA256']:(snapshots/name).write_bytes(source_file(name).read_bytes())
     config['控制增益生效值']=[dict(Kpe=a.Kpe.tolist(),Kde=a.Kde.tolist(),Kxi=a.Kxi.tolist(),Kw=a.Kw.tolist()) for a in cu]
     (out/'初始参数与来源.json').write_text(json.dumps(config,ensure_ascii=False,indent=2),encoding='utf-8')
     from force_measurements import SimulatedLoadCells
-    load_cells=SimulatedLoadCells(seed=args.seed+100000,noise=0. if args.condition in ['ideal','mass_bias'] else .5)
+    load_cells=SimulatedLoadCells(seed=args.seed+100000,noise=force_noise)
     rng=np.random.default_rng(args.seed);history=[];rows=[];failure=None;saturations=0;cpu=policy.cpu;feedback_rows=[];warmup=[];diagnostics=[]
     last_acc=np.zeros(3);max_residual=0.;last_print=time.monotonic();start_wall=time.monotonic();allocation_rows=[]
     force_limits=np.array([q.maxF for q in pu]);settle=2.
@@ -326,8 +365,29 @@ def run(args):
             if args.condition=='local_imu_delay':
                 for k in range(1,1+pp.nquad):feedback[13*k+6:13*k+13]=measured[13*k+6:13*k+13]
             ref=mission.sample(t)
-            force_packet=load_cells.sample(plant,step*.01)
+            clock = step*control_dt
+            force_packet=load_cells.sample(plant,clock)
+            if load_estimator is not None:
+                # Reconstruct at the time of the position sample, before the controller's delay filter.
+                force_history.append(force_packet)
+                if len(force_history) > 5:
+                    force_history.pop(0)
+                lagged = args.condition in ['sensor_delay','local_imu_delay']
+                aligned_force = force_history[0] if lagged else force_packet
+                position_timestamp = (max(0,step-4) if lagged else step)*control_dt
+                uav_feedback = feedback[13:].reshape(pp.nquad,13)
+                estimate = load_estimator.update(uav_feedback[:,:3],position_timestamp,aligned_force,clock)
+                feedback = np.concatenate((estimate, uav_feedback.ravel()))
             raw,moments=policy.command(feedback,mission,t,step,force_packet)
+            if load_estimator is not None and t>=0 and step%5==0:
+                observed = policy.last_feedback[:13]
+                q1, q2 = x[6:10], observed[6:10]
+                match = abs(q1@q2)/(np.linalg.norm(q1)*np.linalg.norm(q2))
+                pose_error = np.degrees(2*np.arccos(np.clip(match,0.,1.)))
+                load_estimate_rows.append([t,position_timestamp,clock-position_timestamp,
+                    load_estimator.fit_error,*observed,
+                    np.linalg.norm(observed[:3]-x[:3]),pose_error,
+                    np.linalg.norm(observed[3:6]-x[3:6]),np.linalg.norm(observed[10:13]-x[10:13])])
             limited_forces=np.clip(raw,0,force_limits);forces=limited_forces.copy()
             if actuators is not None:forces,moments=actuators.step(raw,moments,control_dt,step*control_dt)
             if policy.last_allocation is not None and t>=0 and step%5==0:
@@ -362,6 +422,8 @@ def run(args):
                 print(args.controller,args.condition,round(t,1),'/',round(mission.duration+extra_hold,1),flush=True);last_print=time.monotonic()
     except (Exception,KeyboardInterrupt) as exc:
         failure=repr(exc)
+        if policy.norm_allocator is not None and policy.norm_allocator.last_failure is not None:
+            (out/'约束分配失败现场.json').write_text(json.dumps(policy.norm_allocator.last_failure,ensure_ascii=False,indent=2),encoding='utf-8')
         if policy.nmpc is not None and hasattr(policy.nmpc,'last_failure'):
             (out/'NMPC失败现场.json').write_text(json.dumps(policy.nmpc.last_failure,ensure_ascii=False,indent=2),encoding='utf-8')
         if policy.allocator is not None and hasattr(policy.allocator,'last_problem'):
@@ -379,6 +441,13 @@ def run(args):
             config['稳定保持监测']={'允许延长上限_秒':extra_hold,'实际延长_秒':max(0.,float(t)-nominal_duration),'连续稳定监测通过':finish_ready,'说明':'评价用真实状态决定记录何时结束，不作为控制器参数或强制状态'}
             (out/'初始参数与来源.json').write_text(json.dumps(config,ensure_ascii=False,indent=2),encoding='utf-8')
         load_cells.save(out/'挂点测力反馈.csv')
+        if load_estimator is not None:
+            with (out/'载荷位姿估计误差.csv').open('w',encoding='utf-8-sig',newline='') as f:
+                writer=csv.writer(f)
+                writer.writerow(['任务时间_秒','测量物理时间_秒','测量年龄_秒','吊点拟合RMS_米']
+                    +[f'估计状态{i}' for i in range(13)]
+                    +['位置误差_米','完整姿态误差_度','速度误差_米每秒','角速度误差_弧度每秒'])
+                writer.writerows(load_estimate_rows)
         if actuators is not None:actuators.save(out/'执行器请求与实际.csv')
         if policy.force_feedback is not None:policy.force_feedback.save(out/'受力反馈修正.csv')
         plant.integration.write(out)
@@ -437,7 +506,7 @@ def run(args):
 
 
 if __name__=='__main__':
-    ap=argparse.ArgumentParser();ap.add_argument('--controller',choices=['spread_constrained','spread_force','spread_filtered','spread_integral','spread_geometric','geometric','integral','mpc','integral_filtered','composite_filtered','allocated_filtered','coupled_nmpc'],default='geometric')
+    ap=argparse.ArgumentParser();ap.add_argument('--controller',choices=['spread_inner_bounded_ff','spread_inner_bounded','spread_inner_aware','spread_constrained','spread_force','spread_filtered','spread_integral','spread_geometric','geometric','integral','mpc','integral_filtered','composite_filtered','allocated_filtered','coupled_nmpc'],default='geometric')
     ap.add_argument('--condition',choices=['ideal','mass_bias','sensor_delay','local_imu_delay'],default='ideal')
     ap.add_argument('--seed',type=int,default=0);ap.add_argument('--dt',type=float,default=.005);ap.add_argument('--laps',type=int,default=2)
     ap.add_argument('--profile',default=None)

@@ -7,6 +7,7 @@ script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 if [ "${1:-current}" = current ]; then
   options=()
   if [ "${3:-visual}" = headless ]; then options=(--headless); fi
+  if [ "${3:-visual}" = replay ]; then options=(--headless --replay); fi
   if [ "${4:-default}" = nmpc ]; then options+=(--nmpc); fi
   exec /root/rotortm-venv/bin/python "$script_dir/synchronous_scene.py" "${options[@]}"
 fi

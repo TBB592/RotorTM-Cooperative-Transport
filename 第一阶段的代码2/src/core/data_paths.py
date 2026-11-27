@@ -21,7 +21,7 @@ def group_path(base,kind):
     else:category='05_其他实验'
     return Path(base)/category/kind
 
-def new_run_directory(base,kind):
+def new_run_directory(base,kind,*,publish=True):
     parent=group_path(base,kind)
     parent.mkdir(parents=True,exist_ok=True)
     now=datetime.now(timezone(timedelta(hours=8))).strftime('%Y年%m月%d日_%H时%M分%S秒')
@@ -33,7 +33,8 @@ def new_run_directory(base,kind):
             number+=1;continue
         try:
             candidate.mkdir()
-            from simple_results import publish_safely
-            publish_safely(candidate)
+            if publish:
+                from simple_results import publish_safely
+                publish_safely(candidate)
             return candidate
         except FileExistsError:number+=1

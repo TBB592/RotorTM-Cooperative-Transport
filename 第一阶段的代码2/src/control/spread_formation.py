@@ -35,6 +35,7 @@ def commands(pl,qd,p,u,controllers,force_feedback=None,force_packet=None,clock=0
  angle=p.vehicle_geometry.get('名义绳索张开角_度',0.)
  adjusted,scale=spread_forces(pl['rot'],p.rho_vec_list,mu,[a.mass for a in u],[np.inf if allocator is not None else a.maxF for a in u],angle,p.grav)
  if allocator is not None:
+  if hasattr(allocator,'set_context'):allocator.set_context(qd,attach,u)
   bias=np.array([u[i].mass*attach[:,i] for i in range(len(u))])
   result=allocator.solve(wrench_matrix(pl['rot'],p.rho_vec_list),wrench_matrix(pl['rot'],p.rho_vec_list)@mu.ravel(),bias,[a.maxF for a in u],adjusted,[-qd[i]['xi'].ravel() for i in range(len(u))])
   allocator.last=result;adjusted=result['mu']
@@ -43,5 +44,7 @@ def commands(pl,qd,p,u,controllers,force_feedback=None,force_packet=None,clock=0
  forces=[];moments=[];rotations=[]
  for i,c in enumerate(controllers):
   qd[i].update(yaw_des=0.,yawdot_des=0.,mu_des=adjusted[i].reshape(3,1),attach_accel=attach[:,i:i+1])
+  if hasattr(c,'set_reference_clock'):c.set_reference_clock(clock)
   F,M,R=c.cooperative_attitude_controller(qd,i,u[i]);forces.append(float(np.asarray(F).item()));moments.append(np.asarray(M).ravel());rotations.append(R)
+ if allocator is not None and hasattr(allocator,'verify_outputs'):allocator.verify_outputs(adjusted,forces)
  return np.asarray(forces),np.asarray(moments),rotations,adjusted,scale

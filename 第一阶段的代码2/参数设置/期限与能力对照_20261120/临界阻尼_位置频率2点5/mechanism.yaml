@@ -1,0 +1,20 @@
+cable_length:
+- 5.0
+- 5.0
+- 5.0
+mechanism_type: Cable
+num_of_robots: 3
+rho:
+- x: 1.4
+  y: 0
+  z: 0.5
+- x: -0.7
+  y: 1.212435565
+  z: 0.5
+- x: -0.7
+  y: -1.212435565
+  z: 0.5
+robot_list:
+- heavy_proxy
+- heavy_proxy
+- heavy_proxy

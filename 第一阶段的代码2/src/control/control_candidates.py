@@ -60,7 +60,10 @@ class DelayedStateFilter:
     Attitude uses measured past rates and a bounded causal rate derivative. This
     is not a whole-body EKF, nor an estimator of unknown communication latency.
     """
-    def __init__(self,dt=.01,delay=.04,local_imu=False):
+    def __init__(self,dt=.01,delay=.04,local_imu=False,attitude_prediction='constant_acceleration'):
+        if attitude_prediction not in ('constant_acceleration','constant_rate'):
+            raise ValueError('未知的延迟姿态预测模式')
+        self.attitude_prediction=attitude_prediction
         self.dt,self.delay,self.local_imu=dt,delay,local_imu;self.states={};self.previous_rates={}
         self.A=np.eye(6);self.A[:3,3:]=dt*np.eye(3)
         G=np.vstack([.5*dt*dt*np.eye(3),dt*np.eye(3)])
@@ -82,7 +85,8 @@ class DelayedStateFilter:
             if self.local_imu and i>0:continue
             omega=delayed[s+10:s+13]
             previous=self.previous_rates.get(i,omega)
-            alpha=np.clip((omega-previous)/self.dt,-100,100)
+            alpha=(np.zeros(3) if self.attitude_prediction=='constant_rate'
+                   else np.clip((omega-previous)/self.dt,-100,100))
             self.previous_rates[i]=omega.copy()
             q=delayed[s+6:s+10]
             R=Rotation.from_quat(q[[1,2,3,0]])*Rotation.from_rotvec(omega*self.delay+.5*alpha*self.delay**2)

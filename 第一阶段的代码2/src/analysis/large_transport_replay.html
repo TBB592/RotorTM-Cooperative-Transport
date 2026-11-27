@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>三机山地运输回放</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark;--text:#e8edf0;--muted:#a9bbc5;--line:#36505e;--accent:#45dbd1}
+*{box-sizing:border-box}
+body{margin:0;background:#162730;color:var(--text);font:15px system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1450px;margin:auto;padding:20px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:22px;margin:0 0 5px;font-weight:680}
+p{margin:0}
+#record,#time,#readout,.legend,.foot{color:var(--muted)}
+canvas{width:100%;height:min(65vh,760px);min-height:280px;display:block;background:#101f27;border:1px solid var(--line);border-radius:10px}
+.controls{display:flex;gap:9px;align-items:center;flex-wrap:wrap;padding:10px 0}
+button,select{font:inherit;color:var(--text);border:1px solid var(--line);background:#203a46;border-radius:6px;padding:7px 11px;cursor:pointer}
+button:hover,select:hover{border-color:var(--accent)}
+#scrub{min-width:160px;flex:1;accent-color:var(--accent)}
+#time{font-variant-numeric:tabular-nums;min-width:135px}
+#status{background:#203a46;border:1px solid var(--line);border-radius:5px;padding:5px 9px;font-weight:600;overflow-wrap:anywhere}
+#status.partial{color:#ffd899}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0}
+.legend span::before{content:"";display:inline-block;background:var(--c);width:12px;height:3px;vertical-align:middle;margin-right:5px}
+.foot{font-size:12px;margin-top:7px;overflow-wrap:anywhere}
+</style>
+<main>
+<header><div><h1>三机山地运输回放</h1><p id="record"></p></div><div id="status"></div></header>
+<canvas id="scene" aria-label="实际箱体和无人机飞行状态的三维投影"></canvas>
+<div class="controls">
+<button id="play" type="button" aria-label="播放或暂停">暂停</button>
+<button id="camera" type="button" aria-label="切换相机">看全程</button>
+<select id="speed" aria-label="回放速度">
+<option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option>
+</select>
+<input id="scrub" type="range" min="0" value="0" step="0.001" aria-label="任务时间">
+<span id="time"></span>
+</div>
+<div class="legend">
+<span style="--c:#45dbd1">实际载荷轨迹</span><span style="--c:#bbc8ce">参考轨迹</span>
+<span style="--c:#efad61">箱体</span><span style="--c:#77bafa">无人机</span>
+<span style="--c:#cbad73">圆柱障碍</span><span style="--c:#83aafb">风区边界</span>
+</div>
+<p id="readout"></p>
+<p class="foot">按记录时间回放。姿态与位置插值只用于显示，端点间距比记录绳长短超过 2% 时使用虚线。机体与绳只用示意几何。</p>
+<p class="foot" id="source"></p>
+</main>
+<script id="replay-record" type="application/json">%%REPLAY_DATA%%</script>
+<script>
+'use strict';
+const data=JSON.parse(document.getElementById('replay-record').textContent);
+const canvas=document.getElementById('scene'), ctx=canvas.getContext('2d');
+const scrub=document.getElementById('scrub'), play=document.getElementById('play');
+const camera=document.getElementById('camera'), speed=document.getElementById('speed');
+const readout=document.getElementById('readout'), timeText=document.getElementById('time');
+const frames=data.frames, first=frames[0][0], last=frames.at(-1)[0];
+document.getElementById('record').textContent=data.title;
+const status=document.getElementById('status');
+status.textContent=data.complete?'计算完成':'未完成 · '+data.result;
+status.classList.toggle('partial',!data.complete);
+document.getElementById('source').textContent='源文件 中文采样数据.csv · SHA-256 '+data.record_sha256;
+scrub.min=first; scrub.max=last; scrub.value=first;
+const displayPeriod=1000/60;
+let W,H,dpr,playhead=first,playing=true,follow=true,lastRender=null,needsDraw=true,nextDraw=0;
+new ResizeObserver(()=>{
+  const size=canvas.getBoundingClientRect();
+  dpr=Math.min(devicePixelRatio||1,2);
+  W=size.width; H=size.height;
+  canvas.width=Math.max(1,Math.round(W*dpr)); canvas.height=Math.max(1,Math.round(H*dpr));
+  needsDraw=true;
+}).observe(canvas);
+function frameAt(t){
+  let lo=0,hi=frames.length-1;
+  while(lo+1<hi){
+    const m=(lo+hi)>>1;
+    if(frames[m][0]<=t)lo=m;else hi=m;
+  }
+  if(t>=last)lo=hi;
+  const a=frames[lo], b=frames[hi];
+  const gap=lo!==hi && b[0]-a[0]>.25;
+  const u=(lo===hi||gap)?0:(t-a[0])/(b[0]-a[0]);
+  const bodies=[];
+  for(let k=1;k<a.length;k+=7){
+    const p=a.slice(k,k+3).map((x,i)=>x+(b[k+i]-x)*u);
+    const qa=a.slice(k+3,k+7),qb=b.slice(k+3,k+7);
+    const s=qa.reduce((x,q,i)=>x+q*qb[i],0)<0?-1:1;
+    const q=qa.map((x,i)=>x*(1-u)+qb[i]*s*u), n=Math.hypot(...q);
+    bodies.push([p,q.map(x=>x/n)]);
+  }
+  return {bodies, index:lo, gap};
+}
+function rotate(q,v){
+  const [w,x,y,z]=q,[a,b,c]=v;
+  const tx=2*(y*c-z*b),ty=2*(z*a-x*c),tz=2*(x*b-y*a);
+  return [a+w*tx+y*tz-z*ty,b+w*ty+z*tx-x*tz,c+w*tz+x*ty-y*tx];
+}
+function offset(p,q,v){return rotate(q,v).map((x,i)=>x+p[i]);}
+const actual=frames.map(r=>r.slice(1,4));
+const simplified=1+Math.floor(frames.length/420);
+const pathView=(points)=>points.map((p,i)=>[p,i]).filter(([p,i])=>i%simplified===0||i===points.length-1);
+const actualView=pathView(actual), referenceView=pathView(data.reference);
+const range=([a,b,c])=>[a,b,c];
+const extent=actual.reduce(([lo,hi],p)=>[lo.map((v,i)=>Math.min(v,p[i])),hi.map((v,i)=>Math.max(v,p[i]))],
+  [range(actual[0]),range(actual[0])]);
+const overview=extent[0].map((x,i)=>(x+extent[1][i])/2);
+const span=Math.hypot(...extent[1].map((x,i)=>x-extent[0][i]))+30;
+function projectMaker(center,scale){
+  const az=.37, el=.42, c=Math.cos(az),s=Math.sin(az),h=Math.cos(el),g=Math.sin(el);
+  return point=>{
+    const [x,y,z]=point.map((v,i)=>v-center[i]);
+    return [W/2+scale*(c*x-s*y),H*.53-scale*(h*z-g*(s*x+c*y))];
+  };
+}
+function line(points,color,width=1,dash=[]){
+  if(points.length<2)return;
+  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.beginPath();
+  ctx.moveTo(...points[0]);for(let i=1;i<points.length;i++)ctx.lineTo(...points[i]);
+  ctx.stroke();ctx.setLineDash([]);
+}
+function polygon(points,stroke,fill){
+  ctx.fillStyle=fill;ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.beginPath();
+  ctx.moveTo(...points[0]);for(let i=1;i<points.length;i++)ctx.lineTo(...points[i]);
+  ctx.closePath();ctx.fill();ctx.stroke();
+}
+const ring=Array.from({length:25},(_,i)=>[Math.cos(2*Math.PI*i/24),Math.sin(2*Math.PI*i/24)]);
+function cylinder(project,[x,y,r,z0,z1]){
+  const bottom=ring.map(([a,b])=>project([x+a*r,y+b*r,z0]));
+  const top=ring.map(([a,b])=>project([x+a*r,y+b*r,z1]));
+  polygon(top,'#b89862','rgba(192,152,90,.22)');line(bottom,'#8b704a');
+  for(const i of [0,6,12,18])line([top[i],bottom[i]],'#a78654');
+}
+function box(project,p,q){
+  const b=data.box.map(x=>x/2), corners=[];
+  for(let i=0;i<8;i++){
+    const v=b.map((x,j)=>((i>>j)&1?x:-x)+data.box_offset[j]);
+    corners.push(project(offset(p,q,v)));
+  }
+  for(const face of [[0,1,3,2],[0,2,6,4],[1,3,7,5],[2,3,7,6],[0,1,5,4],[4,5,7,6]])
+    polygon(face.map(i=>corners[i]),'#f0b472','rgba(223,145,57,.33)');
+}
+function vehicle(project,p,q){
+  const [a,b,h]=data.uav, center=project(p);
+  for(const signx of [-1,1])for(const signy of [-1,1]){
+    const x=signx*a*.24,y=signy*b*.24;
+    line([center,project(offset(p,q,[x,y,0]))],'#77bafa',1.5);
+    const d=Math.min(a,b)*.20;
+    line(ring.map(([u,v])=>project(offset(p,q,[x+d*u,y+d*v,0]))),'#77bafa',1.2);
+  }
+  ctx.fillStyle='#c6e5ff';ctx.beginPath();ctx.arc(...center,2,0,2*Math.PI);ctx.fill();
+}
+function draw(){
+  if(!W||!H)return;
+  const {bodies,index,gap}=frameAt(playhead),[payload,q]=bodies[0];
+  const focus=follow?[payload[0],payload[1],payload[2]+3]:overview;
+  const scale=follow?Math.min(W/42,H/29):Math.min(W,H*2.5)/span;
+  const project=projectMaker(focus,scale);
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  for(const strip of data.terrain)line(strip.map(project),'rgba(107,154,140,.21)');
+  if(data.terrain.length)for(let j=0;j<data.terrain[0].length;j++){
+    line(data.terrain.map(row=>project(row[j])),'rgba(107,154,140,.21)');
+  }
+  if(data.wind){
+    const [[x0,y0,z0],[x1,y1,z1]]=data.wind;
+    for(const z of [z0,z1])line([[x0,y0,z],[x0,y1,z],[x1,y1,z],[x1,y0,z],[x0,y0,z]].map(project),'rgba(131,170,251,.58)');
+    for(const x of [x0,x1])for(const y of [y0,y1])line([[x,y,z0],[x,y,z1]].map(project),'rgba(131,170,251,.58)');
+  }
+  for(const c of data.cylinders)cylinder(project,c);
+  line(referenceView.map(([p])=>project(p)),'#bbc8ce',1.2,[5,5]);
+  line([...actualView.filter(([,i])=>i<=index).map(([p])=>project(p)),project(payload)],'#45dbd1',2.2);
+  box(project,payload,q);
+  for(let i=0;i<data.anchors.length;i++){
+    const anchor=offset(payload,q,data.anchors[i]),[p,r]=bodies[i+1];
+    const short=Math.hypot(...p.map((x,j)=>x-anchor[j]))<data.lengths[i]*.98;
+    line([project(anchor),project(p)],'#d9e3e9',1,short?[3,3]:[]);
+    vehicle(project,p,r);
+  }
+  timeText.textContent=playhead.toFixed(2)+' / '+last.toFixed(2)+' s';
+  readout.textContent='箱体实际位置 '+payload.map(v=>v.toFixed(2)).join(' / ')+' m'+(gap?' · 采样断点，显示最后有效状态':'');
+  scrub.value=playhead;
+  canvas.dataset.frame=index;
+}
+function setPlay(value){playing=value;play.textContent=value?'暂停':(playhead>=last?'重播':'播放');lastRender=null;nextDraw=0;}
+play.onclick=()=>{if(!playing&&playhead>=last)playhead=first;needsDraw=true;setPlay(!playing);};
+camera.onclick=()=>{follow=!follow;camera.textContent=follow?'看全程':'跟随箱体';needsDraw=true;};
+scrub.oninput=()=>{playhead=Number(scrub.value);needsDraw=true;setPlay(false);};
+speed.onchange=()=>{lastRender=null;};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setPlay(false);});
+function update(now){
+  if(playing){
+    if(lastRender!==null)playhead=Math.min(last,playhead+Number(speed.value)*(now-lastRender)/1000);
+    lastRender=now;
+    if(now>=nextDraw-.5){
+      needsDraw=true;
+      nextDraw=(nextDraw<now-displayPeriod?now:nextDraw)+displayPeriod;
+    }
+    if(playhead>=last){needsDraw=true;setPlay(false);}
+  }
+  if(needsDraw){draw();needsDraw=false;}
+  requestAnimationFrame(update);
+}
+requestAnimationFrame(update);
+</script>

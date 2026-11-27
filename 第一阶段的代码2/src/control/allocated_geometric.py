@@ -30,7 +30,7 @@ def commands(pl,qd,p,u,controllers,allocator):
     return np.asarray(forces),np.asarray(moments),rotations,result
 
 def allocation_header():
-    return ['任务时间_秒','求解模式码_0解析1精确QP2软QP','虚拟合力残差_牛','虚拟力矩残差_牛米','最大不等式越界','名义预测推力利用率','L1预算利用率','分配求解耗时_秒','后级请求推力最大利用率','实际总推力裁剪次数']
+    return ['任务时间_秒','求解模式码_0解析1精确QP2软QP','虚拟合力残差_牛','虚拟力矩残差_牛米','最大不等式越界','名义预测推力利用率','L1预算利用率','分配求解耗时_秒','后级请求推力最大利用率','实际总推力裁剪次数','原生内环模型启用_无量纲','内环请求预测最大误差_牛']
 
 def allocation_row(t,result,raw,applied,limits):
-    return [t,result['code'],float(np.linalg.norm(result['residual'][:3])),float(np.linalg.norm(result['residual'][3:])),result['violation'],result['nominal_ratio'],result['l1_budget_ratio'],result['seconds'],float(np.max(np.asarray(raw)/limits)),int(np.count_nonzero(abs(raw-applied)>1e-10))]
+    return [t,result['code'],float(np.linalg.norm(result['residual'][:3])),float(np.linalg.norm(result['residual'][3:])),result['violation'],result['nominal_ratio'],result['l1_budget_ratio'],result['seconds'],float(np.max(np.asarray(raw)/limits)),int(np.count_nonzero(abs(raw-applied)>1e-10)),int(result.get('inner_model_enabled',False)),result.get('inner_prediction_error',float('nan'))]

@@ -17,7 +17,9 @@
     "spread_integral",
     "spread_filtered",
     "spread_force",
-    "spread_constrained"
+    "spread_constrained",
+    "spread_inner_aware",
+    "spread_inner_bounded"
   ],
   "可选非理想条件": [
     "ideal",
@@ -41,5 +43,6 @@
     "参数设置/大型三机廊道研究配置/profile.json",
     "参数设置/重载张开队形研究配置/profile.json"
   ],
-  "研究实验配置": null
+  "研究实验配置": null,
+  "原生内环感知候选说明": "spread_inner_aware仅候选，采用相同反馈的原生内环最终请求力约束；非线性局部SQP，非单桨或力矩能力保证，验证前不自动替换默认；spread_inner_bounded保留参考方向、使用精确区间和有界最小二乘，仍为候选"
 }

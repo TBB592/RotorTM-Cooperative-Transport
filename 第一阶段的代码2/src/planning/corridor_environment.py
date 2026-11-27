@@ -14,6 +14,22 @@ def segment_hits_box(a,b,box,padding=0.):
    if t0>t1:return False
  return True
 
+def payload_geometry_center(center_of_mass, rotation, parameters):
+ geometry=getattr(parameters,'vehicle_geometry',{})
+ offset=np.asarray(geometry.get('几何中心相对质心_米',[0.,0.,0.]),float)
+ if offset.shape!=(3,) or not np.isfinite(offset).all():
+  raise ValueError('箱体几何中心偏置应为有限的三维向量')
+ return center_of_mass+rotation@offset
+
+
+def minimum_center_distance(uav_radius, constraints):
+ radius = float(uav_radius)
+ configured = float(constraints.get('中心距离下限_米', 0.))
+ if not np.isfinite([radius, configured]).all() or min(radius, configured) < 0:
+  raise ValueError('保守球半径和机间中心距离下限必须为非负有限值')
+ return max(2 * radius, configured)
+
+
 def plan_3d(start,goal,obstacles,envelope,resolution,bounds,extra_clear=None):
  start,goal=np.asarray(start,float),np.asarray(goal,float);low,high=np.asarray(bounds,float).reshape(2,3)
  if resolution<=0 or envelope<0 or not np.isfinite(np.r_[start,goal,low,high,envelope,resolution]).all():raise ValueError('规划参数无效')
@@ -60,6 +76,23 @@ class CorridorEnvironment:
  def wrench(self,position,t):
   s=self.config.get('廊道扰动',{});lo,hi=np.asarray(s.get('区域_米',[[0,0,0],[0,0,0]]),float);p=np.asarray(position)
   edge=float(np.min(np.r_[p-lo,hi-p]));u=np.clip(edge/s.get('过渡距离_米',1.),0.,1.);gate=u*u*(3-2*u)
+  gust=s.get('随机阵风')
+  if gust is not None:
+   if gate==0:return np.zeros(3),np.zeros(3)
+   interval=float(gust['更新间隔_秒'])
+   if interval<=0:raise ValueError('阵风更新间隔必须为正')
+   k=int(max(0.,t)//interval);f=max(0.,t)/interval-k
+   def load(index):
+    random=np.random.default_rng([int(gust['种子']),index])
+    if '风速范围_米每秒' in gust:
+     speed=random.uniform(*gust['风速范围_米每秒'])
+     magnitude=.5*gust['空气密度_千克每立方米']*gust['等效阻力面积_平方米']*speed**2
+    else:
+     magnitude=random.uniform(*gust['力幅值范围_牛'])
+    angle=np.deg2rad(random.uniform(55.,125.))
+    return magnitude*np.array([np.cos(angle),np.sin(angle),0.])
+   blend=f*f*(3-2*f)
+   return gate*((1-blend)*load(k)+blend*load(k+1)),gate*np.asarray(s.get('外力矩机体系_牛米',[0,0,0]))
   # Repeatable smooth test load, triggered by actual position, never passed to controller.
   return gate*(1+.2*np.sin(2*np.pi*.3*t))*np.asarray(s.get('外力世界系_牛',[0,0,0])),gate*np.asarray(s.get('外力矩机体系_牛米',[0,0,0]))
  def apply(self,plant,t):
@@ -79,14 +112,21 @@ class CorridorEnvironment:
    tilt=np.degrees(np.arccos(np.clip(1-2*(q[1]**2+q[2]**2),-1,1)))
    bound=limits.get('载荷倾角限制_度',35.) if i==0 else limits.get('合力锥半角_度',25.)
    if tilt>bound:hits.append('载荷实际倾角超限' if i==0 else '无人机%d实际倾角超限'%i)
+  center=payload_geometry_center(x[:3],rot,p)
   for k,o in enumerate(self.obstacles):
-   if segment_hits_box(x[:3],x[:3],o,box_radius):hits.append('箱体保守球包络/障碍%d'%k)
+   if segment_hits_box(center,center,o,box_radius):hits.append('箱体保守球包络/障碍%d'%k)
    for i in range(p.nquad):
     if segment_hits_box(robots[i],robots[i],o,uav_radius):hits.append('无人机%d/障碍%d'%(i+1,k))
     if segment_hits_box(anchors[i],robots[i],o,.02):hits.append('绳索%d/障碍%d'%(i+1,k))
+  # Apply the same geometry and configured clearance as offline acceptance.
+  minimum = minimum_center_distance(uav_radius, limits)
   for i in range(p.nquad):
    for j in range(i):
-    if np.linalg.norm(robots[i]-robots[j])<2*uav_radius: hits.append('无人机包络相交%d/%d'%(i+1,j+1))
+    distance = np.linalg.norm(robots[i] - robots[j])
+    if distance <= 2 * uav_radius:
+     hits.append('无人机包络相交%d/%d' % (i+1, j+1))
+    elif distance <= minimum:
+     hits.append('无人机中心距离低于配置净空%d/%d' % (i+1, j+1))
   return hits
 
 def make_mission(config):
