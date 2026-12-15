@@ -1,4 +1,5 @@
 """Evidence checks for aggregate actuator limits and independent seed accounting."""
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -126,3 +127,30 @@ class ValidationTests(unittest.TestCase):
         self.assertEqual(terminal_metrics(h), {'末秒实际推力峰值_牛': .002,
                                             '末秒绳力峰值_牛': .0002,
                                             '末秒速度峰值_米每秒': .04})
+
+    def test_recorded_shutdown_force_can_be_rebuilt_at_two_lags(self):
+        path = Path(__file__).resolve().parents[2]/'报告/山地队形配对_20261215/停机复验/开发种子'
+        for arm, expected in [('线性减推', [.0004200436, .0028053669]),
+                              ('七次平滑减推', [.0000086534, .0000916777])]:
+            cfg = json.loads((path/(arm+'_输入参数.json')).read_text(encoding='utf-8-sig'))
+            table = np.loadtxt(path/(arm+'_执行器请求与实际.csv'), delimiter=',', skiprows=1)
+            dt = cfg['控制步_秒']
+            step = cfg['非理想参数来源']['执行器']['推力变化率_牛每秒']*dt
+            upper = cfg['参数快照']['能力接口']['每机最大总推力_牛']
+            tail = table[:, 0] >= table[-1, 0]-1.
+            zero = round(1.5/dt)
+            self.assertTrue(np.all(table[zero:, 1:4] == 0.))
+            for tau, peak in zip((.05, .06), expected):
+                # Hold the recorded input fixed. This is an isolated actuator
+                # replay, never another closed-loop flight.
+                force = np.empty_like(table[:, 7:10])
+                force[0] = table[0, 7:10]
+                gain = -np.expm1(-dt/tau)
+                for i, request in enumerate(table[1:, 1:4], 1):
+                    delta = (np.clip(request, 0., upper)-force[i-1])*gain
+                    force[i] = force[i-1]+np.clip(delta, -step, step)
+                if tau == .06:
+                    np.testing.assert_allclose(force, table[:, 7:10], rtol=0., atol=1e-10)
+                self.assertAlmostEqual(force[tail].max(), peak, places=9)
+                self.assertAlmostEqual(force[tail].max(), force[zero].max()*np.exp(-.51/tau))
+                self.assertEqual(force[-101:].max() < .001, peak < .001)
