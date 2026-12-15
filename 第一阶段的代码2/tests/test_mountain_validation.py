@@ -53,3 +53,40 @@ class ValidationTests(unittest.TestCase):
         f[1, 112] = .05
         with self.assertRaisesRegex(ValueError, '实际送达位置'):
             check_feedback(f, h, cfg)
+
+    def test_replay_geometry_exposes_inconsistent_spacing_and_cable_lengths(self):
+        from xml.etree import ElementTree as ET
+        from assess_mountain_validation import check_geometry
+        world = ET.fromstring("""<mujoco><worldbody><body name="payload"><site pos="1 0 0"/>
+            <site pos="0 1 0"/><site pos="-1 0 0"/></body></worldbody></mujoco>""")
+        q = np.zeros((2, 4, 7))
+        q[:, :, 3] = 1.
+        q[:, 1:, :3] = [[1., 0., 5.], [0., 1., 5.], [-1., 0., 5.]]
+        h = np.zeros((2, 32))
+        h[:, 31] = np.sqrt(2.)
+        h[:, 21:24] = 5.
+        check_geometry(h, q, world)
+        h[1, 31] += .01
+        with self.assertRaisesRegex(ValueError, '机间距'):
+            check_geometry(h, q, world)
+        h[1, 31] = h[0, 31]
+        h[0, 21] -= .01
+        with self.assertRaisesRegex(ValueError, '绳端点'):
+            check_geometry(h, q, world)
+
+    def test_wind_replay_rejects_unrecorded_load(self):
+        from assess_mountain_validation import check_wind
+        from corridor_environment import CorridorEnvironment
+        cfg = {'障碍包围盒_米': [], '廊道扰动': {'区域_米': [[1.,-2.,-2.],[4.,2.,2.]],
+                                           '外力世界系_牛': [0.,2.,0.]}}
+        env = CorridorEnvironment(cfg)
+        h = np.zeros((5, 39))
+        h[:, 2] = np.arange(5)
+        times = np.arange(5)*.01
+        for i, t in enumerate(times):
+            h[i, 36:39] = env.wrench(h[i, 2:5], t)[0]
+        summary = {'风区非零外力轨迹长度估计_米': 1., '峰值风力_牛': h[:, 37].max()}
+        check_wind(h, cfg, times, summary)
+        h[0, 37] = 1.
+        with self.assertRaisesRegex(ValueError, '风载'):
+            check_wind(h, cfg, times, summary)

@@ -4,7 +4,7 @@
 
 ### 复现 MuJoCo 联合工况
 
-在本目录下用 Python 3.13 环境运行。脚本默认只做离线计算，不需要 ROS。显示中文对照图需要微软雅黑或 Noto Sans CJK 等字体。
+保留完整仓库目录结构，进入本目录，用 Python 3.13 环境运行。全量回归测试会读取仓库根目录下的参考文献机型文件。脚本默认只做离线计算，不需要 ROS。显示中文对照图需要微软雅黑或 Noto Sans CJK 等字体。
 
 ```sh
 python -m pip install -r requirements-mountain.txt

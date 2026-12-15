@@ -16,6 +16,7 @@ from scipy.stats import binomtest
 from large_mountain_ground_cycle import (CONTROLLER_DT, FEEDBACK_CONFIG, PROFILE, ROUTE,
                                         make_mountain_mission)
 from run_mountain_validation import ROOT, SEEDS
+from corridor_environment import CorridorEnvironment
 
 
 def require(ok, message):
@@ -91,6 +92,36 @@ def check_feedback(feedback, h, cfg):
     matching(sent[:, 1:, 6:], measured[:, 1:, 6:], '单机本地姿态未即时送达')
 
 
+def check_geometry(h, poses, model):
+    """Use free-joint replay poses to reconstruct separation and tendon lengths."""
+    from scipy.spatial.transform import Rotation
+    centers = poses[:, 1:, :3]
+    distance = np.linalg.norm(centers-np.roll(centers, 1, axis=1), axis=2)
+    matching(distance.min(axis=1), h[:, 31], '机间距记录不符')
+    rotation = Rotation.from_quat(poses[:, 0, [4, 5, 6, 3]]).as_matrix()
+    sites = model.findall("worldbody/body[@name='payload']/site")
+    rho = np.array([np.fromstring(site.get('pos'), sep=' ') for site in sites])
+    anchors = poses[:, :1, :3] + np.einsum('nij,kj->nki', rotation, rho)
+    matching(np.linalg.norm(centers-anchors, axis=2), h[:, 21:24], '绳端点距离不符')
+
+
+def check_wind(fly, environment, elapsed, result):
+    """Replay the prescribed wind on the recorded positions, never an assumed track."""
+    field = CorridorEnvironment(environment)
+    lower, upper = np.array(environment['廊道扰动']['区域_米'])
+    xyz = fly[:, 2:5]
+    inside = np.all((xyz > lower) & (xyz < upper), axis=1)
+    predicted = np.zeros((len(fly), 3))
+    for i in np.flatnonzero(inside):
+        predicted[i] = field.wrench(xyz[i], elapsed[i])[0]
+    matching(predicted, fly[:, 36:39], '风载与位置、风场种子或时钟不符')
+    amplitude = np.linalg.norm(predicted, axis=1)
+    active = amplitude > 1e-9
+    length = np.linalg.norm(np.diff(xyz, axis=0), axis=1)[active[1:] & active[:-1]].sum()
+    matching(length, result['风区非零外力轨迹长度估计_米'], '风区距离不符')
+    matching(amplitude.max(), result['峰值风力_牛'], '峰值风力不符')
+
+
 def reference_samples():
     mission, _ = make_mountain_mission(json.loads(read(ROUTE)))
     times = np.arange(0., mission.duration + CONTROLLER_DT, CONTROLLER_DT)
@@ -133,10 +164,11 @@ def audit(folder, seed, mission, reference, controller='formation_matched', nomi
         matching(replay['time'], h[:, 0], '回放时间不符')
         poses = replay['qpos'].reshape(-1, 4, 7)
         matching(poses[:, :, :3].reshape(-1, 12), h[:, 2:14], '回放位置不符')
-        tilt = np.degrees(np.arccos(np.clip(1.-2.*np.sum(poses[:, :, 4:6]**2, axis=2), -1, 1)))
+        check_geometry(h, poses, model)
         # arccos is ill-conditioned for a level body. Compare the body Z
         # projection before arccos, including the near-zero ground samples.
         projected = 1.-2.*np.sum(poses[:, :, 4:6]**2, axis=2)
+        tilt = np.degrees(np.arccos(np.clip(projected, -1, 1)))
         require(np.max(abs(np.cos(np.radians(h[:, 27:31]))-projected)) < 1e-12, '回放倾角不符')
     if result['异常'] is None:
         check_feedback(records(folder, '飞控反馈采样.csv'), h, cfg)
@@ -152,6 +184,7 @@ def audit(folder, seed, mission, reference, controller='formation_matched', nomi
              '峰值风力_牛': result['峰值风力_牛']}
     if len(fly):
         matching(fly[:, 0]-result['事件']['起飞交接_秒'], np.arange(len(fly))*dt, '运输时钟不连续')
+        check_wind(fly, cfg['路线快照']['环境'], fly[:, 0]-result['事件']['起飞交接_秒'], result)
         errors = np.linalg.norm(fly[:, 2:5] - reference[:len(fly)], axis=1)
         stats.update(运输位置RMSE_米=float(np.sqrt(np.mean(errors**2))),
                      运输最大误差_米=float(errors.max()), 最大误差时刻_秒=float(fly[np.argmax(errors), 0]),
@@ -162,6 +195,9 @@ def audit(folder, seed, mission, reference, controller='formation_matched', nomi
         require(np.array_equal(h[np.r_[True, np.diff(h[:, 1]) != 0], 1], np.arange(7)), '阶段顺序错误')
         require(abs(len(fly)*dt-mission.duration) <= dt and np.any(fly[:, 36:39]), '路线或风区记录不完整')
         matching(np.max(tilt, axis=0), result['各体峰值倾角_度'], '峰值倾角不符')
+        matching(h[:, 31].min(), stats['最小机间距_米'], '摘要机间距不符')
+        matching(h[-1, 0], stats['结束_秒'], '结束时刻不符')
+        require(not np.any(h[h[:, 1] != 2, 36:39]), '空中阶段外存在风载')
         safety = params['控制约束']
         require(h[:, 27].max() <= safety['载荷倾角限制_度'] and
                 h[:, 28:31].max() <= safety['合力锥半角_度'] and
