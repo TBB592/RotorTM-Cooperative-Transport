@@ -1,0 +1,216 @@
+"""Offline checks for the fixed-seed MuJoCo mountain campaign.
+
+The summary gives the original verdict. Cross-check the clocks, replay,
+command limits, actuator response and sensor stream before counting any pass.
+"""
+import argparse
+import csv
+from hashlib import sha256
+import json
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+import numpy as np
+from scipy.stats import binomtest
+
+from large_mountain_ground_cycle import (CONTROLLER_DT, FEEDBACK_CONFIG, PROFILE, ROUTE,
+                                        make_mountain_mission)
+from run_mountain_validation import ROOT, SEEDS
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def read(path):
+    return path.read_text(encoding='utf-8-sig')
+
+
+def digest(path):
+    return sha256(path.read_bytes()).hexdigest()
+
+
+def records(folder, name):
+    data = np.loadtxt(folder / name, delimiter=',', skiprows=1, ndmin=2)
+    require(data.size and np.isfinite(data).all(), f'{name} 数据为空或有非有限值')
+    return data
+
+
+def matching(actual, expected, message):
+    require(np.shape(actual) == np.shape(expected) and
+            np.allclose(actual, expected, atol=1e-7, rtol=0), message)
+
+
+def check_actuators(table, config, force_limit, moment_limits, dt):
+    """Count hard and rate limits separately, with zero initial actuator state."""
+    require(table.shape[1] == 37, '执行器列数错误')
+    alpha = -np.expm1(-dt / config['时间常数_秒'])
+    counts = {}
+    for name, columns, width, lower, upper, rate in (
+        ('推力', 1, 3, 0., force_limit, config['推力变化率_牛每秒']),
+        ('力矩', 10, 9, -moment_limits, moment_limits, config['力矩变化率_牛米每秒']),
+    ):
+        request, target, applied = np.split(table[:, columns:columns + 3*width], 3, axis=1)
+        matching(target, np.clip(request, lower, upper), name+'限幅值不符')
+        previous = np.vstack((np.zeros(width), applied[:-1]))
+        change = (target - previous) * alpha
+        matching(applied, previous + np.clip(change, -rate*dt, rate*dt), name+'执行动态不符')
+        counts[name+'硬裁剪周期'] = int(np.any(abs(request-target) > 1e-8, axis=1).sum())
+        counts[name+'速率受限周期'] = int(np.any(abs(change) > rate*dt + 1e-8, axis=1).sum())
+    return counts
+
+
+def check_feedback(feedback, h, cfg):
+    """Independently reproduce the position and velocity noise in the nominal campaign."""
+    idx = np.arange(0, len(h), 5)
+    matching(feedback[:, 0], h[idx, 0], '反馈时间不完整')
+    dt = cfg['控制步_秒']
+    sensor = cfg['位置姿态反馈模型']
+    delay = round(sensor['通信时延_秒']/dt)
+    source = np.maximum(0, idx-delay)
+    matching(feedback[:, 3], source*dt, '位置反馈时间不符')
+    truth, measured, sent = feedback[:, 8:164].reshape(len(idx), 3, 4, 13).transpose(1, 0, 2, 3)
+    positions = h[:, 2:14].reshape(-1, 4, 3)
+    matching(truth[:, :, :3], positions[idx], '测量源位置不符')
+    if not sensor['每轴姿态旋转向量标准差_度'] and not sensor['每轴机体角速度标准差_弧度每秒']:
+        noise = np.random.default_rng(cfg['随机种子']).standard_normal((len(h), 4, 2, 3))
+        noise *= np.array([sensor['每轴世界位置标准差_米'], sensor['每轴世界速度标准差_米每秒']])[:, None]
+        matching(measured[:, :, :6]-truth[:, :, :6], noise[idx].reshape(-1, 4, 6), '噪声与种子不符')
+        matching(sent[:, :, :3], positions[source]+noise[source, :, 0], '实际送达位置与时延不符')
+    matching(sent[:, 1:, 6:], measured[:, 1:, 6:], '单机本地姿态未即时送达')
+
+
+def reference_samples():
+    mission, _ = make_mountain_mission(json.loads(read(ROUTE)))
+    times = np.arange(0., mission.duration + CONTROLLER_DT, CONTROLLER_DT)
+    return mission, np.array([mission.sample(t)[0] for t in times])
+
+
+def audit(folder, seed, mission, reference, controller='formation_matched', nominal=True):
+    cfg = json.loads(read(folder/'输入参数.json'))
+    result = json.loads(read(folder/'结果摘要.json'))
+    require(seed == cfg['随机种子'] == result['种子'] == cfg['位置姿态反馈模型']['随机种子'], '种子不符')
+    require(cfg['工况'] == result['工况'] == 'noise_delay_actuator' and cfg['执行器实际启用']
+            and cfg['起飞控制器'] == result['起飞控制器'] == controller, '工况或控制器错误')
+    require(len(result['各项']) == 11 and all(type(v) is bool for v in result['各项'].values())
+            and result['通过'] is all(result['各项'].values()), '验收项目或总判定不一致')
+    params = cfg['参数快照']
+    if nominal:
+        require(cfg['非理想参数来源'] == json.loads(read(FEEDBACK_CONFIG)) and
+                params == json.loads(read(PROFILE)) and cfg['路线快照'] == mission.summary(),
+                '名义参数或路线与快照不符')
+    dt = cfg['控制步_秒']
+    require(dt == CONTROLLER_DT, '控制周期不符')
+    model = ET.parse(folder/'模型.xml')
+    inertials = model.findall('worldbody/body/inertial')
+    masses = np.array([float(i.get('mass')) for i in inertials])
+    gravity = -float(model.find('option').get('gravity').split()[-1])
+    actuator = cfg['非理想参数来源']['执行器']
+    limits = np.array([float(v) for i in inertials[1:] for v in i.get('fullinertia').split()[:3]])
+    limits *= actuator['假设角加速度预算_弧度每二次方秒']
+    budget = params['能力接口']['每机最大总推力_牛']
+    a = records(folder, '执行器请求与实际.csv')
+    h = records(folder, '山地连续接触原始记录.csv')
+    require(len(h) == result['任务采样数'], '采样数不符')
+    matching(h[:, 0], np.arange(len(h))*dt, '物理时间缺帧')
+    matching(a[:, 0], h[:, 0], '执行器时间缺帧')
+    matching(a[:, 7:10], h[:, 24:27], '物理记录与实际推力不符')
+    counts = check_actuators(a, actuator, budget, limits, dt)
+    require(counts['推力硬裁剪周期'] == result['总推力裁剪周期数'] and
+            counts['力矩硬裁剪周期'] == result['聚合力矩硬裁剪周期数'], '裁剪周期数不符')
+    with np.load(folder/'积分姿态回放.npz') as replay:
+        matching(replay['time'], h[:, 0], '回放时间不符')
+        poses = replay['qpos'].reshape(-1, 4, 7)
+        matching(poses[:, :, :3].reshape(-1, 12), h[:, 2:14], '回放位置不符')
+        tilt = np.degrees(np.arccos(np.clip(1.-2.*np.sum(poses[:, :, 4:6]**2, axis=2), -1, 1)))
+        # arccos is ill-conditioned for a level body. Compare the body Z
+        # projection before arccos, including the near-zero ground samples.
+        require(np.max(abs(np.cos(np.radians(h[:, 27:31])) -
+                           (1.-2.*np.sum(poses[:, :, 4:6]**2, axis=2)))) < 1e-12, '回放倾角不符')
+    if result['异常'] is None:
+        check_feedback(records(folder, '飞控反馈采样.csv'), h, cfg)
+    fly = h[h[:, 1] == 2]
+    stats = {'种子': seed, '通过': result['通过'], '停止阶段': result['停止阶段'],
+             '异常': result['异常'], '结束_秒': result['最后时间_秒'],
+             '箱体峰值倾角_度': result['各体峰值倾角_度'][0],
+             '单机峰值倾角_度': max(result['各体峰值倾角_度'][1:]),
+             '最小机间距_米': result['最低机间中心距_米'], '推力请求峰值_牛': float(a[:, 1:4].max()),
+             '推力余量_牛': float(budget-a[:, 1:4].max()), **counts,
+             '末秒最大水平误差_米': result['箱体末1秒最大水平误差_米'],
+             '受风距离_米': result['风区非零外力轨迹长度估计_米'],
+             '峰值风力_牛': result['峰值风力_牛']}
+    if len(fly):
+        matching(fly[:, 0]-result['事件']['起飞交接_秒'], np.arange(len(fly))*dt, '运输时钟不连续')
+        errors = np.linalg.norm(fly[:, 2:5] - reference[:len(fly)], axis=1)
+        stats.update(运输位置RMSE_米=float(np.sqrt(np.mean(errors**2))),
+                     运输最大误差_米=float(errors.max()), 最大误差时刻_秒=float(fly[np.argmax(errors), 0]),
+                     运输最小绳力_牛=float(fly[:, 18:21].min()))
+    if result['通过']:
+        require(result['异常'] is None and not counts['推力硬裁剪周期'] and not counts['力矩硬裁剪周期'],
+                '通过记录存在异常或硬裁剪')
+        require(np.array_equal(h[np.r_[True, np.diff(h[:, 1]) != 0], 1], np.arange(7)), '阶段顺序错误')
+        require(abs(len(fly)*dt-mission.duration) <= dt and np.any(fly[:, 36:39]), '路线或风区记录不完整')
+        matching(np.max(tilt, axis=0), result['各体峰值倾角_度'], '峰值倾角不符')
+        safety = params['控制约束']
+        require(h[:, 27].max() <= safety['载荷倾角限制_度'] and
+                h[:, 28:31].max() <= safety['合力锥半角_度'] and
+                h[:, 31].min() > max(safety['中心距离下限_米'], 2*params['几何']['无人机保守球半径_米']),
+                '实际姿态或间距越限')
+        last = h[h[:, 0] >= h[-1, 0]-1.]
+        target = mission.sample(mission.duration)[0][:2]
+        error = np.linalg.norm(last[:, 2:4]-target, axis=1).max()
+        matching(error, stats['末秒最大水平误差_米'], '交付误差不符')
+        require(error <= .20 and np.all(abs(last[:, 14:18]/(masses*gravity)-1) <= .05)
+                and last[:, 18:21].max() < .001 and abs(last[:, 24:27]).max() < .001
+                and last[:, 32:36].max() < .05, '末秒交付状态不符')
+    return stats
+
+
+def summarize(rows, seeds):
+    require(sorted(row['种子'] for row in rows) == sorted(seeds), '样本有遗漏、重复或替换')
+    n = len(rows)
+    k = sum(row['通过'] for row in rows)
+    interval = binomtest(k, n).proportion_ci(confidence_level=.95, method='exact')
+    return {'运行数': n, '通过数': k, '通过比例': k/n, '二项精确95%区间': list(interval)}
+
+
+def write_results(output, rows, seeds):
+    summary = summarize(rows, seeds)
+    fields = list(dict.fromkeys(key for row in rows for key in row))
+    output.mkdir(parents=True, exist_ok=True)
+    with (output/'逐次指标.csv').open('w', newline='', encoding='utf-8-sig') as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+    (output/'统计.json').write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding='utf-8')
+    print(summary, flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description='从原始记录复核三十组联合验收')
+    parser.add_argument('index', type=Path)
+    parser.add_argument('output', type=Path)
+    args = parser.parse_args()
+    mission, reference = reference_samples()
+    rows = []
+    sources = set()
+    files = {}
+    for seed in SEEDS:
+        record = json.loads(read(args.index / f'{seed}.json'))
+        folder = ROOT / record['目录']
+        row = audit(folder, seed, mission, reference)
+        require(record['种子'] == seed and record['通过'] is row['通过'], '索引与结果不符')
+        sources.add(json.loads(read(folder/'输入参数.json'))['源码SHA256'])
+        files[str(seed)] = {'目录': record['目录'], 'SHA256': {
+            f.name: digest(f) for f in sorted(folder.iterdir()) if f.is_file()}}
+        rows.append(row)
+        print(seed, row['通过'], flush=True)
+    require(len(sources) == 1, '批次中途更换了控制程序')
+    write_results(args.output, rows, SEEDS)
+    (args.output/'记录索引.json').write_text(json.dumps({'源码SHA256': sources.pop(), '各次': files},
+                                           ensure_ascii=False, indent=2), encoding='utf-8')
+
+
+if __name__ == '__main__':
+    main()
