@@ -25,7 +25,7 @@ FEEDBACK_CONFIG=CODE/'参数设置'/'大机全程非理想参数.json'
 CONDITIONS=('ideal','noise','noise_delay','noise_delay_actuator')
 DEFAULT_CONDITION='noise_delay_actuator'
 DEFAULT_SEED=6100
-TAKEOFF_CONTROLLERS=('baseline','actuator_matched')
+TAKEOFF_CONTROLLERS=('baseline','actuator_matched','gain_matched','formation_matched')
 PAD_THICKNESS=.12
 TARGET_XY_ERROR=.20
 NAMES_PHASES=('出发坪承重','三机起飞与吊起','APF 山地运输','箱体下降交付','三机降落','接触降推力','落地静止')
@@ -103,6 +103,13 @@ def actuator_matched_craft(craft,tau):
     return candidates
 
 
+def formation_reference(mission,local,hover):
+    """Translate the same world-frame offsets used at the end of lift-off."""
+    center,velocity,acceleration,_=mission.sample(local)
+    return (hover+center,np.broadcast_to(velocity,hover.shape),
+            np.broadcast_to(acceleration,hover.shape))
+
+
 def stop_snapshot(mj,model,data,bodies,states,normal,tensions,tilt,other,phase,failure):
     def finite(value):
         value=np.asarray(value,dtype=float)
@@ -169,8 +176,9 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
     sx,sy=np.meshgrid(np.linspace(-7,7,29)+start_p[0],np.linspace(-7,7,29)+start_p[1])
     launch_surface=float(np.max(height(np.stack([sx,sy],axis=-1),env.terrain)))+.02
     summit_surface=float(env.config['山顶交付区']['地面高度_米'])+.02
-    hover,_=hover_configuration(payload.rho_vec_list,payload.cable_length,payload.mass,
+    hover,hover_force=hover_configuration(payload.rho_vec_list,payload.cable_length,payload.mass,
         [c.mass for c in aircraft],cfg['几何']['名义绳索张开角_度'],payload.grav)
+
     radials=payload.rho_vec_list[:2].T.copy();radials/=np.linalg.norm(radials,axis=1)[:,None]
     pad_xy=4.*radials
     launch=np.c_[pad_xy+start_p[:2],np.full(3,launch_surface+body[2]/2)]
@@ -188,24 +196,34 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
     geoms=[model.geom(n).id for n in NAMES]
     launch_id=model.geom('launch_pad').id
     summit_id=model.geom('summit_pad').id
-    policy=ControlPolicy('spread_integral',payload,aircraft)
     actuators=(make_actuators(sensor_cfg['执行器'],payload,aircraft,np.zeros(len(aircraft)))
                if condition=='noise_delay_actuator' else None)
     if takeoff_controller not in TAKEOFF_CONTROLLERS:
         raise ValueError('未知起飞控制器')
-    use_matched_takeoff=takeoff_controller=='actuator_matched'
+    formation=takeoff_controller=='formation_matched'
+    use_matched_takeoff=takeoff_controller!='baseline'
     if use_matched_takeoff and actuators is None:
         raise ValueError('执行器匹配起飞要求启用执行器联合工况')
     takeoff_craft=actuator_matched_craft(aircraft,actuators.tau) if use_matched_takeoff else aircraft
+    gain_only=takeoff_controller=='gain_matched'
+    if formation:
+        # Remove vehicle weight from the equilibrium thrust to recover each
+        # cable load, including unequal shares for asymmetric attachments.
+        cable_force=hover_force.copy()
+        cable_force[:,2]-=weights[1:]
+        static_tension=np.linalg.norm(cable_force,axis=1)
+    else:
+        policy=ControlPolicy('spread_integral',payload,takeoff_craft if gain_only else aircraft)
     out=new_run_directory(CODE.parent/'数据','大机山地起降',publish=False)
     (out/'模型.xml').write_text(xml,encoding='utf-8')
     (out/'输入参数.json').write_text(json.dumps({
         '物理引擎':'MuJoCo '+mj.__version__,'路线快照':mission.summary(),
         '参数快照':cfg,'出发坪表面_米':launch_surface,'山顶坪表面_米':summit_surface,
         '物理步_秒':DT,'控制步_秒':CONTROLLER_DT,'源码SHA256':sha256(Path(__file__).read_bytes()).hexdigest(),
-        '控制':'空中使用项目原spread_integral，起降使用独立位置与姿态控制并显式补偿模拟绳力',
+        '控制':'全程匹配姿态增益，运输段按固定张开队形跟踪任务参考并等权融合静平衡与模拟绳力' if formation else '空中使用项目原spread_integral，起降使用独立位置与姿态控制并显式补偿模拟绳力',
         '工况':condition,'随机种子':seed,'位置姿态反馈模型':sensor.configuration(),'非理想参数来源':sensor_cfg,
-        '起飞控制器':takeoff_controller,
+        '起飞控制器':takeoff_controller,'全程匹配增益':formation or gain_only,
+        '运输静平衡绳力_牛':static_tension.tolist() if formation else None,
         '起飞机体增益':[{'位置比例':(a.Kp if use_matched_takeoff else 4.*np.eye(3)).tolist(),
                        '速度反馈':(a.Kd if use_matched_takeoff else 4.*np.eye(3)).tolist(),
                        '姿态比例':a.Kpe.tolist(),'角速度反馈':a.Kde.tolist()} for a in takeoff_craft],
@@ -329,7 +347,15 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
         force_wind=np.zeros(3);moment_wind=np.zeros(3)
         try:
             if phase==2:
-                request,torque=policy.command(observed.ravel(),mission,local,round(local/CONTROLLER_DT))
+                if formation:
+                    target,v,a=formation_reference(mission,local,hover)
+                    # Retain part of the cable restoring force instead of
+                    # cancelling the entire measured tension variation.
+                    request,torque=controls_from_feedback(
+                        observed,payload.rho_vec_list,takeoff_craft,target,v,a,
+                        .5*(smooth_tension+static_tension),1.,use_craft_position_gains=True)
+                else:
+                    request,torque=policy.command(observed.ravel(),mission,local,round(local/CONTROLLER_DT))
                 force_wind,moment_wind=env.wrench(pos[0],local)
                 wind_max=max(wind_max,float(np.linalg.norm(force_wind)))
                 if np.linalg.norm(force_wind)>1e-9:
@@ -348,7 +374,7 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
                     horizontal_weight=(landing_factor-landing.floor)/(1.-landing.floor)
                     if phase==5:
                         scale=scale*max(0.,1.-local/1.5)
-                matched_phase=phase==1 and use_matched_takeoff
+                matched_phase=formation or gain_only or (phase==1 and use_matched_takeoff)
                 craft=takeoff_craft if matched_phase else aircraft
                 request,torque=controls_from_feedback(observed,payload.rho_vec_list,craft,target,v,a,
                     smooth_tension,scale,horizontal_weight=horizontal_weight,use_craft_position_gains=matched_phase)
@@ -364,7 +390,7 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
         if actuators is not None:
             moment_clip+=int(np.any(np.abs(torque)>actuators.mlimits+1e-8))
             applied,torque=actuators.step(request,torque,CONTROLLER_DT,t)
-        if phase==2:
+        if phase==2 and not formation:
             policy.previous_saturation=did_clip or (actuators is not None and actuators.saturated)
             policy.notify_applied(applied)
         rows.append([t,phase,*pos.ravel(),*normal,*tensions,*data.ten_length,*applied,*tilt,distance,*speed,*force_wind,
@@ -425,7 +451,7 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
     if actuators is not None:
         checks['无聚合力矩硬裁剪']=moment_clip==0
     result={'通过':all(checks.values()),'各项':checks,'异常':failure,'事件':events,
-        '工况':condition,'种子':seed,'停止阶段':NAMES_PHASES[phase],'起飞控制器':takeoff_controller,
+        '工况':condition,'种子':seed,'停止阶段':NAMES_PHASES[phase],'起飞控制器':takeoff_controller,'全程匹配增益':formation or gain_only,
         '聚合力矩硬裁剪周期数':moment_clip if actuators is not None else None,
         '单机接触渐减':not legacy_touchdown,
         '首次确认接触减推_秒':[float(t) if np.isfinite(t) else None for t in landing.first],
@@ -503,7 +529,7 @@ def main():
     ap.add_argument('--condition',choices=CONDITIONS,default=DEFAULT_CONDITION,help='默认在同一任务中启用测量噪声、时延和执行器响应')
     ap.add_argument('--seed',type=int,default=DEFAULT_SEED)
     ap.add_argument('--legacy-touchdown',action='store_true',help='复现未采用单机接触渐减的对照')
-    ap.add_argument('--takeoff-controller',choices=TAKEOFF_CONTROLLERS,default='baseline',help='显式选择执行器匹配起飞候选')
+    ap.add_argument('--takeoff-controller',choices=TAKEOFF_CONTROLLERS,default='baseline',help='actuator_matched 仅匹配起飞，gain_matched 全程匹配增益，formation_matched 全程匹配并跟踪张开队形')
     args=ap.parse_args()
     import mujoco as mj
     if args.replay:

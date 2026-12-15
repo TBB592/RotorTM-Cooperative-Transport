@@ -24,6 +24,21 @@ class LargeGroundCycleTests(unittest.TestCase):
             np.testing.assert_allclose(m.sample(t)[1:], 0.)
         self.assertGreater(m.sample(4)[1][0], 0.)
 
+    def test_formation_reference_continues_lift_and_preserves_offsets(self):
+        offsets=np.array([[1.,0.,4.],[-.5,1.,4.],[-.5,-1.,4.]])
+        start=np.array([2.,3.,6.])
+        lift=Motion(np.zeros_like(offsets),start+offsets,24.)
+        route=Motion(start,start+[4.,2.,3.],10.)
+        mission=SimpleNamespace(sample=lambda t: (*route.sample(t),np.zeros(3)))
+        np.testing.assert_allclose(mountain.formation_reference(mission,0.,offsets),
+                                   lift.sample(24.),atol=1e-12)
+        p,v,a=mountain.formation_reference(mission,3.,offsets)
+        center,speed,acceleration=route.sample(3.)
+        np.testing.assert_allclose(p-center,offsets)
+        for i in range(3):
+            np.testing.assert_allclose(v[i],speed)
+            np.testing.assert_allclose(a[i],acceleration)
+
     def test_touchdown_gate_requires_every_vehicle_supported(self):
         gate=HoldGate(3)
         self.assertFalse(gate.update([True,True,True]))
