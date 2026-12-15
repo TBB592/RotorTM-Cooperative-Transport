@@ -39,10 +39,8 @@ def render_core(folder,individual=True):
     import matplotlib;matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     from matplotlib import font_manager
-    font=next(p for p in [Path('C:/Windows/Fonts/msyh.ttc'),Path('/mnt/c/Windows/Fonts/msyh.ttc')] if p.exists())
-    from uav_data_report import register_plot_font
-    register_plot_font(font_manager,font)
-    plt.rcParams.update({'font.family':font_manager.FontProperties(fname=str(font)).get_name(),'font.size':10,'axes.unicode_minus':False,'lines.linewidth':1.5})
+    from uav_data_report import plot_font_family
+    plt.rcParams.update({'font.family':plot_font_family(font_manager),'font.size':10,'axes.unicode_minus':False,'lines.linewidth':1.5})
     ids=sorted(int(re.fullmatch(r'无人机(\d+)位置X_米',k)[1]) for k in c if re.fullmatch(r'无人机(\d+)位置X_米',k))
     vector=lambda pattern:np.column_stack([c[pattern%a] for a in 'XYZ'])
     notes=[];missing=[]

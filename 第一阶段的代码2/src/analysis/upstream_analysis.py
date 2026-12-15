@@ -47,11 +47,8 @@ def analyze(directory, diagnostics=False):
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     from matplotlib import font_manager
-    fonts=[Path('C:/Windows/Fonts/msyh.ttc'),Path('/mnt/c/Windows/Fonts/msyh.ttc')]
-    font=next(p for p in fonts if p.exists())
-    if hasattr(font_manager.fontManager,'addfont'):font_manager.fontManager.addfont(str(font))
-    else:font_manager.fontManager.ttflist.extend(font_manager.createFontList([str(font)]))
-    plt.rcParams.update({'font.family':font_manager.FontProperties(fname=str(font)).get_name(),'axes.unicode_minus':False})
+    from uav_data_report import plot_font_family
+    plt.rcParams.update({'font.family':plot_font_family(font_manager),'axes.unicode_minus':False})
     folder=Path(directory)
     with (folder/'中文采样数据.csv').open(encoding='utf-8-sig',newline='') as f:rows=list(csv.DictReader(f))
     if not rows:raise ValueError('没有采样，不能生成结果图')

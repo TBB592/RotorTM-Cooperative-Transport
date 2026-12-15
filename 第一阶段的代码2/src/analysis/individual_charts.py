@@ -8,10 +8,9 @@ def export_individual(folder,c,config,save=None):
     import matplotlib.pyplot as plt
     from mpl_toolkits.mplot3d import Axes3D  # Registers projection on Ubuntu Matplotlib 3.1.
     from matplotlib import font_manager
-    from uav_data_report import register_plot_font
     from core_charts import angles,common_range
-    font=next(p for p in [Path('C:/Windows/Fonts/msyh.ttc'),Path('/mnt/c/Windows/Fonts/msyh.ttc')] if p.exists())
-    register_plot_font(font_manager,font);plt.rcParams.update({'font.family':font_manager.FontProperties(fname=str(font)).get_name(),'axes.unicode_minus':False})
+    from uav_data_report import plot_font_family
+    plt.rcParams.update({'font.family':plot_font_family(font_manager),'axes.unicode_minus':False})
     folder=Path(folder);t=c['任务时间_秒'];out={'单机图片':[],'整体图片':[],'单机摘要':{}}
     ids=sorted(int(re.fullmatch(r'无人机(\d+)位置X_米',k)[1]) for k in c if re.fullmatch(r'无人机(\d+)位置X_米',k))
     def emit(fig,name,title,note):

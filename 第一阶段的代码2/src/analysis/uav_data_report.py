@@ -19,6 +19,22 @@ def register_plot_font(api,font):
     else:api.fontManager.ttflist.extend(api.createFontList([str(font)]))
 
 
+def plot_font_family(api):
+    """Use a CJK font on Windows, WSL, Linux or macOS, including older Matplotlib."""
+    candidates = ('C:/Windows/Fonts/msyh.ttc', '/mnt/c/Windows/Fonts/msyh.ttc',
+                  '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc',
+                  '/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc',
+                  '/System/Library/Fonts/PingFang.ttc')
+    for font in candidates:
+        if Path(font).is_file():
+            register_plot_font(api, font)
+            return api.FontProperties(fname=font).get_name()
+    for entry in api.fontManager.ttflist:
+        if entry.name in ('Microsoft YaHei', 'Noto Sans CJK SC', 'Source Han Sans SC', 'SimHei'):
+            return entry.name
+    raise FileNotFoundError('生成中文图表需要微软雅黑或 Noto Sans CJK 等中文字体，Linux 可安装 fonts-noto-cjk')
+
+
 def build_uav_columns(t,c,i,limit=None):
     prefix='无人机%d'%i
     out={'任务时间_秒':np.asarray(t)}
@@ -101,9 +117,7 @@ def export_uav_report(folder,c=None,config=None,plots=True):
         import matplotlib.pyplot as plt
         from mpl_toolkits.mplot3d import Axes3D  # Registers projection on Matplotlib3.1.
         from matplotlib import font_manager
-        font=next(p for p in [Path('C:/Windows/Fonts/msyh.ttc'),Path('/mnt/c/Windows/Fonts/msyh.ttc')] if p.exists())
-        register_plot_font(font_manager,font)
-        plt.rcParams.update({'font.family':font_manager.FontProperties(fname=str(font)).get_name(),'axes.unicode_minus':False})
+        plt.rcParams.update({'font.family':plot_font_family(font_manager),'axes.unicode_minus':False})
         def save(fig,name):
             fig.tight_layout();fig.savefig(folder/name,dpi=150,bbox_inches='tight');plt.close(fig);made.append(name)
         load=np.column_stack([c['载荷实际%s_米'%a] for a in 'XYZ'])

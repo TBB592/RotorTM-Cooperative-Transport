@@ -122,10 +122,8 @@ def export_error_report(folder,plots=True):
     from matplotlib import font_manager
     import matplotlib;matplotlib.use('Agg')
     import matplotlib.pyplot as plt
-    font=next(p for p in [Path('C:/Windows/Fonts/msyh.ttc'),Path('/mnt/c/Windows/Fonts/msyh.ttc')] if p.exists())
-    if hasattr(font_manager.fontManager,'addfont'):font_manager.fontManager.addfont(str(font))
-    else:font_manager.fontManager.ttflist.extend(font_manager.createFontList([str(font)]))
-    plt.rcParams.update({'font.family':font_manager.FontProperties(fname=str(font)).get_name(),'axes.unicode_minus':False})
+    from uav_data_report import plot_font_family
+    plt.rcParams.update({'font.family':plot_font_family(font_manager),'axes.unicode_minus':False})
     pictures=[]
     def save(fig,name):
         fig.tight_layout();fig.savefig(folder/name,dpi=160);plt.close(fig);pictures.append(name)
