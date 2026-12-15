@@ -71,14 +71,16 @@ class SmoothPathMission:
   if min(self.limits)<=0 or hold<0 or np.any(dist<=0):raise ValueError('无效轨迹限制或重复路径点')
   knots=np.r_[0,np.cumsum(dist)];knots/=knots[-1];zero=np.zeros(3)
   self.spline=make_interp_spline(knots,self.path,k=5,bc_type=([(1,zero),(2,zero)],[(1,zero),(2,zero)]))
+  # The knots do not change during flight. Build the derivative splines once.
+  self.curves=(self.spline, *(self.spline.derivative(k) for k in (1,2,3)))
   # Derivative B-spline convex hull bounds continuous derivative norms.
   self.bounds=[derivative_bound(self.spline,k) for k in [1,2,3]]
   self.motion_duration=max(self.bounds[0]/speed,np.sqrt(self.bounds[1]/acceleration),np.cbrt(self.bounds[2]/jerk));self.duration=self.motion_duration+hold
  def sample(self,t):
-  if t<=0:return self.path[0].copy(),np.zeros(3),np.zeros(3),self.spline.derivative(3)(0)/self.motion_duration**3
+  if t<=0:return self.path[0].copy(),np.zeros(3),np.zeros(3),self.curves[3](0)/self.motion_duration**3
   if t>=self.motion_duration:return self.path[-1].copy(),np.zeros(3),np.zeros(3),np.zeros(3)
   u=t/self.motion_duration
-  return tuple(np.asarray(self.spline(u) if k==0 else self.spline.derivative(k)(u)/self.motion_duration**k) for k in range(4))
+  return tuple(np.asarray(curve(u)/self.motion_duration**k) for k,curve in enumerate(self.curves))
  def summary(self):return {'类型':'山地圆柱绕障连续运输','路径点_米':self.path.tolist(),'运动时间_秒':self.motion_duration,'总任务时间_秒':self.duration,'参考速度加速度jerk上限':list(self.limits),'连续导数控制点保守上界':self.bounds,'参考方法':'五次插值B样条，内部点不停站，端点速度/加速度零；统一时间缩放，不是时间最优解'}
 
 

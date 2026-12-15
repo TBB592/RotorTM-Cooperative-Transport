@@ -18,6 +18,7 @@ from mountain_mission import height, make_mountain_mission
 from spread_formation import hover_configuration
 from synchronous_transport import ControlPolicy
 from mountain_feedback import MountainFeedback
+from mountain_sensitivity import CASES
 from research_experiment import make_actuators
 
 ROUTE=CODE/'参数设置'/'运输任务'/'山地圆柱运输任务.json'
@@ -25,7 +26,7 @@ FEEDBACK_CONFIG=CODE/'参数设置'/'大机全程非理想参数.json'
 CONDITIONS=('ideal','noise','noise_delay','noise_delay_actuator')
 DEFAULT_CONDITION='noise_delay_actuator'
 DEFAULT_SEED=6100
-TAKEOFF_CONTROLLERS=('baseline','actuator_matched','gain_matched','formation_matched')
+TAKEOFF_CONTROLLERS=('baseline','actuator_matched','gain_matched','formation_matched','wrench_matched','preview_matched','sync_matched')
 PAD_THICKNESS=.12
 TARGET_XY_ERROR=.20
 NAMES_PHASES=('出发坪承重','三机起飞与吊起','APF 山地运输','箱体下降交付','三机降落','接触降推力','落地静止')
@@ -142,8 +143,16 @@ def stop_snapshot(mj,model,data,bodies,states,normal,tensions,tilt,other,phase,f
             '有效物理接触':contacts}
 
 
-def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeoff_controller='baseline'):
+def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeoff_controller='baseline',
+                   *, stress='nominal'):
     sensor_cfg=json.loads(FEEDBACK_CONFIG.read_text(encoding='utf-8'))
+    if stress!='nominal' and condition!='noise_delay_actuator':
+        raise ValueError('敏感性试验只支持包含执行器的联合工况')
+    scenario=CASES[stress]
+    route=json.loads(ROUTE.read_text(encoding='utf-8'))
+    nominal_tau=sensor_cfg['执行器']['时间常数_秒']
+    scenario.configure(route,sensor_cfg,seed)
+    load_rng=np.random.default_rng([seed,2])
     nonideal=condition!='ideal'
     with_delay=condition in ('noise_delay','noise_delay_actuator')
     sensor=MountainFeedback(condition='local_imu_delay' if nonideal else 'ideal', seed=seed,
@@ -151,13 +160,15 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
                             position_std=sensor_cfg['位置标准差_米'],
                             velocity_std=sensor_cfg['速度标准差_米每秒'],
                             attitude_std_deg=sensor_cfg['姿态标准差_度'],
-                            angular_rate_std=sensor_cfg['角速度标准差_弧度每秒'])
+                            angular_rate_std=sensor_cfg['角速度标准差_弧度每秒'],
+                            separate_imu=scenario.imu)
     gate_tau=float(sensor_cfg['阶段速度低通时间常数_秒'])
     if nonideal and (not np.isfinite(gate_tau) or gate_tau<=0):
         raise ValueError('阶段速度低通时间常数必须为有限正数')
 
     payload,aircraft=load_parameters(PROFILE)
-    mission,env=make_mountain_mission(json.loads(ROUTE.read_text(encoding='utf-8')))
+    mission,env=make_mountain_mission(route)
+    actual=scenario.plant(payload)
     cfg=json.loads(PROFILE.read_text(encoding='utf-8'))
     if mission.summary().get('山脚绕障算法')!='APF':
         raise ValueError('该候选仅运行当前已明确配置人工势场的任务')
@@ -169,6 +180,8 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
     nominal=np.array([c.maxF for c in aircraft])
     m=np.array([payload.mass,*[c.mass for c in aircraft]])
     weights=m*payload.grav
+    actual_weights=weights.copy()
+    actual_weights[0]=actual.mass*payload.grav
     start_p=mission.sample(0.)[0]
     end_p=mission.sample(mission.duration)[0]
     # The airport is a 14 x 14 m pad at the launch coordinate. Place its
@@ -188,7 +201,7 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
         raise ValueError('平台地面机位超过绳长')
     unload=land.copy()
     unload[:,2]=summit_surface+box[2]/2+payload.rho_vec_list[2]+np.sqrt(payload.cable_length**2-dx**2)-.45
-    xml=mountain_world(payload,aircraft,box,body,launch,launch_surface,summit_surface,env)
+    xml=mountain_world(actual,aircraft,box,body,launch,launch_surface,summit_surface,env)
     model=mj.MjModel.from_xml_string(xml)
     data=mj.MjData(model)
     bodies=[model.body(n).id for n in NAMES]
@@ -200,11 +213,14 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
                if condition=='noise_delay_actuator' else None)
     if takeoff_controller not in TAKEOFF_CONTROLLERS:
         raise ValueError('未知起飞控制器')
-    formation=takeoff_controller=='formation_matched'
+    use_wrench=takeoff_controller in ('wrench_matched','sync_matched','preview_matched')
+    align_feedback=takeoff_controller in ('sync_matched','preview_matched')
+    preview=takeoff_controller=='preview_matched'
+    formation=takeoff_controller=='formation_matched' or use_wrench
     use_matched_takeoff=takeoff_controller!='baseline'
     if use_matched_takeoff and actuators is None:
         raise ValueError('执行器匹配起飞要求启用执行器联合工况')
-    takeoff_craft=actuator_matched_craft(aircraft,actuators.tau) if use_matched_takeoff else aircraft
+    takeoff_craft=actuator_matched_craft(aircraft,nominal_tau) if use_matched_takeoff else aircraft
     gain_only=takeoff_controller=='gain_matched'
     if formation:
         # Remove vehicle weight from the equilibrium thrust to recover each
@@ -212,22 +228,39 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
         cable_force=hover_force.copy()
         cable_force[:,2]-=weights[1:]
         static_tension=np.linalg.norm(cable_force,axis=1)
+        if use_wrench:
+            from mountain_formation import WrenchFormation
+            plan=WrenchFormation(mission,payload,cable_force,nominal_tau)
+            craft_mass=np.array([c.mass for c in aircraft])
     else:
         policy=ControlPolicy('spread_integral',payload,takeoff_craft if gain_only else aircraft)
     out=new_run_directory(CODE.parent/'数据','大机山地起降',publish=False)
     (out/'模型.xml').write_text(xml,encoding='utf-8')
+    sources=[Path(__file__),Path(__file__).with_name('mountain_sensitivity.py'),
+             Path(__file__).with_name('large_ground_cycle.py'),CODE/'src/core/mountain_feedback.py',
+             CODE/'src/physics/actuator_dynamics.py',CODE/'src/planning/mountain_mission.py',
+             CODE/'src/control/spread_formation.py',CODE/'src/control/constrained_allocation.py']
+    if use_wrench:
+        sources.append(CODE/'src/control/mountain_formation.py')
     (out/'输入参数.json').write_text(json.dumps({
+        '敏感性工况':stress,'参数对照':scenario.snapshot(payload,actual,nominal_tau),
+        '模块SHA256':{p.name:sha256(p.read_bytes()).hexdigest() for p in sources},
         '物理引擎':'MuJoCo '+mj.__version__,'路线快照':mission.summary(),
         '参数快照':cfg,'出发坪表面_米':launch_surface,'山顶坪表面_米':summit_surface,
         '物理步_秒':DT,'控制步_秒':CONTROLLER_DT,'源码SHA256':sha256(Path(__file__).read_bytes()).hexdigest(),
-        '控制':'全程匹配姿态增益，运输段按固定张开队形跟踪任务参考并等权融合静平衡与模拟绳力' if formation else '空中使用项目原spread_integral，起降使用独立位置与姿态控制并显式补偿模拟绳力',
+        '反馈参考回移_秒':sensor.delay if align_feedback else 0.,
+        '水平前馈预览_秒':plan.sigma if preview else 0.,
+        '队形平滑宽度_秒':plan.sigma if use_wrench else None,
+        '控制':'合力分配预规划动态张开队形，参考绳力与模拟绳力等权融合' if use_wrench else '全程匹配姿态增益，运输段按固定张开队形跟踪任务参考并等权融合静平衡与模拟绳力' if formation else '空中使用项目原spread_integral，起降使用独立位置与姿态控制并显式补偿模拟绳力',
         '工况':condition,'随机种子':seed,'位置姿态反馈模型':sensor.configuration(),'非理想参数来源':sensor_cfg,
         '起飞控制器':takeoff_controller,'全程匹配增益':formation or gain_only,
         '运输静平衡绳力_牛':static_tension.tolist() if formation else None,
         '起飞机体增益':[{'位置比例':(a.Kp if use_matched_takeoff else 4.*np.eye(3)).tolist(),
                        '速度反馈':(a.Kd if use_matched_takeoff else 4.*np.eye(3)).tolist(),
                        '姿态比例':a.Kpe.tolist(),'角速度反馈':a.Kde.tolist()} for a in takeoff_craft],
-        '单机接触渐减':not legacy_touchdown,'接触后渐退水平位置控制':not legacy_touchdown,'执行器实际启用':actuators is not None,'接触与绳力反馈':'理想仿真传感器代理，按当前控制周期采样',
+        '单机接触渐减':not legacy_touchdown,'接触后渐退水平位置控制':not legacy_touchdown,'执行器实际启用':actuators is not None,'接触与绳力反馈':(
+            '接触理想，绳力含3%比例偏差与0.5牛标准差白噪声，下限0牛' if scenario.load_cell
+            else '理想仿真传感器代理，按当前控制周期采样'),
         '阶段判据速度处理':'噪声模式采用因果一阶低通，仅用于阶段接管；实际安全监护使用物理状态',
         '边界':'真实接触求解的研究代理；采用聚合推力与力矩，未做实机飞行验证'},
         ensure_ascii=False,indent=2),encoding='utf-8')
@@ -239,6 +272,7 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
     touch=np.full(3,np.nan);depart=np.full(3,np.nan)
     landing_factor=np.ones(len(aircraft))
     landing=TouchdownSupportRamp(len(aircraft),sensor_cfg['触地减推时间_秒'],sensor_cfg['触地减推保留比例'])
+    tension_rows=[]
     smooth_tension=np.zeros(3)
     dims=np.vstack([box,*([body]*3)])
     launch_ext=np.array([7.,7.])
@@ -275,6 +309,7 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
             failure='实际支撑时机体或箱体投影超过平台边界';break
         if other:
             failure='发生预期平台以外的物理接触：'+str([(model.geom(i).name,model.geom(j).name) for i,j in other]);break
+        sensed=scenario.sense(tensions,load_rng)
         packet=sensor.sample(step,states)
         observed=packet.feedback
         observed_pos=observed[:,:3]
@@ -299,7 +334,7 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
         elif phase==1:
             leaving=(normal[1:]<.02*weights[1:]) & (pos[1:,2]>launch[:,2]+.15)
             depart[np.isnan(depart)&leaving]=t
-            ready=(np.linalg.norm(observed_pos[0]-start_p)<.20 and max(gate_speed)<.10 and min(tensions)>15.
+            ready=(np.linalg.norm(observed_pos[0]-start_p)<.20 and max(gate_speed)<.10 and min(sensed)>15.
                    and np.all(normal<.01*weights) and np.max(np.linalg.norm(observed_pos[1:]-(hover+start_p),axis=1))<.30)
             if local>=motions[1].duration and gates[1].update(ready):
                 events['起飞交接_秒']=t;phase=2;start=t
@@ -312,7 +347,7 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
             if hits:
                 failure='空中实际包络：'+','.join(hits);break
             if local>=mission.duration:
-                if np.linalg.norm(observed_pos[0]-end_p)>.20 or max(gate_speed)>.10 or min(tensions)<=15:
+                if np.linalg.norm(observed_pos[0]-end_p)>.20 or max(gate_speed)>.10 or min(sensed)<=15:
                     failure='抵达山顶但未进入着陆接管状态';break
                 events['山顶接管_秒']=t
                 motions[3]=Motion(observed_pos[1:].copy(),unload,14.)
@@ -320,7 +355,7 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
         elif phase==3:
             if normal[0]>.02*weights[0] and '箱体触地_秒' not in events:
                 events['箱体触地_秒']=t
-            if local>=motions[3].duration and gates[3].update(np.r_[normal[0]>.9*weights[0],tensions<2.,gate_speed[0]<.08]):
+            if local>=motions[3].duration and gates[3].update(np.r_[normal[0]>.9*weights[0],sensed<2.,gate_speed[0]<.08]):
                 events['箱体承重松绳_秒']=t;phase=4;start=t
             elif local>motions[3].duration+6.:
                 failure='山顶箱体无稳定承重或绳力未卸载';break
@@ -343,17 +378,22 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
         elif local>=1.5:
             finish=True
         local=t-start
-        smooth_tension+=(-np.expm1(-CONTROLLER_DT/.12))*(tensions-smooth_tension)
+        smooth_tension+=(-np.expm1(-CONTROLLER_DT/.12))*(sensed-smooth_tension)
         force_wind=np.zeros(3);moment_wind=np.zeros(3)
         try:
             if phase==2:
                 if formation:
-                    target,v,a=formation_reference(mission,local,hover)
+                    if use_wrench:
+                        target,v,a,nominal_tension=plan.command_sample(
+                            mission,local,craft_mass,sensor.delay if align_feedback else None,preview)
+                    else:
+                        target,v,a=formation_reference(mission,local,hover)
+                        nominal_tension=static_tension
                     # Retain part of the cable restoring force instead of
                     # cancelling the entire measured tension variation.
                     request,torque=controls_from_feedback(
                         observed,payload.rho_vec_list,takeoff_craft,target,v,a,
-                        .5*(smooth_tension+static_tension),1.,use_craft_position_gains=True)
+                        .5*(smooth_tension+nominal_tension),1.,use_craft_position_gains=True)
                 else:
                     request,torque=policy.command(observed.ravel(),mission,local,round(local/CONTROLLER_DT))
                 force_wind,moment_wind=env.wrench(pos[0],local)
@@ -395,6 +435,8 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
             policy.notify_applied(applied)
         rows.append([t,phase,*pos.ravel(),*normal,*tensions,*data.ten_length,*applied,*tilt,distance,*speed,*force_wind,
                      *np.linalg.norm(pos[1:]-pos[0],axis=1),*margin,*landing_factor])
+        if scenario.load_cell:
+            tension_rows.append([t,*tensions,*sensed,*smooth_tension])
         poses.append(data.qpos.copy())
         if finish:
             break
@@ -413,6 +455,11 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
     if failure is not None:
         snapshot=stop_snapshot(mj,model,data,bodies,states,normal,tensions,tilt,other,phase,failure)
         (out/'停机瞬间.json').write_text(json.dumps(snapshot,ensure_ascii=False,indent=2,allow_nan=False),encoding='utf-8')
+    if scenario.load_cell:
+        with (out/'绳力测量.csv').open('w',encoding='utf-8-sig',newline='') as f:
+            writer=csv.writer(f)
+            writer.writerow(['时间_秒']+[f'绳{i}{name}_牛' for name in ('真值','测量','滤波') for i in (1,2,3)])
+            writer.writerows(tension_rows)
     h=np.asarray(rows)
     columns=['时间_秒','阶段编号']+[f'{n}中心{a}_米' for n in NAMES for a in 'XYZ']
     columns += [f'{n}地面支撑_牛' for n in NAMES]+[f'绳{i}张力_牛' for i in (1,2,3)]
@@ -443,14 +490,14 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
 
         '空中接管和完成山地路线':all(k in events for k in ('起飞交接_秒','山顶接管_秒')),
         '三机触地归零':'三机推力归零_秒' in events and bool(np.isfinite(touch).all()),
-        '末秒地面承接静重':len(last)>0 and bool(np.all((last[:,14:18]>=.95*weights)&(last[:,14:18]<=1.05*weights))),
+        '末秒地面承接静重':len(last)>0 and bool(np.all((last[:,14:18]>=.95*actual_weights)&(last[:,14:18]<=1.05*actual_weights))),
         '末秒绳力与推力为零且静止':len(last)>0 and bool(np.all(last[:,18:21]<.001) and np.all(abs(last[:,24:27])<.001) and np.all(last[:,32:36]<.05)),
         '末秒箱体距水平目标不超过0.20米':'箱体触地_秒' in events and len(last)>0 and bool(np.all(np.linalg.norm(last[:,2:4]-end_p[:2],axis=1)<=TARGET_XY_ERROR)),
         '无聚合推力硬裁剪':thrust_clip==0,
     }
     if actuators is not None:
         checks['无聚合力矩硬裁剪']=moment_clip==0
-    result={'通过':all(checks.values()),'各项':checks,'异常':failure,'事件':events,
+    result={'敏感性工况':stress,'通过':all(checks.values()),'各项':checks,'异常':failure,'事件':events,
         '工况':condition,'种子':seed,'停止阶段':NAMES_PHASES[phase],'起飞控制器':takeoff_controller,'全程匹配增益':formation or gain_only,
         '聚合力矩硬裁剪周期数':moment_clip if actuators is not None else None,
         '单机接触渐减':not legacy_touchdown,
@@ -527,16 +574,18 @@ def main():
     ap.add_argument('--view',action='store_true')
     ap.add_argument('--replay',type=Path)
     ap.add_argument('--condition',choices=CONDITIONS,default=DEFAULT_CONDITION,help='默认在同一任务中启用测量噪声、时延和执行器响应')
+    ap.add_argument('--stress',choices=CASES,default='nominal',help='只改变所选仿真条件，不修改参数文件')
     ap.add_argument('--seed',type=int,default=DEFAULT_SEED)
     ap.add_argument('--legacy-touchdown',action='store_true',help='复现未采用单机接触渐减的对照')
-    ap.add_argument('--takeoff-controller',choices=TAKEOFF_CONTROLLERS,default='baseline',help='actuator_matched 仅匹配起飞，gain_matched 全程匹配增益，formation_matched 全程匹配并跟踪张开队形')
+    ap.add_argument('--takeoff-controller',choices=TAKEOFF_CONTROLLERS,default='baseline',help='actuator_matched 仅匹配起飞，gain_matched 全程匹配增益，formation_matched 跟踪固定张开队形，wrench_matched 跟踪动态张开队形，sync_matched 对齐反馈，preview_matched 再加入水平前馈预览')
     args=ap.parse_args()
     import mujoco as mj
     if args.replay:
         replay_mountain(mj,args.replay)
         return 0
-    print(f'开始一次山地起降仿真，工况 {args.condition}，随机种子 {args.seed}。记录可回放的实际运动。',flush=True)
-    folder,result=integrated_run(mj,args.condition,args.seed,args.legacy_touchdown,takeoff_controller=args.takeoff_controller)
+    print(f'开始一次山地起降仿真，工况 {args.condition}/{args.stress}，控制器 {args.takeoff_controller}，随机种子 {args.seed}。记录可回放的实际运动。',flush=True)
+    folder,result=integrated_run(mj,args.condition,args.seed,args.legacy_touchdown,
+                                 takeoff_controller=args.takeoff_controller,stress=args.stress)
     print(folder,flush=True)
     print(json.dumps(result,ensure_ascii=False),flush=True)
     if args.view and result['任务采样数']>0:

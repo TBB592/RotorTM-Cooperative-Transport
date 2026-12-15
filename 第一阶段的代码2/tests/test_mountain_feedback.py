@@ -75,6 +75,16 @@ class MountainFeedbackTests(unittest.TestCase):
         self.assertGreater(np.linalg.norm(later.measured[:,:6]-truth[:,:6]), 0.)
         self.assertGreater(np.linalg.norm(later.measured[:,6:]-truth[:,6:]), 0.)
 
+    def test_imu_stress_keeps_position_and_velocity_noise_paired(self):
+        nominal = MountainFeedback('local_imu_delay', seed=6300)
+        stress = MountainFeedback('local_imu_delay', seed=6300, separate_imu=True,
+                                  attitude_std_deg=.1, angular_rate_std=.01)
+        for step in range(8):
+            first = nominal.sample(step, snapshot(step))
+            other = stress.sample(step, snapshot(step))
+            np.testing.assert_array_equal(first.measured[:, :6], other.measured[:, :6])
+            self.assertFalse(np.array_equal(first.measured[:, 6:], other.measured[:, 6:]))
+
     def test_rejects_implicit_delay_rounding_and_broken_control_clock(self):
         with self.assertRaises(ValueError):
             MountainFeedback('sensor_delay', delay=.045)

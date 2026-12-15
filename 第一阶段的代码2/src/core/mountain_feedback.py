@@ -26,7 +26,7 @@ class MountainFeedback:
 
     def __init__(self, condition='ideal', seed=0, dt=.01, delay=.04,
                  position_std=.005, velocity_std=.02, attitude_std_deg=0.,
-                 angular_rate_std=0.):
+                 angular_rate_std=0., separate_imu=False):
         if condition not in ('ideal', 'local_imu_delay', 'sensor_delay'):
             raise ValueError('无效的山地反馈模式')
         values = np.asarray([dt,delay,position_std,velocity_std,attitude_std_deg,
@@ -44,6 +44,8 @@ class MountainFeedback:
             map(float, values[2:]) if condition != 'ideal' else (0., 0., 0., 0.)
         )
         self.rng = np.random.default_rng(self.seed)
+        # Preserve the position/velocity sequence in paired IMU stress tests.
+        self.imu_rng = np.random.default_rng([self.seed, 1]) if separate_imu else self.rng
         self.history = deque(maxlen=self.delay_steps + 1)
         self.next_step = 0
 
@@ -55,6 +57,7 @@ class MountainFeedback:
             '每轴世界速度标准差_米每秒': self.velocity_std,
             '每轴姿态旋转向量标准差_度': self.attitude_std_deg,
             '每轴机体角速度标准差_弧度每秒': self.angular_rate_std,
+            '姿态噪声独立随机流': self.imu_rng is not self.rng,
             '本地姿态角速度及时反馈': self.condition == 'local_imu_delay',
             '边界': '仿真传感代理，独立白噪声；启动时仅保持第一个已采样值；无实机标定与融合。'
         }
@@ -75,11 +78,11 @@ class MountainFeedback:
             measured[:,:3] += noise[:,0]*self.position_std
             measured[:,3:6] += noise[:,1]*self.velocity_std
         if self.attitude_std_deg:
-            delta = self.rng.normal(0., np.deg2rad(self.attitude_std_deg), (len(truth),3))
+            delta = self.imu_rng.normal(0., np.deg2rad(self.attitude_std_deg), (len(truth),3))
             rotation = Rotation.from_quat(measured[:,[7,8,9,6]])
             measured[:,6:10] = (rotation*Rotation.from_rotvec(delta)).as_quat()[:,[3,0,1,2]]
         if self.angular_rate_std:
-            measured[:,10:13] += self.rng.normal(0., self.angular_rate_std, (len(truth),3))
+            measured[:,10:13] += self.imu_rng.normal(0., self.angular_rate_std, (len(truth),3))
         # Keep the queue independent of the telemetry packet.
         self.history.append((step, measured.copy()))
         source_step, delayed = self.history[0]
