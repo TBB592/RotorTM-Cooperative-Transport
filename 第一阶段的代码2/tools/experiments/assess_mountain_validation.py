@@ -105,6 +105,96 @@ def check_geometry(h, poses, model):
     matching(np.linalg.norm(centers-anchors, axis=2), h[:, 21:24], '绳端点距离不符')
 
 
+def terminal_metrics(h):
+    """Use recorded times exactly, even at the floating-point window boundary."""
+    last = h[h[:, 0] >= h[-1, 0]-1.]
+    return {'末秒实际推力峰值_牛': float(np.abs(last[:, 24:27]).max()),
+            '末秒绳力峰值_牛': float(last[:, 18:21].max()),
+            '末秒速度峰值_米每秒': float(last[:, 32:36].max())}
+
+
+def check_pad_projection(h, poses, model, old_phase, weights):
+    """Rebuild the horizontal footprint of each rotated box from the XML."""
+    from scipy.spatial.transform import Rotation
+    shapes = model.findall('worldbody/body/geom')
+    halves = np.array([np.fromstring(g.get('size'), sep=' ') for g in shapes])
+    rotation = Rotation.from_quat(poses[:, :, [4, 5, 6, 3]].reshape(-1, 4))
+    matrices = rotation.as_matrix().reshape(len(h), 4, 3, 3)
+    edges = np.einsum('nbij,bj->nbi', np.abs(matrices[:, :, :2, :]), halves)
+    pads = [model.find(f"worldbody/geom[@name='{n}_pad']") for n in ('launch', 'summit')]
+    def coordinates(key):
+        xy = np.array([np.fromstring(p.get(key), sep=' ')[:2] for p in pads])
+        return xy[(old_phase >= 2).astype(int), None]
+    gap = coordinates('size')-abs(poses[:, :, :2]-coordinates('pos'))-edges
+    margin = gap.min(axis=2)
+    matching(margin, h[:, 42:46], '平台投影余量与回放不符')
+    return np.where(h[:, 14:18] > .02*weights, margin, np.inf).min(axis=0)
+
+
+def check_completed(h, poses, model, cfg, result, counts, actual_weights, target):
+    """Cross-check every acceptance item on full histories, including failed tails.
+
+    Rows record the phase AFTER a transition. The pad selection and contact
+    observations are computed before that transition. Do not use this routine
+    on interrupted runs, whose final failing sample may not be in the CSV.
+    """
+    phase = h[:, 1]
+    previous = np.r_[0., phase[:-1]]
+    changes = np.r_[True, phase[1:] != phase[:-1]]
+    require(np.array_equal(phase[changes], np.arange(7)), '阶段顺序错误')
+    clock = h[changes, 0]
+    events = result['事件']
+    for name, t in zip(('四体初始承重', '起飞交接', '山顶接管', '箱体承重松绳',
+                        '三机接触持续', '三机推力归零'), clock[1:]):
+        matching(t, events[name+'_秒'], name+'时刻不符')
+    dt = cfg['控制步_秒']
+    for elapsed in (clock[6]-clock[5], h[-1, 0]-clock[6]):
+        require(1.5-1e-8 <= elapsed <= 1.5+dt+1e-8, '减推或静置时长不符')
+
+    # Stage and contact gates retain the nominal payload weight. Final
+    # support acceptance uses the actual mass, including the +5% trial.
+    weights = actual_weights.copy()
+    if '参数对照' in cfg:
+        weights[0] *= (cfg['参数对照']['控制器名义对象']['质量_千克'] /
+                       cfg['参数对照']['真实仿真对象']['质量_千克'])
+    margin = check_pad_projection(h, poses, model, previous, weights)
+    matching(margin, result['各体承重时最小平台边界余量_米'], '最小承重余量不符')
+    departures = ((previous[:, None] == 1) & (h[:, 15:18] < .02*weights[1:])
+                  & (poses[:, 1:, 2] > poses[0, 1:, 2]+.15))
+    arrivals = (previous[:, None] == 4) & (h[:, 15:18] > .02*weights[1:])
+    for key, mask in [('离地', departures), ('触地', arrivals)]:
+        require(mask.any(axis=0).all(), key+'时刻缺失')
+        matching(h[np.argmax(mask, axis=0), 0], result['各机检测'+key+'时刻_秒'], key+'时刻不符')
+    box = (previous == 3) & (h[:, 14] > .02*weights[0])
+    require(box.any(), '箱体触地时刻缺失')
+    matching(h[np.argmax(box), 0], events['箱体触地_秒'], '箱体触地时刻不符')
+    last = h[h[:, 0] >= h[-1, 0]-1.]
+    tail = terminal_metrics(h)
+    error = np.linalg.norm(last[:, 2:4]-target, axis=1).max()
+    matching(error, result['箱体末1秒最大水平误差_米'], '交付误差不符')
+    matching(last[:, 14:18].mean(axis=0), result['末秒平均地面反力_牛'], '末秒支撑力不符')
+    matching(result['合格位置误差门槛_米'], .20, '交付验收门槛变更')
+    for key, value in tail.items():
+        if key in result:
+            matching(value, result[key], key+'不符')
+    support = last[:, 14:18]
+    checks = {
+        '到达最终地面状态': phase[-1] == 6,
+        '四体初始承重': np.all(h[previous == 0, 14:18][-50:] > .95*weights),
+        '三机均单独检测离地': departures.any(axis=0).all(),
+        '支撑时四体的几何投影均在平台内': np.all(np.isfinite(margin) & (margin >= 0.)),
+        '空中接管和完成山地路线': np.any(phase == 2) and np.any(phase == 3),
+        '三机触地归零': arrivals.any(axis=0).all() and np.any(phase == 6),
+        '末秒地面承接静重': np.all((support >= .95*actual_weights) & (support <= 1.05*actual_weights)),
+        '末秒绳力与推力为零且静止': (tail['末秒绳力峰值_牛'] < .001 and tail['末秒实际推力峰值_牛'] < .001
+                                and tail['末秒速度峰值_米每秒'] < .05),
+        '末秒箱体距水平目标不超过0.20米': error <= .20,
+        '无聚合推力硬裁剪': counts['推力硬裁剪周期'] == 0,
+        '无聚合力矩硬裁剪': counts['力矩硬裁剪周期'] == 0,
+    }
+    require(checks == result['各项'], '验收逐项判定与实际记录不符')
+
+
 def check_wind(fly, environment, elapsed, result):
     """Replay the prescribed wind on the recorded positions, never an assumed track."""
     field = CorridorEnvironment(environment)
@@ -182,6 +272,10 @@ def audit(folder, seed, mission, reference, controller='formation_matched', nomi
              '末秒最大水平误差_米': result['箱体末1秒最大水平误差_米'],
              '受风距离_米': result['风区非零外力轨迹长度估计_米'],
              '峰值风力_牛': result['峰值风力_牛']}
+    if not nominal:
+        stats['失败项'] = '、'.join(k for k, ok in result['各项'].items() if not ok)
+        if result['异常'] is None:
+            stats.update(terminal_metrics(h))
     if len(fly):
         matching(fly[:, 0]-result['事件']['起飞交接_秒'], np.arange(len(fly))*dt, '运输时钟不连续')
         check_wind(fly, cfg['路线快照']['环境'], fly[:, 0]-result['事件']['起飞交接_秒'], result)
@@ -189,10 +283,15 @@ def audit(folder, seed, mission, reference, controller='formation_matched', nomi
         stats.update(运输位置RMSE_米=float(np.sqrt(np.mean(errors**2))),
                      运输最大误差_米=float(errors.max()), 最大误差时刻_秒=float(fly[np.argmax(errors), 0]),
                      运输最小绳力_牛=float(fly[:, 18:21].min()))
+        windy = np.linalg.norm(fly[:, 36:39], axis=1) > 1e-9
+        if not nominal and windy.any():
+            stats['受风期间位置RMSE_米'] = float(np.sqrt(np.mean(errors[windy]**2)))
+            stats['受风期间最大误差_米'] = float(errors[windy].max())
     if result['通过']:
-        require(result['异常'] is None and not counts['推力硬裁剪周期'] and not counts['力矩硬裁剪周期'],
-                '通过记录存在异常或硬裁剪')
-        require(np.array_equal(h[np.r_[True, np.diff(h[:, 1]) != 0], 1], np.arange(7)), '阶段顺序错误')
+        require(result['异常'] is None, '通过记录存在异常')
+    if result['异常'] is None:
+        check_completed(h, poses, model, cfg, result, counts, masses*gravity,
+                        mission.sample(mission.duration)[0][:2])
         require(abs(len(fly)*dt-mission.duration) <= dt and np.any(fly[:, 36:39]), '路线或风区记录不完整')
         matching(np.max(tilt, axis=0), result['各体峰值倾角_度'], '峰值倾角不符')
         matching(h[:, 31].min(), stats['最小机间距_米'], '摘要机间距不符')
@@ -203,13 +302,6 @@ def audit(folder, seed, mission, reference, controller='formation_matched', nomi
                 h[:, 28:31].max() <= safety['合力锥半角_度'] and
                 h[:, 31].min() > max(safety['中心距离下限_米'], 2*params['几何']['无人机保守球半径_米']),
                 '实际姿态或间距越限')
-        last = h[h[:, 0] >= h[-1, 0]-1.]
-        target = mission.sample(mission.duration)[0][:2]
-        error = np.linalg.norm(last[:, 2:4]-target, axis=1).max()
-        matching(error, stats['末秒最大水平误差_米'], '交付误差不符')
-        require(error <= .20 and np.all(abs(last[:, 14:18]/(masses*gravity)-1) <= .05)
-                and last[:, 18:21].max() < .001 and abs(last[:, 24:27]).max() < .001
-                and last[:, 32:36].max() < .05, '末秒交付状态不符')
     return stats
 
 

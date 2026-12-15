@@ -90,3 +90,39 @@ class ValidationTests(unittest.TestCase):
         h[0, 37] = 1.
         with self.assertRaisesRegex(ValueError, '风载'):
             check_wind(h, cfg, times, summary)
+
+    def test_rotated_pad_footprint_uses_pre_transition_phase(self):
+        from xml.etree import ElementTree as ET
+        from assess_mountain_validation import check_pad_projection
+        world = ET.fromstring('<mujoco><worldbody>'+
+                              '<body><geom size="2 1 .5"/></body>'*4+
+                              '<geom name="launch_pad" pos="0 0 0" size="7 7 .1"/>'
+                              '<geom name="summit_pad" pos="20 0 0" size="9 8 .1"/>'
+                              '</worldbody></mujoco>')
+        q = np.zeros((2, 4, 7))
+        q[:, :, 3] = 1.
+        q[0, :, 0] = 3.
+        q[1, :, 0] = 23.
+        q[1, :, [3, 6]] = np.sqrt(.5)  # quarter turn about Z
+        h = np.zeros((2, 46))
+        h[:, 1] = [2, 4]
+        h[:, 14:18] = 100.
+        h[0, 42:46] = 2.
+        h[1, 42:46] = 5.
+        h[0, 14] = 0.
+        margin = check_pad_projection(h, q, world, np.array([1, 4]), np.full(4, 100.))
+        np.testing.assert_allclose(margin, [5., 2., 2., 2.])
+        with self.assertRaisesRegex(ValueError, '平台投影'):
+            check_pad_projection(h, q, world, h[:, 1], np.full(4, 100.))
+
+    def test_terminal_metrics_include_first_sample_but_exclude_earlier_peaks(self):
+        from assess_mountain_validation import terminal_metrics
+        h = np.zeros((3, 36))
+        h[:, 0] = [2.99, 3., 4.]
+        h[0, 18:36] = 20.
+        h[1, 26] = .002
+        h[2, 19] = .0002
+        h[1, 34] = .04
+        self.assertEqual(terminal_metrics(h), {'末秒实际推力峰值_牛': .002,
+                                            '末秒绳力峰值_牛': .0002,
+                                            '末秒速度峰值_米每秒': .04})

@@ -92,6 +92,7 @@ def assess(batch, index, output):
         folder = ROOT/record['目录']
         cfg = json.loads(read(folder/'输入参数.json'))
         check_case(folder, cfg, mission, seed, case, controller)
+        require(cfg.get('停机减推曲线', 'linear') == 'linear', '原始配对批次采用线性减推')
         for module, checksum in cfg['模块SHA256'].items():
             require(versions.setdefault(module, checksum) == checksum, '同一批次模块版本不同')
         row = audit(folder, seed, mission, reference, controller, nominal=False)
