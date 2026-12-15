@@ -73,11 +73,21 @@ def check_feedback(feedback, h, cfg):
     truth, measured, sent = feedback[:, 8:164].reshape(len(idx), 3, 4, 13).transpose(1, 0, 2, 3)
     positions = h[:, 2:14].reshape(-1, 4, 3)
     matching(truth[:, :, :3], positions[idx], '测量源位置不符')
-    if not sensor['每轴姿态旋转向量标准差_度'] and not sensor['每轴机体角速度标准差_弧度每秒']:
+    if sensor.get('姿态噪声独立随机流') or (
+            not sensor['每轴姿态旋转向量标准差_度'] and not sensor['每轴机体角速度标准差_弧度每秒']):
         noise = np.random.default_rng(cfg['随机种子']).standard_normal((len(h), 4, 2, 3))
         noise *= np.array([sensor['每轴世界位置标准差_米'], sensor['每轴世界速度标准差_米每秒']])[:, None]
         matching(measured[:, :, :6]-truth[:, :, :6], noise[idx].reshape(-1, 4, 6), '噪声与种子不符')
         matching(sent[:, :, :3], positions[source]+noise[source, :, 0], '实际送达位置与时延不符')
+    if sensor.get('姿态噪声独立随机流'):
+        from scipy.spatial.transform import Rotation
+        series = np.random.default_rng([cfg['随机种子'], 1]).standard_normal((len(h), 2, 4, 3))[idx]
+        omega = truth[:, :, 10:] + series[:, 1]*sensor['每轴机体角速度标准差_弧度每秒']
+        matching(measured[:, :, 10:], omega, '角速度噪声与种子不符')
+        angles = series[:, 0] * np.deg2rad(sensor['每轴姿态旋转向量标准差_度'])
+        base = Rotation.from_quat(truth[:, :, [7, 8, 9, 6]].reshape(-1, 4))
+        expected = (base*Rotation.from_rotvec(angles.reshape(-1, 3))).as_quat()
+        matching(measured[:, :, [7, 8, 9, 6]].reshape(-1, 4), expected, '姿态噪声与种子不符')
     matching(sent[:, 1:, 6:], measured[:, 1:, 6:], '单机本地姿态未即时送达')
 
 
@@ -126,8 +136,8 @@ def audit(folder, seed, mission, reference, controller='formation_matched', nomi
         tilt = np.degrees(np.arccos(np.clip(1.-2.*np.sum(poses[:, :, 4:6]**2, axis=2), -1, 1)))
         # arccos is ill-conditioned for a level body. Compare the body Z
         # projection before arccos, including the near-zero ground samples.
-        require(np.max(abs(np.cos(np.radians(h[:, 27:31])) -
-                           (1.-2.*np.sum(poses[:, :, 4:6]**2, axis=2)))) < 1e-12, '回放倾角不符')
+        projected = 1.-2.*np.sum(poses[:, :, 4:6]**2, axis=2)
+        require(np.max(abs(np.cos(np.radians(h[:, 27:31]))-projected)) < 1e-12, '回放倾角不符')
     if result['异常'] is None:
         check_feedback(records(folder, '飞控反馈采样.csv'), h, cfg)
     fly = h[h[:, 1] == 2]
