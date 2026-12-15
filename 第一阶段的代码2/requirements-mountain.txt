@@ -1,0 +1,6 @@
+# Direct dependencies for the headless MuJoCo mountain study, Python 3.13.5.
+mujoco==4.0.1
+numpy==2.3.5
+scipy==1.16.3
+matplotlib==3.10.6
+PyYAML==6.0.3
