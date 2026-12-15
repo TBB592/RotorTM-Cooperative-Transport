@@ -62,16 +62,30 @@ def replay_lift(folder):
             or not np.allclose(time, np.arange(count+1)*ctrl, atol=1e-8, rtol=0.)
             or not np.array_equal(time[:-1], a[:, 0])):
         raise ValueError('起吊阶段执行器记录或回放缺帧')
+    history = folder/'山地连续接触原始记录.csv'
+    if history.is_file():
+        sampled = np.loadtxt(history, delimiter=',', skiprows=1, max_rows=count,
+                             usecols=(0, 18, 19, 20), ndmin=2)
+    else:
+        # The compact replay includes the same physical source in the
+        # load-cell table, before the simulated measurement bias or noise.
+        sampled = np.loadtxt(folder/'起吊绳力测量_100Hz.csv', delimiter=',', skiprows=1,
+                             usecols=(0, 1, 2, 3), ndmin=2)
+    if (sampled.shape != (count, 4) or not np.isfinite(sampled).all()
+            or not np.array_equal(time[:-1], sampled[:, 0])):
+        raise ValueError('起吊张力记录和回放时钟不符')
     aircraft = [model.body(n).id for n in NAMES[1:]]
     starts = [model.jnt_qposadr[model.joint(n).id]+3 for n in NAMES[1:]]
     state = mj.MjData(model)
     data = np.empty((count*ratio, 10))
     max_difference = 0.
+    observed = np.empty((count, 3))
     # No wind before handoff. Gravity, contact and tendon forces come from
     # the same XML. Preserve both the controller-rate forward solve and the
     # changing body/world transform within each held command interval.
     for i, command in enumerate(a):
         mj.mj_forward(model, state)
+        observed[i] = rope_tensions(mj, state)
         max_difference = max(max_difference, np.max(np.abs(state.qpos-poses[i])))
         for j in range(ratio):
             for k, (body, start) in enumerate(zip(aircraft, starts)):
@@ -90,9 +104,13 @@ def replay_lift(folder):
     max_difference = float(max(max_difference, np.max(np.abs(state.qpos-poses[-1]))))
     if not np.isfinite(max_difference) or max_difference > 1e-8:
         raise ValueError(f'重积分与原姿态记录不一致，最大分量差 {max_difference}')
+    error = float(np.abs(observed-sampled[:, 1:]).max())
+    if not np.isfinite(error) or error > 1e-6:
+        raise ValueError(f'控制步张力与原始解算不一致，最大差 {error} 牛')
     summary = summarize_lift(data, dt)
     summary.update({'种子': result['种子'], '交接时刻_秒': end, '回放核对帧数': len(poses),
-                    '回放qpos最大分量差': max_difference, '物理引擎': 'MuJoCo '+mj.__version__})
+                    '回放qpos最大分量差': max_difference, '控制步张力最大差_牛': error,
+                    '物理引擎': 'MuJoCo '+mj.__version__})
     return summary, data
 
 
