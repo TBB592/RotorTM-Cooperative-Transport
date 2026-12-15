@@ -55,9 +55,28 @@ class LargeGroundCycleTests(unittest.TestCase):
              patch.object(mountain,'integrated_run',return_value=(folder,result)) as run, \
              patch.object(mountain,'replay_mountain') as replay, redirect_stdout(StringIO()):
             self.assertEqual(mountain.main(),2)
-            run.assert_called_once_with(sys.modules['mujoco'],'noise_delay_actuator',6100,False,takeoff_controller='baseline',stress='nominal')
+            run.assert_called_once_with(sys.modules['mujoco'],'noise_delay_actuator',6100,False,takeoff_controller='baseline',stress='nominal',shutdown_profile='linear')
             replay.assert_called_once_with(sys.modules['mujoco'],folder)
 
+
+
+    def test_joint_candidate_launcher_uses_first_prespecified_seed_and_replays_result(self):
+        path=Path(__file__).resolve().parents[1]/'复验山地联合工况.cmd'
+        calls=[line for line in path.read_text(encoding='utf-8').splitlines()
+               if 'large_mountain_ground_cycle.py"' in line]
+        self.assertEqual(len(calls),1)
+        args=calls[0].split('large_mountain_ground_cycle.py"',1)[1].split()
+        folder=Path('recorded_joint_run')
+        result={'通过':True,'任务采样数':3}
+        with patch.object(sys,'argv',['large_mountain_ground_cycle.py',*args]), \
+             patch.dict(sys.modules,{'mujoco':object()}), \
+             patch.object(mountain,'integrated_run',return_value=(folder,result)) as run, \
+             patch.object(mountain,'replay_mountain') as replay, redirect_stdout(StringIO()):
+            self.assertEqual(mountain.main(),0)
+            run.assert_called_once_with(sys.modules['mujoco'],'noise_delay_actuator',6600,False,
+                                        takeoff_controller='preview_matched',stress='combined',
+                                        shutdown_profile='septic')
+            replay.assert_called_once_with(sys.modules['mujoco'],folder)
 
     def test_run_logging_can_use_one_numbered_directory_without_a_published_copy(self):
         with TemporaryDirectory() as workspace, patch('simple_results.publish_safely') as publish:

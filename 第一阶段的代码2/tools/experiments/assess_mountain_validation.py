@@ -105,6 +105,19 @@ def check_geometry(h, poses, model):
     matching(np.linalg.norm(centers-anchors, axis=2), h[:, 21:24], '绳端点距离不符')
 
 
+def compare_prefix(first, second):
+    starts = []
+    for history in (first, second):
+        indices = np.flatnonzero(history[:, 1] == 5)
+        require(len(indices) > 0, '未进入三机承重后的减推段')
+        starts.append(int(indices[0]))
+    require(starts[0] == starts[1] and np.array_equal(first[:starts[0]], second[:starts[1]]),
+            '减推开始前的状态或时刻不同，不能单独归因于减推曲线')
+    matching(first[:, 0], second[:, 0], '对照时长不相同')
+    matching(first[:, 1], second[:, 1], '阶段时序不相同')
+    return starts[0]
+
+
 def terminal_metrics(h):
     """Use recorded times exactly, even at the floating-point window boundary."""
     last = h[h[:, 0] >= h[-1, 0]-1.]

@@ -77,3 +77,57 @@ class ComparisonTests(unittest.TestCase):
             np.savetxt(folder/'绳力测量.csv', table, delimiter=',', header='load')
             with self.assertRaisesRegex(ValueError, '绳力滤波'):
                 check_load_cell(folder, 5, .01)
+
+    def test_septic_rechecks_are_separate_from_new_combined_seeds(self):
+        from run_mountain_comparisons import shutdown_for
+        from run_shutdown_pairs import SEEDS
+        self.assertEqual(shutdown_for('holdout'), 'linear')
+        self.assertEqual(shutdown_for('stress'), 'linear')
+        self.assertEqual(shutdown_for('recheck'), 'septic')
+        self.assertEqual(shutdown_for('combined'), 'septic')
+        self.assertEqual(design('recheck'), [t for t in design('stress') if t[1] in ('slow', 'combined')])
+        self.assertEqual(len(design('recheck')), 12)
+        self.assertEqual(design('combined'), [(n, 'combined', CANDIDATE) for n in range(6600, 6630)])
+        earlier = set(SEEDS) | {s for b in ('stress', 'holdout') for s, _, _ in design(b)}
+        self.assertTrue(earlier.isdisjoint(s for s, _, _ in design('combined')))
+
+    def test_combined_statistics_keep_failures_in_the_denominator(self):
+        from assess_mountain_comparisons import combined_stats
+        failed = {'种子': 3, '通过': False}
+        passed = {'种子': 4, '通过': True, '结束_秒': 200., '受风期间位置RMSE_米': .2,
+                  '末秒实际推力峰值_牛': .0001, '起吊最大单绳张力_牛': 2500.,
+                  **{k: 3. for k in METRICS}}
+        summary = combined_stats([failed, passed], [3, 4])
+        self.assertEqual(summary['通过比例'], .5)
+        self.assertEqual(summary['通过样本统计']['末秒实际推力峰值_牛']['均值'], .0001)
+        self.assertNotIn('通过样本统计', combined_stats([failed], [3]))
+
+    def test_recheck_allows_new_filename_metadata_but_rejects_a_different_plant(self):
+        import json
+        from assess_mountain_comparisons import recheck_original
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            old, new = root/'old', root/'new'
+            data = np.zeros((12, 36))
+            data[:, 0] = np.arange(12)*.01
+            data[6:, 1] = 5.
+            for path in (old, new):
+                path.mkdir()
+                (path/'模型.xml').write_text('<mujoco/>', encoding='utf-8')
+                np.savetxt(path/'山地连续接触原始记录.csv', data, delimiter=',', header='trial')
+            verdict = {'通过': False, '异常': None}
+            (old/'结果摘要.json').write_text(json.dumps(verdict), encoding='utf-8')
+            (root/'test.json').write_text(json.dumps({'目录': str(old), **verdict}), encoding='utf-8')
+            cfg = {'源码SHA256': 'old', '模块SHA256': {'large_mountain_ground_cycle.py': 'old', 'plant.py': 'a'},
+                   '物理步_秒': .002}
+            (old/'输入参数.json').write_text(json.dumps(cfg), encoding='utf-8')
+            cfg.update(停机减推曲线='septic', 停机减推时间_秒=1.5, 起吊轨迹='direct', 起吊参考时长_秒=24.)
+            cfg['模块SHA256']['large_mountain_ground_cycle.py'] = 'new'
+            cfg['源码SHA256'] = 'new'
+            row = {'通过': True}
+            recheck_original(root, 'test', new, cfg, row)
+            self.assertEqual(row['减推前一致周期数'], 6)
+            self.assertFalse(row['线性通过'])
+            cfg['模块SHA256']['plant.py'] = 'b'
+            with self.assertRaisesRegex(ValueError, '输入不一致'):
+                recheck_original(root, 'test', new, cfg, row)

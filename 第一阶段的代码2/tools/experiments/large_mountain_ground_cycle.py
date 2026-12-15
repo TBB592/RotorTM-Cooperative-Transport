@@ -26,6 +26,8 @@ FEEDBACK_CONFIG=CODE/'参数设置'/'大机全程非理想参数.json'
 CONDITIONS=('ideal','noise','noise_delay','noise_delay_actuator')
 DEFAULT_CONDITION='noise_delay_actuator'
 DEFAULT_SEED=6100
+SHUTDOWN_DURATION=1.5
+SHUTDOWN_PROFILES=('linear','septic')
 TAKEOFF_CONTROLLERS=('baseline','actuator_matched','gain_matched','formation_matched','wrench_matched','preview_matched','sync_matched')
 PAD_THICKNESS=.12
 TARGET_XY_ERROR=.20
@@ -144,10 +146,15 @@ def stop_snapshot(mj,model,data,bodies,states,normal,tensions,tilt,other,phase,f
 
 
 def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeoff_controller='baseline',
-                   *, stress='nominal'):
+                   *, stress='nominal', shutdown_profile='linear'):
     sensor_cfg=json.loads(FEEDBACK_CONFIG.read_text(encoding='utf-8'))
     if stress!='nominal' and condition!='noise_delay_actuator':
         raise ValueError('敏感性试验只支持包含执行器的联合工况')
+    if shutdown_profile not in SHUTDOWN_PROFILES:
+        raise ValueError('未知接触减推曲线')
+    # Reuse the trajectory's seventh-order rest-to-rest polynomial. This
+    # scales commands only after all three vehicles sustain pad contact.
+    shutdown=Motion(np.ones(1),np.zeros(1),SHUTDOWN_DURATION)
     scenario=CASES[stress]
     route=json.loads(ROUTE.read_text(encoding='utf-8'))
     nominal_tau=sensor_cfg['执行器']['时间常数_秒']
@@ -243,6 +250,7 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
     if use_wrench:
         sources.append(CODE/'src/control/mountain_formation.py')
     (out/'输入参数.json').write_text(json.dumps({
+        '停机减推曲线':shutdown_profile,'停机减推时间_秒':SHUTDOWN_DURATION,
         '敏感性工况':stress,'参数对照':scenario.snapshot(payload,actual,nominal_tau),
         '模块SHA256':{p.name:sha256(p.read_bytes()).hexdigest() for p in sources},
         '物理引擎':'MuJoCo '+mj.__version__,'路线快照':mission.summary(),
@@ -373,7 +381,7 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
         elif phase==5:
             if np.any(normal[1:]<.005*weights[1:]):
                 failure='关推力时机体失去支撑';break
-            if local>=1.5:
+            if local>=SHUTDOWN_DURATION:
                 events['三机推力归零_秒']=t;phase=6;start=t
         elif local>=1.5:
             finish=True
@@ -413,7 +421,9 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
                     scale=landing_factor
                     horizontal_weight=(landing_factor-landing.floor)/(1.-landing.floor)
                     if phase==5:
-                        scale=scale*max(0.,1.-local/1.5)
+                        factor=(shutdown.sample(local)[0][0] if shutdown_profile=='septic'
+                                else max(0.,1.-local/SHUTDOWN_DURATION))
+                        scale=scale*factor
                 matched_phase=formation or gain_only or (phase==1 and use_matched_takeoff)
                 craft=takeoff_craft if matched_phase else aircraft
                 request,torque=controls_from_feedback(observed,payload.rho_vec_list,craft,target,v,a,
@@ -497,7 +507,11 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
     }
     if actuators is not None:
         checks['无聚合力矩硬裁剪']=moment_clip==0
-    result={'敏感性工况':stress,'通过':all(checks.values()),'各项':checks,'异常':failure,'事件':events,
+    result={'停机减推曲线':shutdown_profile,
+        '末秒实际推力峰值_牛':float(np.max(abs(last[:,24:27]))) if len(last) else None,
+        '末秒绳力峰值_牛':float(np.max(last[:,18:21])) if len(last) else None,
+        '末秒速度峰值_米每秒':float(np.max(last[:,32:36])) if len(last) else None,
+        '敏感性工况':stress,'通过':all(checks.values()),'各项':checks,'异常':failure,'事件':events,
         '工况':condition,'种子':seed,'停止阶段':NAMES_PHASES[phase],'起飞控制器':takeoff_controller,'全程匹配增益':formation or gain_only,
         '聚合力矩硬裁剪周期数':moment_clip if actuators is not None else None,
         '单机接触渐减':not legacy_touchdown,
@@ -574,6 +588,8 @@ def main():
     ap.add_argument('--view',action='store_true')
     ap.add_argument('--replay',type=Path)
     ap.add_argument('--condition',choices=CONDITIONS,default=DEFAULT_CONDITION,help='默认在同一任务中启用测量噪声、时延和执行器响应')
+    ap.add_argument('--shutdown-profile',choices=SHUTDOWN_PROFILES,default='linear',
+                    help='三机持续触地后的减推曲线。septic 用七次平滑曲线，减推时长不变')
     ap.add_argument('--stress',choices=CASES,default='nominal',help='只改变所选仿真条件，不修改参数文件')
     ap.add_argument('--seed',type=int,default=DEFAULT_SEED)
     ap.add_argument('--legacy-touchdown',action='store_true',help='复现未采用单机接触渐减的对照')
@@ -585,7 +601,8 @@ def main():
         return 0
     print(f'开始一次山地起降仿真，工况 {args.condition}/{args.stress}，控制器 {args.takeoff_controller}，随机种子 {args.seed}。记录可回放的实际运动。',flush=True)
     folder,result=integrated_run(mj,args.condition,args.seed,args.legacy_touchdown,
-                                 takeoff_controller=args.takeoff_controller,stress=args.stress)
+                                 takeoff_controller=args.takeoff_controller,stress=args.stress,
+                                 shutdown_profile=args.shutdown_profile)
     print(folder,flush=True)
     print(json.dumps(result,ensure_ascii=False),flush=True)
     if args.view and result['任务采样数']>0:

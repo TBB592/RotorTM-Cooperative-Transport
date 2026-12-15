@@ -46,3 +46,22 @@ $$
 [补充计划](../停机补充计划.md) · [五组逐次对照](停机对照.csv) · [完整文件校验值](记录索引.json) · [开发种子的参数、结果和末段原始 CSV](开发种子/)
 
 接触信号仍为仿真代理，绳力测量包含偏差和噪声。末秒静止验收使用物理解算的张力和实际推力。控制器不读取未来测量。五组只用于确认失效机制和局部改动。
+
+## 重做五组配对
+
+在代码2目录使用仓库的固定依赖。索引目录须为新目录。运行程序完整记录两侧的通过和失败，离线复核按原顺序检查每一对的配置、记录和结果。
+
+```sh
+python tools/experiments/run_shutdown_pairs.py ../数据/停机对照索引 --jobs 2
+python tools/experiments/assess_shutdown_pairs.py ../数据/停机对照索引 ../数据/停机对照核验
+```
+
+要重绘开发曲线，使用相同的联合扰动和种子 6100 保留两次完整记录。把最后一行的两个目录参数换成实际输出目录。
+
+```sh
+python tools/experiments/large_mountain_ground_cycle.py --condition noise_delay_actuator --takeoff-controller preview_matched --stress combined --shutdown-profile linear --seed 6100
+python tools/experiments/large_mountain_ground_cycle.py --condition noise_delay_actuator --takeoff-controller preview_matched --stress combined --shutdown-profile septic --seed 6100
+python tools/experiments/render_mountain_shutdown.py 线性结果目录 平滑结果目录 ../数据/开发减推图
+```
+
+第一条开发命令预期返回 2，因为原线性减推在末秒未通过。该对照用于复现问题。

@@ -14,31 +14,39 @@ PAIRS = (CONTROL, CANDIDATE)
 DESIGNS = {
     'holdout': (range(6400, 6430), ('wind',)),
     'stress': (range(6300, 6303), tuple(name for name in CASES if name != 'nominal')),
+    'recheck': (range(6300, 6303), ('slow', 'combined')),
+    'combined': (range(6600, 6630), ('combined',)),
 }
+
+
+def shutdown_for(batch):
+    return 'septic' if batch in ('recheck', 'combined') else 'linear'
 
 
 def design(batch):
     seeds, cases = DESIGNS[batch]
+    controllers = (CANDIDATE,) if batch == 'combined' else PAIRS
     return [(seed, case, controller)
-            for case in cases for seed in seeds for controller in PAIRS]
+            for case in cases for seed in seeds for controller in controllers]
 
 
 def trial_name(seed, case, controller):
     return f'{case}_{seed}_{controller}'
 
 
-def run(trial):
+def run(trial, shutdown_profile):
     import mujoco
     seed, case, controller = trial
     folder, result = integrated_run(mujoco, 'noise_delay_actuator', seed,
-                                    takeoff_controller=controller, stress=case)
+                                    takeoff_controller=controller, stress=case,
+                                    shutdown_profile=shutdown_profile)
     return {'种子': seed, '工况': case, '控制器': controller,
             '目录': folder.relative_to(ROOT).as_posix(), '通过': result['通过'],
             '异常': result['异常']}
 
 
 def main():
-    parser = argparse.ArgumentParser(description='固定队形与动态预览配对试验')
+    parser = argparse.ArgumentParser(description='固定队形与动态预览配对、停机回查及联合扰动独立验证')
     parser.add_argument('batch', choices=DESIGNS)
     parser.add_argument('output', type=Path, help='本批次全新的索引目录')
     parser.add_argument('--jobs', type=int, default=1)
@@ -52,7 +60,7 @@ def main():
         os.environ[key] = '1'
     passed = 0
     with ProcessPoolExecutor(max_workers=args.jobs) as pool:
-        jobs = {pool.submit(run, trial): trial for trial in trials}
+        jobs = {pool.submit(run, trial, shutdown_for(args.batch)): trial for trial in trials}
         for job in as_completed(jobs):
             result = job.result()
             text = json.dumps(result, ensure_ascii=False)

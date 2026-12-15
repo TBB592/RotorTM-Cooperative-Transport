@@ -12,7 +12,17 @@ python tools/experiments/large_mountain_ground_cycle.py --takeoff-controller for
 python tools/experiments/large_mountain_ground_cycle.py --takeoff-controller preview_matched --seed 6100
 ```
 
-第二条复现固定队形，第三条复现预览队形。需要回放时可在单次实验命令末尾追加 `--view`。省略控制器参数时保留原 `baseline`，默认种子会触发保护。每次运行打印结果目录，返回码 0 表示验收通过，2 可能表示未通过或命令参数有误，需查阅输出。详细分组见[验证方案](../报告/山地队形配对_20261215/试验计划.md)。
+上面两次仿真依次使用固定和预览队形，采用 40 毫秒通信时延和 50 毫秒执行器时间常数。
+
+**复现更严格的联合扰动**时，运行下列命令。位置与速度时延、实际执行器时间常数均为 60 毫秒，叠加阵风、质量与惯量偏差、单绳长度差、测力偏差和惯性测量噪声。七次平滑减推只在三机持续触地后生效，时长仍为 1.5 秒。
+
+```sh
+python tools/experiments/large_mountain_ground_cycle.py --condition noise_delay_actuator --takeoff-controller preview_matched --stress combined --shutdown-profile septic --seed 6600
+```
+
+Windows 可双击 [复验山地联合工况.cmd](复验山地联合工况.cmd) 运行这一组并回放。脚本优先使用当前激活的虚拟环境，再尝试代码2下的 `.venv`，最后使用系统的 `python`。本次在 Linux 核对了脚本参数和离线仿真，未在 Windows 实机打开窗口。也可以直接查看[种子 6600 的完整回放和起吊子步复核](../报告/山地队形配对_20261215/联合验证/种子6600/README.md)。
+
+需要回放时可在单次实验命令末尾追加 `--view`。省略控制器参数时保留原 `baseline`，默认种子会触发保护。每次运行打印结果目录，返回码 0 表示验收通过，2 可能表示未通过或命令参数有误，需查阅输出。详细分组见[验证方案](../报告/山地队形配对_20261215/试验计划.md)。
 
 ### 原有入口与模型边界
 

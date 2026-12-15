@@ -9,11 +9,11 @@ from xml.etree import ElementTree as ET
 import numpy as np
 from scipy.signal import lfilter
 
-from assess_mountain_validation import (FEEDBACK_CONFIG, PROFILE, ROOT, audit, digest, matching,
-                                        read, records, reference_samples, require, summarize)
+from assess_mountain_validation import (FEEDBACK_CONFIG, PROFILE, ROOT, audit, compare_prefix, digest, matching,
+                                        read, records, reference_samples, require, summarize, terminal_metrics)
 from error_analysis import paired_summary
 from mountain_sensitivity import CASES
-from run_mountain_comparisons import CANDIDATE, CONTROL, DESIGNS, PAIRS, design, trial_name
+from run_mountain_comparisons import CANDIDATE, CONTROL, DESIGNS, PAIRS, design, shutdown_for, trial_name
 
 METRICS = ('运输位置RMSE_米', '运输最大误差_米', '箱体峰值倾角_度', '单机峰值倾角_度',
            '推力余量_牛', '末秒最大水平误差_米', '最小机间距_米', '运输最小绳力_牛')
@@ -81,7 +81,62 @@ def compare(rows, seeds):
     return result
 
 
-def assess(batch, index, output):
+def combined_stats(rows, seeds):
+    stats = summarize(rows, seeds)
+    passed = [r for r in rows if r['通过']]
+    if passed:
+        metrics = (*METRICS, '结束_秒', '受风期间位置RMSE_米', '末秒实际推力峰值_牛', '起吊最大单绳张力_牛')
+        stats['通过样本统计'] = {}
+        for metric in metrics:
+            values = np.asarray([r[metric] for r in passed])
+            stats['通过样本统计'][metric] = {'均值': float(values.mean()), '最小': float(values.min()),
+                                              '最大': float(values.max())}
+    return stats
+
+
+def recheck_original(index, key, folder, cfg, row):
+    original = json.loads(read(index/(key+'.json')))
+    base = ROOT/original['目录']
+    old = json.loads(read(base/'输入参数.json'))
+    verdict = json.loads(read(base/'结果摘要.json'))
+    require(original['通过'] is verdict['通过'] and original['异常'] == verdict['异常'],
+            '原始判定与索引不一致')
+    require(old.get('停机减推曲线', 'linear') == 'linear', '回查缺少原始线性对照')
+    def invariant(data):
+        fields = dict(data)
+        # Older files predate the shutdown switch; only the entry script
+        # changed. Every other physics, sensing and control module must match.
+        fields.pop('停机减推曲线', None)
+        require(fields.pop('停机减推时间_秒', 1.5) == 1.5, '减推时长改变')
+        fields.setdefault('起吊轨迹', 'direct')
+        fields.setdefault('起吊参考时长_秒', 24.)
+        fields.setdefault('起吊分段时刻_秒', None)
+        fields.setdefault('松紧转换缓冲_米', None)
+        fields.pop('源码SHA256')
+        modules = dict(fields['模块SHA256'])
+        modules.pop('large_mountain_ground_cycle.py')
+        fields['模块SHA256'] = modules
+        return fields
+    require(invariant(old) == invariant(cfg), '回查与线性对照的输入不一致')
+    require(digest(base/'模型.xml') == digest(folder/'模型.xml'), '回查的模型改变')
+    previous = records(base, '山地连续接触原始记录.csv')
+    current = records(folder, '山地连续接触原始记录.csv')
+    if np.any(previous[:, 1] == 5):
+        row['减推前一致周期数'] = compare_prefix(previous, current)
+        row['线性末秒实际推力峰值_牛'] = terminal_metrics(previous)['末秒实际推力峰值_牛']
+    else:
+        require(not original['通过'] and not row['通过'] and np.array_equal(previous, current),
+                '减推前终止的对照不一致')
+        row['减推前一致周期数'] = len(previous)
+    row['线性通过'] = original['通过']
+    row['线性原始记录SHA256'] = digest(base/'山地连续接触原始记录.csv')
+
+
+def assess(batch, index, output, linear_index=None):
+    require((batch == 'recheck') == (linear_index is not None), '仅 recheck 需要原 stress 索引')
+    if linear_index is not None:
+        require(json.loads(read(linear_index/'计划.json')) == [list(t) for t in design('stress')],
+                '线性对照试验计划不符')
     trials = design(batch)
     require(json.loads(read(index/'计划.json')) == [list(t) for t in trials], '试验设计不符')
     mission, reference = reference_samples()
@@ -92,23 +147,39 @@ def assess(batch, index, output):
         folder = ROOT/record['目录']
         cfg = json.loads(read(folder/'输入参数.json'))
         check_case(folder, cfg, mission, seed, case, controller)
-        require(cfg.get('停机减推曲线', 'linear') == 'linear', '原始配对批次采用线性减推')
+        require(cfg.get('起吊轨迹', 'direct') == 'direct' and cfg['物理步_秒'] == .002,
+                '原联合验证各批次均使用原连续起吊和 2 毫秒物理步')
+        require(cfg.get('停机减推曲线', 'linear') == shutdown_for(batch)
+                and cfg.get('停机减推时间_秒', 1.5) == 1.5, '减推方式或时间不符合方案')
         for module, checksum in cfg['模块SHA256'].items():
             require(versions.setdefault(module, checksum) == checksum, '同一批次模块版本不同')
         row = audit(folder, seed, mission, reference, controller, nominal=False)
-        require(record['通过'] is row['通过'] and
+        if batch == 'combined' and '起飞交接_秒' in json.loads(read(folder/'结果摘要.json'))['事件']:
+            # Supplemental load diagnostic. It has no role in the 11 verdicts.
+            from replay_mountain_lift import replay_lift
+            lift, _ = replay_lift(folder)
+            row['起吊最大单绳张力_牛'] = lift['最大单绳张力_牛']
+            for name in ('任一绳超过1000牛的累计时间_秒', '回放qpos最大分量差', '控制步张力最大差_牛'):
+                row[name] = lift[name]
+        if linear_index is not None:
+            recheck_original(linear_index, key, folder, cfg, row)
+        require(record['通过'] is row['通过'] and record['异常'] == row['异常'] and
                 (record['种子'], record['工况'], record['控制器']) == (seed, case, controller), '索引不符')
         files[key] = {'目录': record['目录'], 'SHA256': {
             f.name: digest(f) for f in sorted(folder.iterdir()) if f.is_file()}}
-        if controller == CANDIDATE:
+        if batch != 'combined' and controller == CANDIDATE:
             base = files[trial_name(seed, case, CONTROL)]
             require(base['SHA256']['模型.xml'] == files[key]['SHA256']['模型.xml'], '配对物理模型不一致')
         rows.append({'工况': case, '控制器': controller, '风场种子': seed+3000, **row})
         print(key, row['通过'], flush=True)
     seeds, cases = DESIGNS[batch]
-    summary = {case: compare([r for r in rows if r['工况'] == case], seeds) for case in cases}
+    if batch == 'combined':
+        summary = {'combined': {CANDIDATE: combined_stats(rows, seeds)}}
+    else:
+        summary = {case: compare([r for r in rows if r['工况'] == case], seeds) for case in cases}
     output.mkdir(parents=True, exist_ok=True)
-    for name, data in [('配对统计', summary), ('记录索引', {'模块SHA256': versions, '各次': files})]:
+    stats_filename = '统计' if batch == 'combined' else '配对统计'
+    for name, data in [(stats_filename, summary), ('记录索引', {'模块SHA256': versions, '各次': files})]:
         (output/(name+'.json')).write_text(json.dumps(data, ensure_ascii=False, indent=2,
                                                      allow_nan=False), encoding='utf-8')
     with (output/'逐次指标.csv').open('w', newline='', encoding='utf-8-sig') as stream:
@@ -122,5 +193,6 @@ if __name__ == '__main__':
     parser.add_argument('batch', choices=DESIGNS)
     parser.add_argument('index', type=Path)
     parser.add_argument('output', type=Path)
+    parser.add_argument('--linear-index', type=Path, help='recheck 所需的原始 stress 索引')
     args = parser.parse_args()
-    assess(args.batch, args.index, args.output)
+    assess(args.batch, args.index, args.output, args.linear_index)
