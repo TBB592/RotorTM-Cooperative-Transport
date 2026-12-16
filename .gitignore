@@ -22,3 +22,4 @@ install/
 # Numbered MuJoCo runs are local raw records. Publish curated evidence under 报告/.
 /数据/05_其他实验/大机山地起降/第*次_*/
 /数据/05_其他实验/独立停机复验/
+/数据/05_其他实验/起吊分段复验/

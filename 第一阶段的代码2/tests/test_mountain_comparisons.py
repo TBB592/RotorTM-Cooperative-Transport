@@ -131,3 +131,12 @@ class ComparisonTests(unittest.TestCase):
             cfg['模块SHA256']['plant.py'] = 'b'
             with self.assertRaisesRegex(ValueError, '输入不一致'):
                 recheck_original(root, 'test', new, cfg, row)
+
+    def test_followup_staged_seeds_and_control_settings_are_frozen(self):
+        from run_mountain_comparisons import DESIGNS, pickup_for, shutdown_for
+        from run_mountain_pickup_pairs import HOLDOUT
+        self.assertEqual(design('staged'), [(n, 'combined', CANDIDATE) for n in range(6800, 6830)])
+        self.assertTrue(set(HOLDOUT).isdisjoint(DESIGNS['staged'][0]))
+        self.assertEqual(shutdown_for('staged'), 'septic')
+        for batch in DESIGNS:
+            self.assertEqual(pickup_for(batch), 'staged' if batch == 'staged' else 'direct')

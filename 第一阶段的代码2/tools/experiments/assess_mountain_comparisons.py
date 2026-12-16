@@ -13,7 +13,8 @@ from assess_mountain_validation import (FEEDBACK_CONFIG, PROFILE, ROOT, audit, c
                                         read, records, reference_samples, require, summarize, terminal_metrics)
 from error_analysis import paired_summary
 from mountain_sensitivity import CASES
-from run_mountain_comparisons import CANDIDATE, CONTROL, DESIGNS, PAIRS, design, shutdown_for, trial_name
+from run_mountain_comparisons import (CANDIDATE, CONTROL, DESIGNS, PAIRS, SINGLE_ARM,
+                                      design, pickup_for, shutdown_for, trial_name)
 
 METRICS = ('运输位置RMSE_米', '运输最大误差_米', '箱体峰值倾角_度', '单机峰值倾角_度',
            '推力余量_牛', '末秒最大水平误差_米', '最小机间距_米', '运输最小绳力_牛')
@@ -147,14 +148,17 @@ def assess(batch, index, output, linear_index=None):
         folder = ROOT/record['目录']
         cfg = json.loads(read(folder/'输入参数.json'))
         check_case(folder, cfg, mission, seed, case, controller)
-        require(cfg.get('起吊轨迹', 'direct') == 'direct' and cfg['物理步_秒'] == .002,
-                '原联合验证各批次均使用原连续起吊和 2 毫秒物理步')
+        require(cfg.get('起吊轨迹', 'direct') == pickup_for(batch) and cfg['物理步_秒'] == .002
+                and cfg.get('起吊参考时长_秒', 24.) == 24., '起吊轨迹、时长或物理步不符合方案')
+        if batch == 'staged':
+            require(cfg['起吊分段时刻_秒'] == [0., 9., 15., 24.] and cfg['松紧转换缓冲_米'] == .18
+                    and 'mountain_pickup.py' in cfg['模块SHA256'], '分段起吊参数不符合方案')
         require(cfg.get('停机减推曲线', 'linear') == shutdown_for(batch)
                 and cfg.get('停机减推时间_秒', 1.5) == 1.5, '减推方式或时间不符合方案')
         for module, checksum in cfg['模块SHA256'].items():
             require(versions.setdefault(module, checksum) == checksum, '同一批次模块版本不同')
         row = audit(folder, seed, mission, reference, controller, nominal=False)
-        if batch == 'combined' and '起飞交接_秒' in json.loads(read(folder/'结果摘要.json'))['事件']:
+        if batch in SINGLE_ARM and '起飞交接_秒' in json.loads(read(folder/'结果摘要.json'))['事件']:
             # Supplemental load diagnostic. It has no role in the 11 verdicts.
             from replay_mountain_lift import replay_lift
             lift, _ = replay_lift(folder)
@@ -167,18 +171,18 @@ def assess(batch, index, output, linear_index=None):
                 (record['种子'], record['工况'], record['控制器']) == (seed, case, controller), '索引不符')
         files[key] = {'目录': record['目录'], 'SHA256': {
             f.name: digest(f) for f in sorted(folder.iterdir()) if f.is_file()}}
-        if batch != 'combined' and controller == CANDIDATE:
+        if batch not in SINGLE_ARM and controller == CANDIDATE:
             base = files[trial_name(seed, case, CONTROL)]
             require(base['SHA256']['模型.xml'] == files[key]['SHA256']['模型.xml'], '配对物理模型不一致')
         rows.append({'工况': case, '控制器': controller, '风场种子': seed+3000, **row})
         print(key, row['通过'], flush=True)
     seeds, cases = DESIGNS[batch]
-    if batch == 'combined':
-        summary = {'combined': {CANDIDATE: combined_stats(rows, seeds)}}
+    if batch in SINGLE_ARM:
+        summary = {'combined': {CANDIDATE: {'起吊轨迹': pickup_for(batch), **combined_stats(rows, seeds)}}}
     else:
         summary = {case: compare([r for r in rows if r['工况'] == case], seeds) for case in cases}
     output.mkdir(parents=True, exist_ok=True)
-    stats_filename = '统计' if batch == 'combined' else '配对统计'
+    stats_filename = '统计' if batch in SINGLE_ARM else '配对统计'
     for name, data in [(stats_filename, summary), ('记录索引', {'模块SHA256': versions, '各次': files})]:
         (output/(name+'.json')).write_text(json.dumps(data, ensure_ascii=False, indent=2,
                                                      allow_nan=False), encoding='utf-8')

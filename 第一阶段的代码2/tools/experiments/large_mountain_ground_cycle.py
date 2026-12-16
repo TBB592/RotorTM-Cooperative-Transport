@@ -51,8 +51,9 @@ class TouchdownSupportRamp:
         return 1.-(1.-self.floor)*progress**2*(3.-2.*progress)
 
 
-def mountain_world(payload, aircraft, box, body, launch, initial, terminal, env):
+def mountain_world(payload, aircraft, box, body, launch, initial, terminal, env, physics_dt=DT):
     xml=XML.fromstring(build_xml(payload,aircraft,box,body,launch-np.array([0,0,initial]),True))
+    xml.find('option').set('timestep', str(physics_dt))
     world=xml.find('worldbody')
     world.remove(world.find("geom[@name='ground']"))
     world.find("body[@name='payload']").set('pos',vec([*env.config['必经点_米'][0][:2],initial+box[2]/2]))
@@ -146,7 +147,7 @@ def stop_snapshot(mj,model,data,bodies,states,normal,tensions,tilt,other,phase,f
 
 
 def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeoff_controller='baseline',
-                   *, stress='nominal', shutdown_profile='linear'):
+                   *, stress='nominal', shutdown_profile='linear', pickup_profile='direct', physics_dt=DT):
     sensor_cfg=json.loads(FEEDBACK_CONFIG.read_text(encoding='utf-8'))
     if stress!='nominal' and condition!='noise_delay_actuator':
         raise ValueError('敏感性试验只支持包含执行器的联合工况')
@@ -155,6 +156,10 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
     # Reuse the trajectory's seventh-order rest-to-rest polynomial. This
     # scales commands only after all three vehicles sustain pad contact.
     shutdown=Motion(np.ones(1),np.zeros(1),SHUTDOWN_DURATION)
+    if physics_dt not in (DT,.001):
+        raise ValueError('山地物理步只支持 1 或 2 毫秒')
+    if pickup_profile not in ('direct','staged'):
+        raise ValueError('未知起吊轨迹')
     scenario=CASES[stress]
     route=json.loads(ROUTE.read_text(encoding='utf-8'))
     nominal_tau=sensor_cfg['执行器']['时间常数_秒']
@@ -208,7 +213,7 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
         raise ValueError('平台地面机位超过绳长')
     unload=land.copy()
     unload[:,2]=summit_surface+box[2]/2+payload.rho_vec_list[2]+np.sqrt(payload.cable_length**2-dx**2)-.45
-    xml=mountain_world(actual,aircraft,box,body,launch,launch_surface,summit_surface,env)
+    xml=mountain_world(actual,aircraft,box,body,launch,launch_surface,summit_surface,env,physics_dt)
     model=mj.MjModel.from_xml_string(xml)
     data=mj.MjData(model)
     bodies=[model.body(n).id for n in NAMES]
@@ -241,6 +246,13 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
             craft_mass=np.array([c.mass for c in aircraft])
     else:
         policy=ControlPolicy('spread_integral',payload,takeoff_craft if gain_only else aircraft)
+    pickup=Motion(launch,hover+start_p,24.)
+    if pickup_profile=='staged':
+        from mountain_pickup import StagedPickup
+        # Known launch pad and nominal pickup geometry only.
+        ground_center=np.r_[start_p[:2],launch_surface+box[2]/2]
+        anchors=ground_center+payload.rho_vec_list.T
+        pickup=StagedPickup(launch,hover+start_p,anchors,payload.cable_length)
     out=new_run_directory(CODE.parent/'数据','大机山地起降',publish=False)
     (out/'模型.xml').write_text(xml,encoding='utf-8')
     sources=[Path(__file__),Path(__file__).with_name('mountain_sensitivity.py'),
@@ -249,13 +261,18 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
              CODE/'src/control/spread_formation.py',CODE/'src/control/constrained_allocation.py']
     if use_wrench:
         sources.append(CODE/'src/control/mountain_formation.py')
+    if pickup_profile=='staged':
+        sources.append(Path(__file__).with_name('mountain_pickup.py'))
     (out/'输入参数.json').write_text(json.dumps({
+        '起吊轨迹':pickup_profile,'起吊参考时长_秒':pickup.duration,
+        '起吊分段时刻_秒':pickup.times if pickup_profile=='staged' else None,
+        '松紧转换缓冲_米':pickup.clearance if pickup_profile=='staged' else None,
         '停机减推曲线':shutdown_profile,'停机减推时间_秒':SHUTDOWN_DURATION,
         '敏感性工况':stress,'参数对照':scenario.snapshot(payload,actual,nominal_tau),
         '模块SHA256':{p.name:sha256(p.read_bytes()).hexdigest() for p in sources},
         '物理引擎':'MuJoCo '+mj.__version__,'路线快照':mission.summary(),
         '参数快照':cfg,'出发坪表面_米':launch_surface,'山顶坪表面_米':summit_surface,
-        '物理步_秒':DT,'控制步_秒':CONTROLLER_DT,'源码SHA256':sha256(Path(__file__).read_bytes()).hexdigest(),
+        '物理步_秒':physics_dt,'控制步_秒':CONTROLLER_DT,'源码SHA256':sha256(Path(__file__).read_bytes()).hexdigest(),
         '反馈参考回移_秒':sensor.delay if align_feedback else 0.,
         '水平前馈预览_秒':plan.sigma if preview else 0.,
         '队形平滑宽度_秒':plan.sigma if use_wrench else None,
@@ -272,7 +289,7 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
         '阶段判据速度处理':'噪声模式采用因果一阶低通，仅用于阶段接管；实际安全监护使用物理状态',
         '边界':'真实接触求解的研究代理；采用聚合推力与力矩，未做实机飞行验证'},
         ensure_ascii=False,indent=2),encoding='utf-8')
-    motions={1:Motion(launch,hover+start_p,24.),4:Motion(unload,land,15.)}
+    motions={1:pickup,4:Motion(unload,land,15.)}
     gates={0:HoldGate(50),1:HoldGate(60),3:HoldGate(55),4:HoldGate(45)}
     phase,start=0,0.
     rows=[];poses=[];events={};feedback_rows=[]
@@ -450,7 +467,7 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
         poses.append(data.qpos.copy())
         if finish:
             break
-        for _ in range(round(CONTROLLER_DT/DT)):
+        for _ in range(round(CONTROLLER_DT/physics_dt)):
             load_q=data.qpos[3:7]
             load_rot=Rotation.from_quat(load_q[[1,2,3,0]]).as_matrix()
             data.xfrc_applied[bodies[0],:3]=force_wind
@@ -507,7 +524,7 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
     }
     if actuators is not None:
         checks['无聚合力矩硬裁剪']=moment_clip==0
-    result={'停机减推曲线':shutdown_profile,
+    result={'起吊轨迹':pickup_profile,'停机减推曲线':shutdown_profile,
         '末秒实际推力峰值_牛':float(np.max(abs(last[:,24:27]))) if len(last) else None,
         '末秒绳力峰值_牛':float(np.max(last[:,18:21])) if len(last) else None,
         '末秒速度峰值_米每秒':float(np.max(last[:,32:36])) if len(last) else None,
@@ -588,6 +605,10 @@ def main():
     ap.add_argument('--view',action='store_true')
     ap.add_argument('--replay',type=Path)
     ap.add_argument('--condition',choices=CONDITIONS,default=DEFAULT_CONDITION,help='默认在同一任务中启用测量噪声、时延和执行器响应')
+    ap.add_argument('--physics-dt',type=float,choices=(.001,DT),default=DT,
+                    help='物理步长（秒），闭环控制周期仍为 10 毫秒')
+    ap.add_argument('--pickup-profile',choices=('direct','staged'),default='direct',
+                    help='staged 在名义松紧转换段降低起吊速度，原总时长不变')
     ap.add_argument('--shutdown-profile',choices=SHUTDOWN_PROFILES,default='linear',
                     help='三机持续触地后的减推曲线。septic 用七次平滑曲线，减推时长不变')
     ap.add_argument('--stress',choices=CASES,default='nominal',help='只改变所选仿真条件，不修改参数文件')
@@ -602,7 +623,8 @@ def main():
     print(f'开始一次山地起降仿真，工况 {args.condition}/{args.stress}，控制器 {args.takeoff_controller}，随机种子 {args.seed}。记录可回放的实际运动。',flush=True)
     folder,result=integrated_run(mj,args.condition,args.seed,args.legacy_touchdown,
                                  takeoff_controller=args.takeoff_controller,stress=args.stress,
-                                 shutdown_profile=args.shutdown_profile)
+                                 shutdown_profile=args.shutdown_profile,pickup_profile=args.pickup_profile,
+                                 physics_dt=args.physics_dt)
     print(folder,flush=True)
     print(json.dumps(result,ensure_ascii=False),flush=True)
     if args.view and result['任务采样数']>0:

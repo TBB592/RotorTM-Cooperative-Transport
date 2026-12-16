@@ -11,21 +11,27 @@ from mountain_sensitivity import CASES
 CONTROL = 'formation_matched'
 CANDIDATE = 'preview_matched'
 PAIRS = (CONTROL, CANDIDATE)
+SINGLE_ARM = ('combined', 'staged')
 DESIGNS = {
     'holdout': (range(6400, 6430), ('wind',)),
     'stress': (range(6300, 6303), tuple(name for name in CASES if name != 'nominal')),
     'recheck': (range(6300, 6303), ('slow', 'combined')),
     'combined': (range(6600, 6630), ('combined',)),
+    'staged': (range(6800, 6830), ('combined',)),
 }
 
 
 def shutdown_for(batch):
-    return 'septic' if batch in ('recheck', 'combined') else 'linear'
+    return 'septic' if batch in ('recheck', *SINGLE_ARM) else 'linear'
+
+
+def pickup_for(batch):
+    return 'staged' if batch == 'staged' else 'direct'
 
 
 def design(batch):
     seeds, cases = DESIGNS[batch]
-    controllers = (CANDIDATE,) if batch == 'combined' else PAIRS
+    controllers = (CANDIDATE,) if batch in SINGLE_ARM else PAIRS
     return [(seed, case, controller)
             for case in cases for seed in seeds for controller in controllers]
 
@@ -34,12 +40,12 @@ def trial_name(seed, case, controller):
     return f'{case}_{seed}_{controller}'
 
 
-def run(trial, shutdown_profile):
+def run(trial, batch):
     import mujoco
     seed, case, controller = trial
     folder, result = integrated_run(mujoco, 'noise_delay_actuator', seed,
                                     takeoff_controller=controller, stress=case,
-                                    shutdown_profile=shutdown_profile)
+                                    shutdown_profile=shutdown_for(batch), pickup_profile=pickup_for(batch))
     return {'种子': seed, '工况': case, '控制器': controller,
             '目录': folder.relative_to(ROOT).as_posix(), '通过': result['通过'],
             '异常': result['异常']}
@@ -60,7 +66,7 @@ def main():
         os.environ[key] = '1'
     passed = 0
     with ProcessPoolExecutor(max_workers=args.jobs) as pool:
-        jobs = {pool.submit(run, trial, shutdown_for(args.batch)): trial for trial in trials}
+        jobs = {pool.submit(run, trial, args.batch): trial for trial in trials}
         for job in as_completed(jobs):
             result = job.result()
             text = json.dumps(result, ensure_ascii=False)

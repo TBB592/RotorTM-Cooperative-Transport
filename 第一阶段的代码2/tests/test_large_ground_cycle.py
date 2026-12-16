@@ -55,7 +55,7 @@ class LargeGroundCycleTests(unittest.TestCase):
              patch.object(mountain,'integrated_run',return_value=(folder,result)) as run, \
              patch.object(mountain,'replay_mountain') as replay, redirect_stdout(StringIO()):
             self.assertEqual(mountain.main(),2)
-            run.assert_called_once_with(sys.modules['mujoco'],'noise_delay_actuator',6100,False,takeoff_controller='baseline',stress='nominal',shutdown_profile='linear')
+            run.assert_called_once_with(sys.modules['mujoco'],'noise_delay_actuator',6100,False,takeoff_controller='baseline',stress='nominal',shutdown_profile='linear',pickup_profile='direct',physics_dt=.002)
             replay.assert_called_once_with(sys.modules['mujoco'],folder)
 
 
@@ -75,7 +75,7 @@ class LargeGroundCycleTests(unittest.TestCase):
             self.assertEqual(mountain.main(),0)
             run.assert_called_once_with(sys.modules['mujoco'],'noise_delay_actuator',6600,False,
                                         takeoff_controller='preview_matched',stress='combined',
-                                        shutdown_profile='septic')
+                                        shutdown_profile='septic',pickup_profile='direct',physics_dt=.002)
             replay.assert_called_once_with(sys.modules['mujoco'],folder)
 
     def test_run_logging_can_use_one_numbered_directory_without_a_published_copy(self):
