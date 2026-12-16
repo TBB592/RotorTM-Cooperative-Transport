@@ -40,7 +40,7 @@ class LargeGroundCycleTests(unittest.TestCase):
              patch.object(mountain,'integrated_run',return_value=(folder,result)) as run, \
              patch.object(mountain,'replay_mountain') as replay, redirect_stdout(StringIO()):
             self.assertEqual(mountain.main(),2)
-            run.assert_called_once_with(sys.modules['mujoco'],'noise_delay_actuator',6100,False,takeoff_controller='baseline')
+            run.assert_called_once_with(sys.modules['mujoco'],'noise_delay_actuator',6100,False,takeoff_controller='formation')
             replay.assert_called_once_with(sys.modules['mujoco'],folder)
 
 

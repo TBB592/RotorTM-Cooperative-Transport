@@ -23,12 +23,19 @@ def apply_experiment(pp,pu,cp,cu,spec):
  return {'真实生效参数':modify_parameters(pp,pu,truth),'估计生效参数':modify_parameters(cp,cu,estimate)}
 
 def make_actuators(spec,p,u,initial_force):
- if not spec.get('启用',False):return None
+ if not spec.get('启用',False):
+  if '可用推力比例' in spec:raise ValueError('推力折减需要启用执行器')
+  return None
+ # Plant only. Keep nominal controller, gravity, inertia and torque budgets unchanged.
+ ratios=np.asarray(spec.get('可用推力比例',[1.]*len(u)),float)
+ if ratios.shape!=(len(u),) or not np.all(np.isfinite(ratios)&(ratios>0)&(ratios<=1)):
+  raise ValueError('可用推力比例须逐机指定，范围为 (0,1]')
+ limits=ratios*np.array([a.maxF for a in u])
  from actuator_dynamics import AggregateActuators
  # Sensitivity torque budgets derived from assumed angular acceleration, not flight data.
  acceleration=float(spec.get('假设角加速度预算_弧度每二次方秒',3.))
  moments=[np.diag(a.I)*acceleration for a in u]
- return AggregateActuators([a.maxF for a in u],moments,tau=spec.get('时间常数_秒',.05),force_rate=spec.get('推力变化率_牛每秒',3000.),moment_rate=spec.get('力矩变化率_牛米每秒',1000.),initial_force=initial_force)
+ return AggregateActuators(limits,moments,tau=spec.get('时间常数_秒',.05),force_rate=spec.get('推力变化率_牛每秒',3000.),moment_rate=spec.get('力矩变化率_牛米每秒',1000.),initial_force=initial_force)
 
 
 def configure_bandwidth(u,settings):

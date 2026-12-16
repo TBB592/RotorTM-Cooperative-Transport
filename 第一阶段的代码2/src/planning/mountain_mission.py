@@ -101,6 +101,13 @@ class MountainEnvironment(CorridorEnvironment):
   return terrain_clear(a,b,self.terrain,self.config['地形规划净空_米'] if terrain_margin is None else terrain_margin)
  def collision(self,x,p,uav_radius,box_radius):
   hits=super().collision(x,p,uav_radius,box_radius)
+  if hasattr(self,'speed_limits'):
+   limits=self.speed_limits
+   velocity=np.asarray(x).reshape(-1,13)[:,3:6]
+   if np.linalg.norm(velocity[0])>self.config['速度上限_米每秒']:hits.append('载荷实际速度超限')
+   for k,v in enumerate(velocity[1:],1):
+    if np.linalg.norm(v[:2])>limits['水平'] or not -limits['下降']<=v[2]<=limits['上升']:
+     hits.append('无人机%d速度超研究包络'%k)
   from scipy.spatial.transform import Rotation
   rot=Rotation.from_quat(np.r_[x[7:10],x[6]]).as_matrix();anchors=x[:3]+(rot@p.rho_vec_list).T
   robots=[x[13*(i+1):13*(i+1)+3] for i in range(p.nquad)]

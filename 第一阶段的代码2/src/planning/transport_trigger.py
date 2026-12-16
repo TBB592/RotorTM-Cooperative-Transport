@@ -19,7 +19,7 @@ def main():
         rospy.wait_for_service('/transport/start',timeout=8)
         response=rospy.ServiceProxy('/transport/start',Trigger)()
     except (rospy.ROSException,rospy.ServiceException) as exc:
-        print('未连接到待运行的场景。请先启动RotorTM，等待提示就绪后再点击8字绕行。\n'+str(exc))
+        print('未连接到待运行的场景。请先启动RotorTM，等待提示就绪后再点击开始运输.cmd。\n'+str(exc))
         return 1
     print(response.message)
     return 0 if response.success else 1

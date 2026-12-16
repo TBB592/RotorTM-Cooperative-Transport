@@ -1,0 +1,67 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>代码导航</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.75 "Microsoft YaHei",sans-serif;color:#172f43;margin:0;background:#f3f6f6}
+main{max-width:1120px;padding:3vw 4vw 70px;margin:auto;background:white;min-height:100vh}header{letter-spacing:2px;color:#126d63;font-size:14px;border-bottom:2px solid #11715c;padding:10px 0}
+h1{font-size:clamp(24px,3vw,36px);line-height:1.35;margin:26px 0 18px}h2{font-size:21px;margin:32px 0 10px}
+h3{font-size:18px}a{color:#076f66;text-underline-offset:4px}img{width:100%;height:auto}code,pre{background:#f4f6f7;white-space:pre-wrap;overflow-wrap:anywhere}
+nav{display:flex;flex-wrap:wrap;gap:10px}nav a{background:#0a655a;color:white;padding:10px 18px;text-decoration:none;border-radius:4px}
+table{width:100%;border-collapse:collapse;font-size:14px}th{background:#e5efee;text-align:left}td,th{padding:9px;border-bottom:1px solid #dce6e7}tr:hover{background:#f4fafa}
+small{color:#516476}.bad{color:#9d371f}.ok{color:#10685b}blockquote{border-left:4px solid #c88828;padding:9px 20px;margin:18px 0;background:#fff8eb}
+section{overflow:auto}li{margin:8px 0}footer{font-size:14px;color:#536a7a;border-top:1px solid #d1dcdf;margin-top:30px;padding-top:16px}
+</style><main><header>空中合力　 /　 三机协同吊运研究　 /　 2026.12.15</header><h1>代码导航</h1>
+<p>主要修改位于 仓库根目录/第一阶段的代码2 下。结构保持与工作区一致。</p>
+<table>
+<thead>
+<tr>
+<th>任务</th>
+<th>文件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>完整运输入口、控制与动力学隔离</td>
+<td>synchronous_transport.py</td>
+</tr>
+<tr>
+<td>E11 单绳故障估计与降级记录</td>
+<td>src/control/partial_tension.py</td>
+</tr>
+<tr>
+<td>E10 三机内力分配</td>
+<td>src/control/equilibrium.py</td>
+</tr>
+<tr>
+<td>E9 推力余量与末级支撑分配</td>
+<td>src/control/reserve_tracking.py</td>
+</tr>
+<tr>
+<td>标量张力、扰动观测和原调速控制</td>
+<td>src/physics/axial_cells.py 与 src/control/blind_transport.py</td>
+</tr>
+<tr>
+<td>空气阻力</td>
+<td>src/physics/mountain_physics.py</td>
+</tr>
+<tr>
+<td>65 kg 代理与 45 kg 箱体</td>
+<td>参数设置/重载张开队形研究配置/profile.json</td>
+</tr>
+<tr>
+<td>E9 研究配置</td>
+<td>参数设置/五六周余量候选.json</td>
+</tr>
+<tr>
+<td>E10 实验入口与分析</td>
+<td>tools/experiments/run_equilibrium.py、eq_report.py、eq_summary.py</td>
+</tr>
+<tr>
+<td>E11 实验入口与分析</td>
+<td>tools/experiments/partial_trial.py、partial_report.py</td>
+</tr>
+<tr>
+<td>验证用例</td>
+<td>tests/test_equilibrium.py、tests/test_partial_tension.py</td>
+</tr>
+</tbody>
+</table>
+<p>研究算法均通过实验配置选择，不会自动替换默认飞控。上游原版与本项目的控制扩展分开维护。禁止用仿真风场真值、三维绳力真值或真实动力衰减信息驱动主候选。</p><footer>代码二　 ·　 RotorTM 固定上游版本 7c70274c0017　 ·　 仿真研究，尚未通过阶段验收</footer></main></html>

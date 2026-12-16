@@ -31,6 +31,7 @@ button:hover,select:hover{border-color:var(--accent)}
 <div class="controls">
 <button id="play" type="button" aria-label="播放或暂停">暂停</button>
 <button id="camera" type="button" aria-label="切换相机">看全程</button>
+<button id="peak" type="button">最大偏差</button>
 <select id="speed" aria-label="回放速度">
 <option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option>
 </select>
@@ -40,7 +41,7 @@ button:hover,select:hover{border-color:var(--accent)}
 <div class="legend">
 <span style="--c:#45dbd1">实际载荷轨迹</span><span style="--c:#bbc8ce">参考轨迹</span>
 <span style="--c:#efad61">箱体</span><span style="--c:#77bafa">无人机</span>
-<span style="--c:#cbad73">圆柱障碍</span><span style="--c:#83aafb">风区边界</span>
+<span style="--c:#cbad73">圆柱障碍</span><span id="windKey" style="--c:#83aafb">风区边界</span>
 </div>
 <p id="readout"></p>
 <p class="foot">按记录时间回放。姿态与位置插值只用于显示，端点间距比记录绳长短超过 2% 时使用虚线。机体与绳只用示意几何。</p>
@@ -56,9 +57,10 @@ const camera=document.getElementById('camera'), speed=document.getElementById('s
 const readout=document.getElementById('readout'), timeText=document.getElementById('time');
 const frames=data.frames, first=frames[0][0], last=frames.at(-1)[0];
 document.getElementById('record').textContent=data.title;
+if(!data.wind)document.getElementById('windKey').style.display='none';
 const status=document.getElementById('status');
-status.textContent=data.complete?'计算完成':'未完成 · '+data.result;
-status.classList.toggle('partial',!data.complete);
+status.textContent=data.complete?(data.stage===null?'已算完 · 尚未验收':data.stage?'阶段验收通过':'已算完 · 阶段验收未通过'):'未完成 · '+data.result;
+status.classList.toggle('partial',!data.complete||data.stage===false);
 document.getElementById('source').textContent='源文件 中文采样数据.csv · SHA-256 '+data.record_sha256;
 scrub.min=first; scrub.max=last; scrub.value=first;
 const displayPeriod=1000/60;
@@ -177,11 +179,25 @@ function draw(){
   }
   timeText.textContent=playhead.toFixed(2)+' / '+last.toFixed(2)+' s';
   readout.textContent='箱体实际位置 '+payload.map(v=>v.toFixed(2)).join(' / ')+' m'+(gap?' · 采样断点，显示最后有效状态':'');
+  if(data.metrics[index]){
+    const [v,tilt,error]=data.metrics[index];
+    readout.textContent+=' · 实际速度 '+v.toFixed(2)+' m/s · 倾角 '+tilt.toFixed(2)+'° · 位置误差 '+error.toFixed(2)+' m';
+  }
+  if(data.air[index]){
+    const [w,b,u,l]=data.air[index];
+    readout.textContent+=' · 箱体处风速 '+w.toFixed(2)+' m/s · 箱体气动力 '+b.toFixed(2)+' N · 最大单机气动力 '+u.toFixed(2)+' N · 最大单绳气动力 '+l.toFixed(3)+' N';
+  }
   scrub.value=playhead;
   canvas.dataset.frame=index;
 }
 function setPlay(value){playing=value;play.textContent=value?'暂停':(playhead>=last?'重播':'播放');lastRender=null;nextDraw=0;}
 play.onclick=()=>{if(!playing&&playhead>=last)playhead=first;needsDraw=true;setPlay(!playing);};
+const peak=document.getElementById('peak');
+peak.hidden=!data.metrics.length;
+peak.onclick=()=>{
+  const k=data.metrics.reduce((best,row,i)=>row[2]>data.metrics[best][2]?i:best,0);
+  playhead=frames[k][0];needsDraw=true;setPlay(false);
+};
 camera.onclick=()=>{follow=!follow;camera.textContent=follow?'看全程':'跟随箱体';needsDraw=true;};
 scrub.oninput=()=>{playhead=Number(scrub.value);needsDraw=true;setPlay(false);};
 speed.onchange=()=>{lastRender=null;};

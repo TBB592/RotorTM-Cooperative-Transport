@@ -1,0 +1,171 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>协同分配研究</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.75 "Microsoft YaHei",sans-serif;color:#172f43;margin:0;background:#f3f6f6}
+main{max-width:1120px;padding:3vw 4vw 70px;margin:auto;background:white;min-height:100vh}header{letter-spacing:2px;color:#126d63;font-size:14px;border-bottom:2px solid #11715c;padding:10px 0}
+h1{font-size:clamp(24px,3vw,36px);line-height:1.35;margin:26px 0 18px}h2{font-size:21px;margin:32px 0 10px}
+h3{font-size:18px}a{color:#076f66;text-underline-offset:4px}img{width:100%;height:auto}code,pre{background:#f4f6f7;white-space:pre-wrap;overflow-wrap:anywhere}
+nav{display:flex;flex-wrap:wrap;gap:10px}nav a{background:#0a655a;color:white;padding:10px 18px;text-decoration:none;border-radius:4px}
+table{width:100%;border-collapse:collapse;font-size:14px}th{background:#e5efee;text-align:left}td,th{padding:9px;border-bottom:1px solid #dce6e7}tr:hover{background:#f4fafa}
+small{color:#516476}.bad{color:#9d371f}.ok{color:#10685b}blockquote{border-left:4px solid #c88828;padding:9px 20px;margin:18px 0;background:#fff8eb}
+section{overflow:auto}li{margin:8px 0}footer{font-size:14px;color:#536a7a;border-top:1px solid #d1dcdf;margin-top:30px;padding-top:16px}
+</style><main><header>空中合力　 /　 三机协同吊运研究　 /　 2026.12.15</header><p><a href="../00_从这里开始.html">返回首页</a></p>
+<h1>三机协同张力分配与动力约束抗扰控制</h1>
+<p>2026 年 12 月 15 日 · 代码二 · 第 5、6 周阶段报告 · 候选 E10</p>
+<p><strong>阶段尚未验收。</strong> 三绳内力调整帮助部分工况把载荷误差压到 0.5 m 内，但新增六组中有两次中止，单机衰减 15% 及两类测力异常仍未解决。保留既有默认入口、E9 对照和 E10 候选。没有提高动力上限，没有调整底层姿态环、调速算法、物理模型或保护阈值，未启用最终 30 组。</p>
+<p><a href="04_分配算法与文献.html">方法、文献与复现命令</a> · <a href="../02_实验与回放/汇总表/全部试验.csv">逐次验收表</a> · <a href="../02_实验与回放/试验索引.html">51 次原始数据和回放</a> · <a href="../04_复现指南/代码导航.md">代码导航</a> · <a href="../05_许可与校验/文件校验清单.txt">校验值</a></p>
+<h2>1　研究贡献与证据边界</h2>
+<p>本次改变的是三机协同受力的计算方式。原先在内环输出后分配竖向支撑，E10 增加了一个在姿态内环之前工作的分配步骤。由延迟位姿和三根标量张力构成的冲量残差估计附加力，扰动增强时向三吊点名义合力与力矩映射的零空间增加内部受力。依据每机推力预算求出可行区间，选择三机都能接受的增量，以扰动大小决定绳索切向反馈的参与程度。末级保留 E9 的支撑分配、张力保护和实际力矩复核。控制器不知道风区、实际风速和衰减机号。</p>
+<p><a href="../../../第一阶段的代码2/src/control/equilibrium.py">控制源码</a> · <a href="../../../第一阶段的代码2/tests/test_equilibrium.py">控制测试</a> · <a href="../../../报告/协同抗扰_20261215/候选冻结.json">候选冻结</a> · <a href="../../../报告/协同抗扰_20261215/扩展验证冻结.json">扩展试验冻结</a></p>
+<p>三绳内力增量在限速前的名义合力和力矩各分量最大残差约 2.13×10⁻¹⁴，相应单位为 N 或 N·m。这个几何性质不保证动态载荷姿态稳定。标准十六组的单机额外内力分量模峰值约 54.89 N，新增准静态上界未实际截住增量。10.1% 预留组在 132.31–132.48 s 有 18 个周期触及该上界。标准组的推力余量来自末级分配，不能归功于没有触发的上界。</p>
+<p>内力调节和优化分配已有研究基础。论文可检验的增量是如何利用有限传感器在扰动中调整内部受力、兼顾支撑和机距。以下消融只支持继续研究该问题，尚无依据声称首创、全局稳定或整体性能优于已有方法。</p>
+<h2>2　普通风廊配对结果</h2>
+<p>所有中止均计失败。峰值为每次航程已记录的 20 Hz 载荷位置误差最大值，单位 m。中止截断后续记录，必须同时看成功率和共同时间段。</p>
+<table>
+<thead>
+<tr>
+<th>样本</th>
+<th>算法</th>
+<th style="text-align: right;">通过</th>
+<th style="text-align: right;">峰值均值</th>
+<th style="text-align: right;">中位数</th>
+<th style="text-align: right;">最差</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>开发十组</td>
+<td>E9</td>
+<td style="text-align: right;">5/10</td>
+<td style="text-align: right;">0.487</td>
+<td style="text-align: right;">0.489</td>
+<td style="text-align: right;">0.615</td>
+</tr>
+<tr>
+<td>开发十组</td>
+<td>E10</td>
+<td style="text-align: right;">8/10</td>
+<td style="text-align: right;">0.343</td>
+<td style="text-align: right;">0.267</td>
+<td style="text-align: right;">0.894</td>
+</tr>
+<tr>
+<td>新增六组</td>
+<td>E9</td>
+<td style="text-align: right;">2/6</td>
+<td style="text-align: right;">0.621</td>
+<td style="text-align: right;">0.605</td>
+<td style="text-align: right;">0.910</td>
+</tr>
+<tr>
+<td>新增六组</td>
+<td>E10</td>
+<td style="text-align: right;">4/6</td>
+<td style="text-align: right;">0.631</td>
+<td style="text-align: right;">0.285</td>
+<td style="text-align: right;">1.549</td>
+</tr>
+</tbody>
+</table>
+<p>新增六组中，8532、8534、8535 由失败变为通过，8531 两版均通过，8533 两版均中止，8536 由通过变为中止。共同记录区间内 5/6 的峰值下降。8533 截至 133.45 s，E10 的峰值只有 0.265 m，之后升到 1.230 m 并中止。8536 的 E9 峰值为 0.473 m，E10 升到 1.549 m。E10 的中位数下降，最差值和均值上升，存在明显退步。</p>
+<p>新增 E10 成功率的二项精确 95% 区间约 22.3%–95.7%，配对成功状态的双侧精确检验 p = 0.625。六组仅改变随机阵风和测量序列，风廊位置和方向范围沿用原设置。E10 冻结前已经见过该批 E9 汇总。样本量小、工况范围有限，不能外推到整个普通风场分布。</p>
+<p>E10 十六组中通过的十二次，位置峰值至多 0.320 m，绳向误差至多 9.62°，单机倾角至多 20.15°，最小机距 5.913 m，最小张力 56.16 N，最大张力 298.73 N。无硬裁剪，任务用时 250.80–251.35 s。名义推力最小请求余量 51.257 N。绳材强度未标定，峰值不能视为材料承载验证。单次静风试验通过，位置峰值 0.164 m。</p>
+<p><a href="同种子与共同时间对照.csv">配对明细与共同时间</a> · <a href="统计与区间.csv">统计与区间</a> · <a href="改善与退步.png">改善和退步的轨迹</a></p>
+<p><img alt="同种子对照，叉号表明没有通过全项验收" src="同种子对照.png" /></p>
+<h2>3　内力与切向反馈的消融</h2>
+<p>固定 5.5% 预留和相同种子。每格为位置峰值 m 及任务结果。</p>
+<table>
+<thead>
+<tr>
+<th>方案</th>
+<th>6100 / 7241</th>
+<th>6106 / 7247</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E9</td>
+<td>0.427 通过</td>
+<td>0.531 中止</td>
+</tr>
+<tr>
+<td>仅新增内力调节</td>
+<td>0.237 通过</td>
+<td>0.223 通过</td>
+</tr>
+<tr>
+<td>仅新增切向混合</td>
+<td>0.709 中止</td>
+<td>0.470 中止</td>
+</tr>
+<tr>
+<td>E10 联合</td>
+<td>0.238 通过</td>
+<td>0.218 通过</td>
+</tr>
+</tbody>
+</table>
+<p>这两对工况支持内力调节的贡献。第二组只开启切向混合时，误差虽小于 0.5 m，机距保护仍然触发。加入切向混合后相对仅内力的峰值变化方向不一致。第一组的仿真张力峰值由仅内力时的 292.80 N 降到联合时的 277.16 N。后续应保留仅内力方案独立对照。<a href="../02_实验与回放/汇总表/消融验收.csv">消融记录</a></p>
+<h2>4　动力衰减与可行范围</h2>
+<p>每机名义上限 931.95 N。按 1、2、3 号机轮换衰减，均使用 6100 / 7241。表中余量以实际可用上限减去裁剪前请求计，包含预热。负数表示请求超出了可用推力。</p>
+<table>
+<thead>
+<tr>
+<th>单机衰减</th>
+<th style="text-align: right;">三机统一预留</th>
+<th style="text-align: right;">通过</th>
+<th>三次位置峰值 m</th>
+<th style="text-align: right;">最小实际请求余量 N</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5%</td>
+<td style="text-align: right;">5.5%</td>
+<td style="text-align: right;">3/3</td>
+<td>0.238、0.238、0.238</td>
+<td style="text-align: right;">4.660</td>
+</tr>
+<tr>
+<td>10%</td>
+<td style="text-align: right;">5.5%</td>
+<td style="text-align: right;">0/3</td>
+<td>0.262、0.237、0.278</td>
+<td style="text-align: right;">−41.938</td>
+</tr>
+<tr>
+<td>10%</td>
+<td style="text-align: right;">10.1%</td>
+<td style="text-align: right;">3/3</td>
+<td>0.308、0.308、0.308</td>
+<td style="text-align: right;">0.932</td>
+</tr>
+<tr>
+<td>15%</td>
+<td style="text-align: right;">5.5%</td>
+<td style="text-align: right;">0/3</td>
+<td>1.925、0.504、2.105</td>
+<td style="text-align: right;">−88.535</td>
+</tr>
+<tr>
+<td>15%</td>
+<td style="text-align: right;">15.1%</td>
+<td style="text-align: right;">0/3</td>
+<td>1.083、1.083、1.083</td>
+<td style="text-align: right;">0.932</td>
+</tr>
+</tbody>
+</table>
+<p>10% 衰减且预留 5.5% 时，三个试验分别有 623、169、714 个推力裁剪周期，均不合格。改用 10.1% 预留后，三次轮换与同预算健康对照的状态和执行记录哈希一致，均无裁剪。5% 衰减组与其健康对照同样一致。这里的 3/3 是一个风场中三种衰减机号，不能当三次独立随机验证。控制器并未在线识别弱机。模型中的动力衰减只降低限幅值，未触限时测量不足以唯一识别该上限。</p>
+<p>15.1% 预留下，健康和三次衰减都在 117.05 s 末次记录后因 2、3 号机过近停止，环境风速峰值为零。在 25° 对称静悬下，估算每机需 √[(80g)² + (15g tan25°)²] ≈ 787.79 N，预算 791.23 N 只余 3.43 N。即使忽略阻力并把三机推力全指向上方，240 kg 系统质心最大向上加速度也仅约 0.0803 m/s²。记录中 112.4 s 附近载荷参考竖直速度的中心差分约 0.162 m/s²。质心和箱体的加速度并不等同，这一比较说明统一预留带来的支撑压力，不能证明单机衰减 15% 时所有分配方法都不可行。</p>
+<p><a href="../02_实验与回放/汇总表/单项扰动验收.csv">标准预留</a> · <a href="../02_实验与回放/汇总表/深预留验收.csv">10.1% 预留</a> · <a href="../02_实验与回放/汇总表/极限预留验收.csv">15.1% 预留</a></p>
+<h2>5　测力异常与失败过程</h2>
+<p>同一风场逐项改变测量，测力链复算均通过。第一绳偏置 +5 N、120 ms 测力延迟、三绳同时丢包 0.2 s 均通过，峰值分别为 0.245、0.253、0.271 m。标准差 2 N 的测力噪声与第 2 绳测力失效 2 s 分别达到 0.955 和 2.652 m，均触发机距保护。2 N 噪声同时未通过无碰撞检查。无效时增张目标归零并退出补偿，这项逻辑能防止持续使用过期张力，但未保证缺测期间的稳定性。</p>
+<p>普通风廊四次失败均先发生位置超差，随后机距降到 5.5 m 以下并最终触发 4.5 m 保护。5.5 m 只用于回看时间线。20 Hz 末帧可能仍大于 4.5 m，不能抵消物理推进中的中止事件。8536 在 133.95 s 出现三机同时触及预留边界，134.85 s 位置超差，138.30 s 机距低于 5.5 m。7250 在 134.70 s 已超差，134.92 s 才出现两机同时触及预留边界。仅按同时触限机数触发纠正会漏掉该案例。</p>
+<p>四次失败中，两机及以上触及预留边界的累计时间为 0.90–3.49 s，十二次通过时为 0–0.71 s。对应的竖向投影损失冲量为 8.17–25.60 N·s 与 0.61–4.97 N·s。这是末级优化前后竖向支撑请求差的积分，并非测出的外力冲量。数值使用整段记录，不能直接拿来做在线阈值。下图两列纵轴独立，张力极差来自仿真记录，仅作事后诊断。</p>
+<p><img alt="分配和失稳时间线" src="分配与失稳.png" /></p>
+<p><a href="分配与失稳.csv">时间线数值</a> · <a href="附录_开发航段/开发筛查.csv">开发筛查 165 次</a>。第 18 批追加六次短航段试验，回退可能增加转动功率的推力修正。6109 的误差由 0.893 增至 0.939 和 1.073 m。6105 仍在 0.609–0.612 m 附近。该方法未并入 E10。</p>
+<h2>6　可复现性与下一步</h2>
+<p>51 份首轮任务记录全部完成日志复核，其中 28 次任务通过。计数混合了重复基准、消融、异常和衰减试验，不作为整体成功率。另有 165 次开发航段尝试，其中 159 次导出轨迹，6 次未导出，均留表。两份冻结清单已复核。Windows 离线回归共 71 项，66 项通过，5 项依赖原生 ROS 环境而跳过。后续 WSL 仿真及原生回归因自动审批超时未能运行。Windows 离线入口保留固定版本 RotorTM 物理与姿态控制源码，未验证 ROS 节点通信。E9 两组已与此前 WSL 的完成和中止轨迹逐点比较，最大载荷位置差小于 10⁻¹¹ m。</p>
+<p>普通风廊 E10 十六组在本机并发试验时，单次控制耗时 P99 为 11.60–11.77 ms，共 83,278 个周期超过 10 ms。仿真按固定时间步推进，未将计算超时反馈进模型。不能声称已经满足实时控制要求。</p>
+<p><a href="离线回归测试.txt">离线测试</a> · <a href="../../../报告/协同抗扰_20261215/跨环境一致性.json">跨环境对照</a> · <a href="分组约定.md">分组约定</a></p>
+<p><strong>下一项仍属于第 5、6 周。</strong> 先在开发样本中对比仅内力与联合方案，把三机的支撑损失、绳向变化和机距趋势放进同一个短时预测分配问题，独立评估测力缺失时剩余两绳可观测的受力分量。对 15% 衰减明确区分有无可用推力遥测的可辨识条件，当前主结果仍服从原测量约束。8531–8536 已查看，后续只能作为回归案例。冻结新候选后另取未参与选择的新风场，不动用最终验收集。</p><footer>代码二　 ·　 RotorTM 固定上游版本 7c70274c0017　 ·　 仿真研究，尚未通过阶段验收</footer></main></html>
