@@ -38,7 +38,7 @@ def atomic_json(path,obj):
 
 @contextmanager
 def locked(root):
-    path=root/'.简洁目录.lock';deadline=time.monotonic()+10
+    path=root/'.简洁目录.lock';deadline=time.monotonic()+60
     while True:
         try:fd=os.open(str(path),os.O_CREAT|os.O_EXCL|os.O_WRONLY);break
         except FileExistsError:
@@ -56,6 +56,8 @@ def find_root(folder):
 def status(result,acceptance):
     if result.get('异常'):return '失败或中途停止：'+str(result['异常'])
     if result.get('完成') is False:return '未完成（按原记录）'
+    if result.get('统一验收通过') is False:return '完成计算，完整阶段未通过'
+    if result.get('统一验收通过') is True:return '通过本次仿真阶段验收'
     if acceptance.get('终点条件通过') is True:return '终点条件通过（不等于完整安全认证）'
     if acceptance.get('终点条件通过') is False:return '终点条件未通过'
     if not result:return '状态未记录，不能判定成功'

@@ -113,6 +113,10 @@ class ControlPolicy:
     def __init__(self,name,p,u,delayed=False,local_imu=False,allocation_settings=None,nmpc_solver=None):
         from rotor_tm_control.controller import controller
         self.name,self.p,self.u=name,p,u
+        self.structure=None
+        self.impulse=None
+        self.preview=None
+        self.integral_decay=1.
         from attitude_rate_feedforward import make_rate_controller
         self.controllers=[make_rate_controller() if name=='spread_inner_bounded_ff' else controller() for _ in u]
         self.integral=CompositeIntegral() if name=='composite_filtered' else IntegralCorrection(limit=2. if name in ['spread_integral','spread_force','spread_inner_bounded_ff','spread_inner_bounded','spread_inner_aware','spread_constrained'] else .8)
@@ -140,11 +144,14 @@ class ControlPolicy:
         self.cpu=[];self.cpu_records=[];self.last_feedback=None
     def command(self,feedback,mission,t,step,force_packet=None):
         full_tick=time.perf_counter()
+        if self.impulse is not None:
+            self.impulse.observe(step*.01,feedback[3:6],force_packet)
         if self.filter is not None:feedback=self.filter.update(feedback)
         self.last_feedback=feedback.copy()
         if self.nmpc is not None:self.nmpc.observe(feedback,t,timebase=step*.01)
         p,u=self.p,self.u
         pl,qd=assemble_feedback(feedback,p,mission.sample(t))
+        if self.integral_decay!=1.:self.integral.value*=self.integral_decay
         if self.name=='composite_filtered':
             pl['acc_des']+=self.integral.command((pl['pos_des']-pl['pos']).ravel(),(pl['vel_des']-pl['vel']).ravel(),.01,enabled=not self.previous_saturation).reshape(3,1)
         elif self.name in ['spread_integral','spread_force','spread_inner_bounded_ff','spread_inner_bounded','spread_inner_aware','spread_constrained']:
@@ -174,7 +181,14 @@ class ControlPolicy:
             self.last_mu=np.array([-result['tensions'][i]*result['states'][13+6*i:16+6*i,1] for i in range(len(u))])
         elif self.name in ['spread_geometric','spread_filtered','spread_integral','spread_force','spread_inner_bounded_ff','spread_inner_bounded','spread_inner_aware','spread_constrained']:
             from spread_formation import commands
-            forces,moments,self.last_rotations,self.last_mu,self.last_spread_scale=commands(pl,qd,p,u,self.controllers,self.force_feedback,force_packet,step*.01,self.norm_allocator)
+            forces,moments,self.last_rotations,self.last_mu,self.last_spread_scale=commands(pl,qd,p,u,self.controllers,self.force_feedback,force_packet,step*.01,self.norm_allocator,self.structure,self.impulse,self.preview,t)
+            tracker=getattr(self.preview,'tracker',None)
+            if tracker and tracker.cfg.get('轴向'):
+                tracker.time=t
+                forces=tracker.apply(forces)
+            damping=getattr(self.preview,'damping',None)
+            if damping is not None:
+                forces=damping.apply(t,pl,qd,self.preview.obs,forces)
             if self.norm_allocator is not None:self.last_allocation=self.norm_allocator.last
         elif self.allocator is not None:
             from allocated_geometric import commands
@@ -234,6 +248,9 @@ def run(args):
         pp.mass*=1.15;pp.I*=1.15;pp.invI=np.linalg.inv(pp.I)
     from research_experiment import apply_experiment,make_actuators
     experiment=json.loads(Path(args.experiment).read_text(encoding='utf-8')) if getattr(args,'experiment',None) else {}
+    if getattr(args,'case_config',None) is not None:
+        if experiment:raise ValueError('参数文件与内存实验配置不可同时指定')
+        experiment=args.case_config
     effective=apply_experiment(pp,pu,cp,cu,experiment)
     from research_experiment import configure_bandwidth,configure_outer_bandwidth
     configure_bandwidth(cu,experiment.get('控制带宽',{}))
@@ -252,6 +269,14 @@ def run(args):
         policy.filter=DelayedStateFilter(local_imu=args.condition=='local_imu_delay',
                                          attitude_prediction=prediction)
     mpc=policy.mpc
+    from mountain_profile import configure_case
+    baseline=configure_case(experiment,true_profile,profile,pp,pu,cp,cu,policy)
+    from mountain_profile import flight_sensor
+    sensor=flight_sensor(experiment,policy,args.seed) if baseline else None
+    team=None
+    blind=experiment.get('未知扰动控制')
+    if blind and (not sensor or policy.structure is None or policy.impulse or getattr(args,'load_pose_estimator',None) or getattr(args,'mission',None)!='mountain' or experiment.get('允许额外稳定保持_秒')):
+        raise ValueError('未知扰动试验要求山地独立反馈路径')
     environment=None;environment_rows=[]
     reference_mission = getattr(args, 'reference_mission', None)
     mission_kind = getattr(args, 'mission', 'eight')
@@ -265,7 +290,36 @@ def run(args):
         if getattr(args,'speed',None) is not None:route['速度上限_米每秒']=args.speed
         if getattr(args,'acceleration',None) is not None:route['加速度上限_米每二次方秒']=args.acceleration
         if getattr(args,'jerk',None) is not None:route['jerk上限_米每三次方秒']=args.jerk
+        if getattr(args,'wind_seed',None) is not None:
+            route['廊道扰动']['随机阵风']['种子']=args.wind_seed
         mission,environment=make_mountain_mission(route)
+        if '箱体阻力系数' in experiment:
+            from mountain_physics import set_drag
+            set_drag(environment,experiment)
+        if blind:
+            from blind_transport import Route,Team
+            from axial_cells import AxialCells
+            route_info=mission.summary()
+            mission=Route(mission,blind['参考秒'])
+            axial=AxialCells(experiment['标量测力'],args.seed)
+            team_type=Team
+            if '平衡分配' in blind:
+                from equilibrium import EquilibriumTeam
+                team_type=EquilibriumTeam
+                if blind.get('单绳容错'):
+                    from partial_tension import PartialTeam
+                    team_type=PartialTeam
+            team=team_type(mission,cp,cu,blind)
+            if team.group=='G':
+                from three_axis_proxy import CartesianProxy
+                axial=CartesianProxy(experiment['标量测力'])
+            if team.group not in ('A','F'):
+                policy.preview=team
+        elif experiment.get('风区预瞄'):
+            from wind_preview import WindPreview
+            if policy.impulse or policy.structure is None:raise ValueError('预瞄是独立候选')
+            mission=WindPreview(mission,environment.config['廊道扰动'],cp,cu,experiment['风区预瞄'])
+            if experiment['风区预瞄'].get('启用绳向预瞄',True):policy.preview=mission
     elif getattr(args,'mission','eight')=='corridor':
         from corridor_environment import make_mission
         route=json.loads((BASE/'参数设置/运输任务/三维廊道任务.json').read_text(encoding='utf-8'))
@@ -296,13 +350,13 @@ def run(args):
         '配置文件快照':{f.name:yaml.safe_load(f.read_text(encoding='utf-8')) for f in sorted(profile.parent.glob('*.yaml'))},
         'NMPC设置':policy.nmpc.configuration() if policy.nmpc else None,
         '约束分配设置':dict(cone_degrees=policy.allocator.cone_degrees,min_vertical=policy.allocator.min_vertical,budget_ratio=policy.allocator.budget_ratio) if policy.allocator else None,
-        '任务':mission.summary(),'模型':'直接执行固定RotorTM原生协同solve_ivp/RK23推进段；绳索guard和冲击复用原版，适配事件与同步物理时间','物理推进':plant.integration.metadata(),
+        '任务':mission.report(route_info,False) if blind else mission.summary(),'模型':'直接执行固定RotorTM原生协同solve_ivp/RK23推进段；绳索guard和冲击复用原版，适配事件与同步物理时间','物理推进':plant.integration.metadata(),
         '上游提交':COMMIT,'上游源码SHA256':hashes,'真实载荷质量_千克':pp.mass,'控制器估计载荷质量_千克':cp.mass,
         '非理想说明':{'mass_bias':'真实质量和惯量增15%，控制器不知情','sensor_delay':'位置噪声标准差0.005m、速度0.02m/s；全部反馈含姿态延迟40ms，压力测试','local_imu_delay':'位置噪声0.005m、速度0.02m/s；通信状态延迟40ms，各机自身姿态与角速度走当前本地IMU通道，无额外IMU噪声；与全通道延迟不是同一工况','ideal':'无额外误差'},
-        '限制':'代理机型；allocated_filtered另有虚拟绳力层名义约束，不能替代实际推力/电机约束；对象输入只有总推力裁剪，无单桨混控与力矩上限；已接原生几何松紧事件，未验证松绳恢复控制；无环境碰撞、地面接触或完整风模型；mpc选项仅平动，coupled_nmpc为载荷绳索耦合预测但理想化姿态内环',
+        '限制':'代理机型；allocated_filtered另有虚拟绳力层名义约束，不能替代实际推力/电机约束；聚合执行器按配置启用，未建单桨混控；已接原生几何松紧事件，未验证松绳恢复控制；无环境碰撞、地面接触或完整风模型；mpc选项仅平动，coupled_nmpc为载荷绳索耦合预测但理想化姿态内环',
         '参数组':json.loads(profile.read_text(encoding='utf-8')),
         '参数':{'payload':yaml.safe_load((true_profile.parent/'payload.yaml').read_text()),'mechanism':yaml.safe_load((true_profile.parent/'mechanism.yaml').read_text())}}
-    config['研究实验配置']=experiment;config['实际生效参数']=effective
+    config['实际通信反馈']=sensor.configuration() if sensor else None;config['统一基准']=baseline;config['研究实验配置']=experiment;config['实际生效参数']=effective
     config['实际延迟姿态预测']=policy.filter.attitude_prediction if policy.filter else None
     if reference_mission is not None:
         import inspect
@@ -312,14 +366,17 @@ def run(args):
         (out/('参考源码快照_' + reference_path.name)).write_bytes(data)
 
     config['起始真实状态']=plant.state.tolist()
-    config['执行器模型']=dict(启用=actuators is not None,说明='聚合一阶滞后/变化率与力矩预算敏感性，非FlyCart电机标定')
+    config['执行器模型']=dict(启用=actuators is not None,逐机可用推力上限_牛=actuators.limits.tolist() if actuators is not None else None,说明='聚合一阶滞后/变化率与力矩预算敏感性，非FlyCart电机标定')
     config['控制候选参数'].update(实际积分Ki_每三次方秒=policy.integral.gain,实际积分限幅_米每二次方秒=policy.integral.limit)
     force_noise = float(getattr(args, 'force_noise_std', 0. if args.condition in ['ideal','mass_bias'] else .5))
+    if team and team.group=='G':
+        force_noise=float(experiment['标量测力']['噪声_牛'])
     if not np.isfinite(force_noise) or force_noise < 0:
         raise ValueError('力测量噪声标准差必须为非负有限值')
     config['模拟测力接口']={'坐标':'世界系，作用于载荷','采样周期_秒':control_dt,'噪声标准差_牛':force_noise,'量程_牛':1000.,'最小有效拉力_牛':.5,'说明':'仿真测量，非硬件标定；由上一保持输入及原生加速度生成'}
     estimator_type = getattr(args, 'load_pose_estimator', None)
     load_estimator = None
+    if estimator_type is not None and sensor and sensor.delay_steps!=4:raise ValueError('测力估计器要求40ms延迟')
     if estimator_type is not None:
         import inspect
         load_estimator = estimator_type(cp.rho_vec_list.T, cp.cable_length)
@@ -331,7 +388,21 @@ def run(args):
         load_estimate_rows, force_history = [], []
     config['受力反馈候选']={'启用':policy.force_feedback is not None,'比例增益':.1,'限幅_牛':10.,'变化率_牛每秒':100.,'超时_秒':.05}
     config['积分是否实际启用']=args.controller in ['spread_inner_bounded_ff','spread_inner_bounded','spread_inner_aware','spread_constrained','spread_force','spread_integral','integral','integral_filtered','composite_filtered','allocated_filtered']
-    config['外部控制源码SHA256']={name:hashlib.sha256(source_file(name).read_bytes()).hexdigest() for name in ['synchronous_transport.py','allocated_geometric.py','constrained_allocation.py','control_candidates.py','coupled_prediction.py','coupled_nmpc.py','nmpc_policy.py','native_propagation.py','disturbance_observer.py','spread_formation.py','mountain_mission.py','corridor_environment.py','known_obstacle_mission.py','artificial_potential.py','wind_course.py','profile_selection.py','native_wrench.py','force_measurements.py','tension_feedback.py','norm_allocation.py','native_inner_force.py','attitude_rate_feedforward.py','actuator_dynamics.py','research_experiment.py','basic_transport.py','stable_finish.py']}
+    config['外部控制源码SHA256']={name:hashlib.sha256(source_file(name).read_bytes()).hexdigest() for name in ['synchronous_transport.py','allocated_geometric.py','constrained_allocation.py','control_candidates.py','coupled_prediction.py','coupled_nmpc.py','nmpc_policy.py','native_propagation.py','disturbance_observer.py','spread_formation.py','mountain_mission.py','corridor_environment.py','known_obstacle_mission.py','artificial_potential.py','wind_course.py','profile_selection.py','native_wrench.py','mountain_physics.py','mountain_profile.py','mountain_feedback.py','impulse_compensation.py','wind_preview.py','force_measurements.py','tension_feedback.py','norm_allocation.py','native_inner_force.py','attitude_rate_feedforward.py','actuator_dynamics.py','research_experiment.py','basic_transport.py','stable_finish.py']}
+    if team:
+        if team.tracker:
+            config['外部控制源码SHA256']['reserve_tracking.py']=hashlib.sha256(source_file('reserve_tracking.py').read_bytes()).hexdigest()
+        if '平衡分配' in blind:
+            config['外部控制源码SHA256']['equilibrium.py']=hashlib.sha256(source_file('equilibrium.py').read_bytes()).hexdigest()
+        if blind.get('单绳容错'):
+            config['外部控制源码SHA256']['partial_tension.py']=hashlib.sha256(source_file('partial_tension.py').read_bytes()).hexdigest()
+        for name in ['axial_cells.py','blind_transport.py','three_axis_proxy.py','cable_damping.py']:
+            config['外部控制源码SHA256'][name]=hashlib.sha256(source_file(name).read_bytes()).hexdigest()
+        config['控制输入']='名义参数、路线、测量状态与同步标量拉力。预报字段仅供误报试验，不输入控制器。'
+        if team.group=='G':
+            config['控制输入']='G 组使用带噪声与时延的世界系三维测力代理'
+        if team.group in ('A','F'):
+            config['控制输入']='几何控制与积分，不使用测力或气象，标量力及估计量仅作旁路记录'
     snapshots=out/'控制源码快照';snapshots.mkdir(exist_ok=True)
     for name in config['外部控制源码SHA256']:(snapshots/name).write_bytes(source_file(name).read_bytes())
     config['控制增益生效值']=[dict(Kpe=a.Kpe.tolist(),Kde=a.Kde.tolist(),Kxi=a.Kxi.tolist(),Kw=a.Kw.tolist()) for a in cu]
@@ -340,13 +411,14 @@ def run(args):
     load_cells=SimulatedLoadCells(seed=args.seed+100000,noise=force_noise)
     rng=np.random.default_rng(args.seed);history=[];rows=[];failure=None;saturations=0;cpu=policy.cpu;feedback_rows=[];warmup=[];diagnostics=[]
     last_acc=np.zeros(3);max_residual=0.;last_print=time.monotonic();start_wall=time.monotonic();allocation_rows=[]
-    force_limits=np.array([q.maxF for q in pu]);settle=2.
+    force_limits=actuators.limits if actuators is not None else np.array([q.maxF for q in pu]);settle=2.
     from stable_finish import StableFinish
     finish=StableFinish();finish_ready=False
     extra_hold=float(experiment.get('允许额外稳定保持_秒',0.))
     if not 0<=extra_hold<=60:raise ValueError('Extra hold must be within 0..60 seconds')
     nominal_duration=mission.duration
-    maxsteps=int(np.ceil((mission.duration+extra_hold+settle)/control_dt))
+    maxsteps=int(np.ceil(((300. if team else mission.duration)+extra_hold+settle)/control_dt))
+    completed=False
     try:
         for step in range(maxsteps+1):
             t=step*control_dt-settle;x=plant.state
@@ -354,16 +426,28 @@ def run(args):
                 fext,mext=environment.apply(plant,max(0,t))
                 hits=environment.collision(x,pp,pp.vehicle_geometry['无人机保守球半径_米'],np.linalg.norm(pp.vehicle_geometry['箱体尺寸_米'])/2)
                 if step%5==0:environment_rows.append([t,*fext,*mext,len(hits),*plant.model.ext_force,*plant.model.ext_torque])
+                if step%5==0 and hasattr(environment,'air'):environment.air.record(t)
                 if hits:raise RuntimeError('几何安全筛查停止:'+','.join(hits))
             measured=x.copy()
-            if args.condition in ['sensor_delay','local_imu_delay']:
-                for k in range(1+pp.nquad):
-                    measured[13*k:13*k+3]+=rng.normal(0,.005,3)
-                    measured[13*k+3:13*k+6]+=rng.normal(0,.02,3)
-            history.append(measured)
-            feedback=history[max(0,len(history)-5)].copy() if args.condition in ['sensor_delay','local_imu_delay'] else measured
-            if args.condition=='local_imu_delay':
-                for k in range(1,1+pp.nquad):feedback[13*k+6:13*k+13]=measured[13*k+6:13*k+13]
+            age=.04 if args.condition in ['sensor_delay','local_imu_delay'] else 0.
+            if sensor is not None:
+                packet=sensor.sample(step,x.reshape(-1,13))
+                feedback=packet.feedback.ravel().copy()
+                age=packet.time-packet.source_time
+                policy.filter.delay=age
+            else:
+                if args.condition in ['sensor_delay','local_imu_delay']:
+                    for k in range(1+pp.nquad):
+                        measured[13*k:13*k+3]+=rng.normal(0,.005,3)
+                        measured[13*k+3:13*k+6]+=rng.normal(0,.02,3)
+                history.append(measured)
+                feedback=history[max(0,len(history)-5)].copy() if args.condition in ['sensor_delay','local_imu_delay'] else measured
+                if args.condition=='local_imu_delay':
+                    for k in range(1,1+pp.nquad):feedback[13*k+6:13*k+13]=measured[13*k+6:13*k+13]
+            if team:
+                tick_route=time.perf_counter()
+                mission.advance(t,team.goal)
+                route_elapsed=time.perf_counter()-tick_route
             ref=mission.sample(t)
             clock = step*control_dt
             force_packet=load_cells.sample(plant,clock)
@@ -378,7 +462,16 @@ def run(args):
                 uav_feedback = feedback[13:].reshape(pp.nquad,13)
                 estimate = load_estimator.update(uav_feedback[:,:3],position_timestamp,aligned_force,clock)
                 feedback = np.concatenate((estimate, uav_feedback.ravel()))
-            raw,moments=policy.command(feedback,mission,t,step,force_packet)
+            if team:
+                if team.group=='G':
+                    force_packet=axial.push(force_packet,clock)
+                else:
+                    force_packet=axial.from_plant(clock,plant,load_cells,pp)
+                tick_team=time.perf_counter()
+                team.obs.observe(clock,packet.source_time,feedback,force_packet)
+            raw,moments=policy.command(feedback,mission,t,step,None if team else force_packet)
+            if team:
+                team.record(t,raw,moments,route_elapsed+time.perf_counter()-tick_team)
             if load_estimator is not None and t>=0 and step%5==0:
                 observed = policy.last_feedback[:13]
                 q1, q2 = x[6:10], observed[6:10]
@@ -393,7 +486,7 @@ def run(args):
             if policy.last_allocation is not None and t>=0 and step%5==0:
                 from allocated_geometric import allocation_row
                 allocation_rows.append(allocation_row(t,policy.last_allocation,raw,forces,force_limits))
-            policy.previous_saturation=bool(np.any(abs(limited_forces-raw)>1e-10) or (actuators is not None and actuators.saturated))
+            policy.previous_saturation=team.over if team else bool(np.any(abs(limited_forces-raw)>1e-10) or (actuators is not None and actuators.saturated))
             policy.notify_applied(forces)
             saturations+=int(np.count_nonzero(abs(limited_forces-raw)>1e-10))
             plant.model.uav_F=forces;plant.model.uav_M=np.array(moments).T
@@ -405,7 +498,7 @@ def run(args):
                 diagnostics.append(policy.diagnostic_row(t,x,pp,raw,forces))
                 q=x[6:10];tilt=np.degrees(np.arccos(np.clip(1-2*(q[1]**2+q[2]**2),-1,1)))
                 row=[max(0,t),*x[:3],*ref[0],tilt,*q,*x[3:6],*ref[1]]
-                for i in range(pp.nquad):row.extend([*x[13*(i+1):13*(i+2)],forces[i],*moments[i],.04 if args.condition in ['sensor_delay','local_imu_delay'] else 0.])
+                for i in range(pp.nquad):row.extend([*x[13*(i+1):13*(i+2)],forces[i],*moments[i],age])
                 rows.append(row)
             from rotor_tm_utils import utilslib
             R=utilslib.QuatToRot(x[6:10])
@@ -417,9 +510,12 @@ def run(args):
                 quat=x[6:10]/np.linalg.norm(x[6:10]);angle=np.degrees(2*np.arccos(np.clip(abs(quat[0]),0,1)))
                 finish_ready=finish.update(t,np.linalg.norm(x[:3]-ref[0]),angle,np.linalg.norm(x[3:6]))
                 if t>=nominal_duration and finish_ready and step%5==0:break
+            if team and mission.progress>=mission.duration and step%5==0:
+                completed=True
+                break
             for sub in range(substeps):plant.step(step*control_dt+sub*dt,dt)
             if time.monotonic()-last_print>15:
-                print(args.controller,args.condition,round(t,1),'/',round(mission.duration+extra_hold,1),flush=True);last_print=time.monotonic()
+                print(args.controller,args.condition,round(t,1),'/',round(300. if team else mission.duration+extra_hold,1),flush=True);last_print=time.monotonic()
     except (Exception,KeyboardInterrupt) as exc:
         failure=repr(exc)
         if policy.norm_allocator is not None and policy.norm_allocator.last_failure is not None:
@@ -440,7 +536,25 @@ def run(args):
             config['任务']['总任务时间_秒']=float(max(0,t))
             config['稳定保持监测']={'允许延长上限_秒':extra_hold,'实际延长_秒':max(0.,float(t)-nominal_duration),'连续稳定监测通过':finish_ready,'说明':'评价用真实状态决定记录何时结束，不作为控制器参数或强制状态'}
             (out/'初始参数与来源.json').write_text(json.dumps(config,ensure_ascii=False,indent=2),encoding='utf-8')
+        if team:
+            if not completed and not failure:failure='任务超过300秒'
+            config['任务']=mission.report(route_info,completed)
+            (out/'初始参数与来源.json').write_text(json.dumps(config,ensure_ascii=False,indent=2),encoding='utf-8')
+            team.save(out/'未知扰动反馈.csv')
+            if team.tracker and team.tracker.allocation:
+                with (out/'推力余量优化.csv').open('w',encoding='utf-8-sig',newline='') as file:
+                    wr=csv.writer(file)
+                    wr.writerow(['任务时间_秒']+[key+str(i)+'_牛' for key in ('原建议','分配请求','重分配变化') for i in (1,2,3)]+['竖向支撑变化_牛'])
+                    wr.writerows(team.tracker.allocation)
+            if team.tracker and team.tracker.rows:
+                with (out/'余量与张力分配.csv').open('w',encoding='utf-8-sig',newline='') as file:
+                    wr=csv.writer(file)
+                    wr.writerow(['任务时间_秒','激活比例','分配比例']+[name+str(i)+'_牛' for name in ('修正前余量','轴向推力修正','预测张力变化','修正后余量') for i in (1,2,3)]+[name+str(i) for name in ('回溯前力矩比','回溯后力矩比') for i in (1,2,3)])
+                    wr.writerows(team.tracker.rows)
+            if team.damping:
+                team.damping.save(out/'差动阻尼.csv')
         load_cells.save(out/'挂点测力反馈.csv')
+        if hasattr(environment,'air') and environment.air.rows:environment.air.save(out)
         if load_estimator is not None:
             with (out/'载荷位姿估计误差.csv').open('w',encoding='utf-8-sig',newline='') as f:
                 writer=csv.writer(f)
@@ -448,6 +562,7 @@ def run(args):
                     +[f'估计状态{i}' for i in range(13)]
                     +['位置误差_米','完整姿态误差_度','速度误差_米每秒','角速度误差_弧度每秒'])
                 writer.writerows(load_estimate_rows)
+        if policy.impulse is not None:policy.impulse.save(out/'冲量补偿.csv')
         if actuators is not None:actuators.save(out/'执行器请求与实际.csv')
         if policy.force_feedback is not None:policy.force_feedback.save(out/'受力反馈修正.csv')
         plant.integration.write(out)
@@ -500,6 +615,13 @@ def run(args):
             from plot_force_feedback import plot
             plot(out)
         except Exception as exc:(out/'测力图生成失败.txt').write_text(repr(exc),encoding='utf-8')
+    if baseline and rows:
+        from assess_stage_completion import evaluate
+        stage=evaluate(out)
+        result['统一验收通过']=stage['通过']
+        result['执行器限速周期数']=actuators.rate_count if actuators else None
+        (out/'结果摘要.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
+        print('完整阶段验收',stage['通过'],[k for k,v in stage['各项'].items() if not v],flush=True)
     from simple_results import publish_safely
     publish_safely(out)
     return out,result
@@ -515,6 +637,7 @@ if __name__=='__main__':
     ap.add_argument('--acceleration',type=float,default=None);ap.add_argument('--jerk',type=float,default=None)
     ap.add_argument('--speed',type=float,default=None)
     ap.add_argument('--mission',choices=['basic','eight','planned','corridor','mountain'],default='eight')
+    ap.add_argument('--wind-seed',type=int,default=None)
     ap.add_argument('--experiment',default=None)
     args=ap.parse_args();out,result=run(args)
     raise SystemExit(1 if result.get('异常') else 0)

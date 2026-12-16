@@ -79,7 +79,7 @@ def load_record(folder):
     bodies = [payload_columns]
     for i in range(1, count+1):
         bodies.append([*(f'无人机{i}位置{a}_米' for a in AXES), *(f'无人机{i}四元数{q}_无量纲' for q in QUATERNION)])
-    frames, reference = [], []
+    frames, reference, metrics = [], [], []
     previous = -math.inf
     with (folder/CSV_PATH).open(encoding='utf-8-sig', newline='') as f:
         for row in csv.DictReader(f):
@@ -95,6 +95,10 @@ def load_record(folder):
                 frame.extend(pose)
             frames.append(frame)
             reference.append(_values(row, [f'载荷参考{a}_米' for a in AXES]))
+            if "载荷实际速度X_米每秒" in row:
+                v=_values(row,[f'载荷实际速度{a}_米每秒' for a in AXES])
+                metrics.append([math.hypot(*v),_values(row,['载荷倾角_度'])[0],
+                                math.dist(frame[1:4],reference[-1])])
     if len(frames) < 2:
         raise ValueError('有效飞行记录不足两条')
     task = config.get('任务', {})
@@ -102,12 +106,36 @@ def load_record(folder):
     final_time = task.get('原计划总任务时间_秒', task.get('总任务时间_秒'))
     complete = bool('异常' in summary and not summary['异常'] and summary.get('完成', True)
                     and final_time is not None and frames[-1][0] + 0.1 >= float(final_time))
-    return {'title': folder.name, 'frames': frames, 'reference': reference, 'complete': complete,
+    acceptance=folder/'阶段统一验收.json'
+    stage=_read_json(acceptance).get('通过') if acceptance.exists() else None
+    sensor=config.get('实际通信反馈') or {}
+    label=folder.name
+    if sensor:
+        lag=config['研究实验配置']['执行器']['时间常数_秒']
+        label=f"非理想山地 · 通信 {1000*sensor['通信时延_秒']:.0f} ms · 执行器 {1000*lag:.0f} ms · {label}"
+    air=[]
+    field=env.get("廊道扰动",{}).get("区域_米")
+    spec=(config.get("研究实验配置") or {}).get("全系统气动")
+    if spec:
+        speed=spec["风廊风速倍率"]
+        if not speed:
+            field=None
+        label=("全程阻力 · 风廊 × "+str(speed)+" · "+label)
+        with (folder/"分部气动.csv").open(encoding="utf-8-sig",newline="") as stream:
+            rows={round(float(row["任务时间_秒"]),7):row for row in csv.DictReader(stream)}
+        for frame in frames:
+            row=rows[round(frame[0],7)]
+            def norm(key,unit):
+                return math.hypot(*_values(row,[key+a+unit for a in AXES]))
+            air.append([norm("箱体风速","_米每秒"),norm("箱体气动力","_牛"),
+                        max(norm(f"机体{i+1}气动力","_牛") for i in range(count)),
+                        max(norm(f"绳{i+1}气动力","_牛") for i in range(count))])
+    return {'title': label, 'air': air, 'metrics':metrics, 'stage':stage, 'frames': frames, 'reference': reference, 'complete': complete,
             'result': summary.get('异常') or ('计算完成' if complete else '记录未覆盖完整任务'),
             'anchors': anchors, 'lengths': lengths, 'box': box, 'uav': uav,
             'box_offset': [a-b for a, b in zip(offset, shift)],
             'terrain': _terrain_grid(env), 'cylinders': [_vector(v, 5) for v in env.get('圆柱障碍_米', [])],
-            'wind': env.get('廊道扰动', {}).get('区域_米'),
+            'wind': field,
             'record_sha256': hashlib.sha256((folder/CSV_PATH).read_bytes()).hexdigest()}
 
 

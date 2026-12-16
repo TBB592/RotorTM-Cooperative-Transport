@@ -1,0 +1,24 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>三机协同吊运研究交接</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.75 "Microsoft YaHei",sans-serif;color:#172f43;margin:0;background:#f3f6f6}
+main{max-width:1120px;padding:3vw 4vw 70px;margin:auto;background:white;min-height:100vh}header{letter-spacing:2px;color:#126d63;font-size:14px;border-bottom:2px solid #11715c;padding:10px 0}
+h1{font-size:clamp(24px,3vw,36px);line-height:1.35;margin:26px 0 18px}h2{font-size:21px;margin:32px 0 10px}
+h3{font-size:18px}a{color:#076f66;text-underline-offset:4px}img{width:100%;height:auto}code,pre{background:#f4f6f7;white-space:pre-wrap;overflow-wrap:anywhere}
+nav{display:flex;flex-wrap:wrap;gap:10px}nav a{background:#0a655a;color:white;padding:10px 18px;text-decoration:none;border-radius:4px}
+table{width:100%;border-collapse:collapse;font-size:14px}th{background:#e5efee;text-align:left}td,th{padding:9px;border-bottom:1px solid #dce6e7}tr:hover{background:#f4fafa}
+small{color:#516476}.bad{color:#9d371f}.ok{color:#10685b}blockquote{border-left:4px solid #c88828;padding:9px 20px;margin:18px 0;background:#fff8eb}
+section{overflow:auto}li{margin:8px 0}footer{font-size:14px;color:#536a7a;border-top:1px solid #d1dcdf;margin-top:30px;padding-top:16px}
+</style><main><header>空中合力　 /　 三机协同吊运研究　 /　 2026.12.15</header><h1>三机协同吊运 · 研究交接</h1>
+<p>在未知风场下，三架无人机能否依靠状态和三根绳的标量张力，稳定运送刚性箱体？本次交接聚焦第 5、6 周的协同受力和动力约束。</p>
+<nav><a href="01_研究说明/03_单绳容错研究.html">本轮容错研究</a><a href="02_实验与回放/试验索引.html">59 次试验与回放</a><a href="04_复现指南/复现步骤.html">复现实验</a></nav>
+<h2>现在做到哪一步</h2>
+<table><tr><th>研究问题</th><th>已得到的结果</th></tr>
+<tr><td>普通风廊</td><td>E10 开发组 8/10，新阵风 4/6，最差记录 1.549 m。<a href="01_研究说明/02_协同分配研究.html">查看配对结果</a></td></tr>
+<tr><td>单机动力衰减</td><td>同一风场下，三机统一预留 10.1% 后单机衰减 10% 的三次轮换通过。15% 衰减仍失败。</td></tr>
+<tr><td>单绳测力失效</td><td>E11 以角冲量估计缺测拉力，同一风场下三根绳轮换失效通过 3/3。<a href="01_研究说明/03_单绳容错研究.html">查看边界与失败案例</a></td></tr></table>
+<blockquote>验收仍未完成。候选未替换默认控制器，最终 30 组保留未用。历史对照和容错试验不能合并计算成功率。</blockquote>
+<h2>接手顺序</h2><ol>
+<li>阅读 <a href="01_研究说明/01_研究目标与参数基准.pdf">研究目标与参数基准</a> 和 <a href="01_研究说明/04_分配算法与文献.html">控制方法与参考文献</a>。</li>
+<li>先看第 2 绳失效的 <a href="02_实验与回放/05_单项异常与静风/06_二绳失效/运输回放.html">E10 对照</a> 和 <a href="02_实验与回放/08_单绳测力容错/02_单绳2/运输回放.html">E11 候选</a>，再检查逐项验收。</li>
+<li>依据 <a href="04_复现指南/代码导航.html">代码导航</a> 和 <a href="04_复现指南/复现步骤.html">复现步骤</a> 运行基准，保留每次失败日志。</li>
+</ol><p><small>包内含研究源码、参数、基准表、试验汇总、验收与回放。完整逐周期原始日志由开发机保留。请先完整下载仓库并解压，浏览本地页面不需要联网。</small></p><footer>代码二　 ·　 RotorTM 固定上游版本 7c70274c0017　 ·　 仿真研究，尚未通过阶段验收</footer></main></html>

@@ -1,0 +1,77 @@
+test_all_rechecks_use_identical_controller (test_reserve_tracking.ReserveTests) ... ok
+test_attitude_backtrack_stays_in_segment (test_reserve_tracking.ReserveTests) ... ok
+test_directional_reserve_and_loss_decay (test_reserve_tracking.ReserveTests) ... ok
+test_geometric_moment_matches_native_rotortm (test_reserve_tracking.ReserveTests) ... ok
+test_horizontal_slew_separates_axial_and_lateral (test_reserve_tracking.ReserveTests) ... ok
+test_no_extra_steering_in_calm (test_reserve_tracking.ReserveTests) ... ok
+test_pairing_preserves_plant_and_weather (test_reserve_tracking.ReserveTests) ... ok
+test_progress_uses_reserve_and_tension (test_reserve_tracking.ReserveTests) ... ok
+test_small_pull_reduces_increment (test_reserve_tracking.ReserveTests) ... ok
+test_cartesian_is_explicit_opt_in (test_blind_transport.BlindTests) ... ok
+test_drop_bias_delay_and_failure (test_blind_transport.BlindTests) ... ok
+test_impulse_windows_direction_and_loss (test_blind_transport.BlindTests) ... ok
+test_packet_only_scalar_and_no_future (test_blind_transport.BlindTests) ... ok
+test_pairs_keep_failures_and_do_not_change_nominal_parameters (test_blind_transport.BlindTests) ... ok
+test_pose_alignment_with_slower_force_bus (test_blind_transport.BlindTests) ... ok
+test_raw_thrust_responds_to_one_scalar (test_blind_transport.BlindTests) ... ok
+test_rotation_of_payload_attachment (test_blind_transport.BlindTests) ... ok
+test_route_is_weather_independent (test_blind_transport.BlindTests) ... ok
+test_slew_decay_and_actuator_guard (test_blind_transport.BlindTests) ... ok
+test_timing_and_invalid_measurement_cannot_advance_observer (test_blind_transport.BlindTests) ... ok
+test_fault_bounds (test_week2_trials.HealthTests) ... ok
+test_new_is_only_observer (test_week2_trials.HealthTests) ... ok
+test_no_charging_formation_while_observer_decays (test_week2_trials.HealthTests) ... ok
+test_no_unreported_fault_on_cartesian_control (test_week2_trials.HealthTests) ... ok
+test_recovery_after_loss_and_failure (test_week2_trials.HealthTests) ... ok
+test_regression_ablation_disables_prediction_only (test_week2_trials.HealthTests) ... ok
+test_regression_impulse_and_delay_prediction (test_week2_trials.HealthTests) ... ok
+test_reproducible_independent_controls (test_week2_trials.HealthTests) ... ok
+test_timestamp_gate (test_week2_trials.HealthTests) ... ok
+test_geometry_and_margin (test_cable_damping.DampingTests) ... ok
+test_invalid_sensor_and_residual_gate (test_cable_damping.DampingTests) ... ok
+test_method_switch_keeps_other_parameters_fixed (test_cable_damping.DampingTests) ... ok
+test_native_linearization (test_cable_damping.DampingTests) ... ok
+test_zero_margin_and_permutation (test_cable_damping.DampingTests) ... ok
+test_direction_and_rate (test_tension_feedback.ForceFeedbackTests) ... ok
+test_faults_fall_back (test_tension_feedback.ForceFeedbackTests) ... ok
+test_limit (test_tension_feedback.ForceFeedbackTests) ... ok
+test_zero_error (test_tension_feedback.ForceFeedbackTests) ... ok
+test_full_delay_has_causal_first_sample_and_exact_mature_age (test_mountain_feedback.MountainFeedbackTests) ... ok
+test_ideal_returns_truth_and_zero_age (test_mountain_feedback.MountainFeedbackTests) ... ok
+test_local_imu_uses_only_current_flight_body_attitude_channels (test_mountain_feedback.MountainFeedbackTests) ... ok
+test_noise_without_delay_uses_current_measurement (test_mountain_feedback.MountainFeedbackTests) ... ok
+test_rejects_implicit_delay_rounding_and_broken_control_clock (test_mountain_feedback.MountainFeedbackTests) ... ok
+test_seeded_samples_and_unit_quaternions_with_configured_noise (test_mountain_feedback.MountainFeedbackTests) ... ok
+test_calm_even_in_corridor (test_system_air.AirTests) ... ok
+test_gust_is_additional_and_local (test_system_air.AirTests) ... ok
+test_midpoint_work_and_slack (test_system_air.AirTests) ... ok
+test_native_balance_with_air_and_slack (test_system_air.AirTests) ... ok
+test_orientation_and_crossflow (test_system_air.AirTests) ... ok
+test_uniform_wind_and_equal_velocity (test_system_air.AirTests) ... ok
+test_common_scale_and_invalid_baseline (test_mountain_realism.MountainTests) ... ok
+test_delay_alignment_ignores_more_recent_force (test_mountain_realism.MountainTests) ... ok
+test_different_budget_rejected (test_mountain_realism.MountainTests) ... ok
+test_drag_in_still_air_and_no_double_count (test_mountain_realism.MountainTests) ... ok
+test_drag_rotates_and_scales_with_speed_squared (test_mountain_realism.MountainTests) ... ok
+test_rate_and_hard_limits_are_separate (test_mountain_realism.MountainTests) ... ok
+test_bounded_shared_feedback_uses_horizontal_error (test_wind_preview.PreviewTests) ... ok
+test_cable_geometry_and_moment_balance (test_wind_preview.PreviewTests) ... ok
+test_no_gust_generator_required_and_endpoints_unchanged (test_wind_preview.PreviewTests) ... ok
+test_allocator_uses_final_force_mapping_not_old_bias (test_native_inner_force.InnerForceTests) ... ok
+test_includes_cable_damping_and_centripetal_force (test_native_inner_force.InnerForceTests) ... ok
+test_inner_allocator_requires_current_feedback_context (test_native_inner_force.InnerForceTests) ... ok
+test_matches_pinned_native_controller_at_random_feedback_states (test_native_inner_force.NativeParityTests) ... ok
+
+----------------------------------------------------------------------
+Ran 63 tests in 9.578s
+
+OK
+Initilizing the read_params
+Initilizing the read_params
+绳号 1 拉力正负4牛引起的同机请求增量 -0.19664184098485293 0.19664184098485293
+绳号 2 拉力正负4牛引起的同机请求增量 -0.19664184100611237 0.19664184100622606
+绳号 3 拉力正负4牛引起的同机请求增量 -0.19664184100622606 0.19664184100611237
+Initilizing the read_params
+RotorTM Jacobian error 1.469796506725629e-13
+Initilizing the read_params
+Initilizing the read_params

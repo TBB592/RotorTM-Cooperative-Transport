@@ -68,10 +68,13 @@ class NativePropagation:
             from native_wrench import physical_to_native_wrench
             from types import SimpleNamespace
             target_force,target_torque=self.model.physical_payload_wrench
-            self.model.ext_force,self.model.ext_torque=physical_to_native_wrench(SimpleNamespace(model=self.model,state=x),target_force,target_torque)
+            self.model.ext_force,self.model.ext_torque=physical_to_native_wrench(SimpleNamespace(model=self.model,state=x),target_force,target_torque,air=getattr(self.model,'air_force',None))
         f=self.model.hybrid_cooperative_rigidbody_pl_transportationEOM
         f(t,x)
-        return f(t,x)
+        dx=f(t,x)
+        if getattr(self.model,'air_force',None) is not None:
+            dx.reshape(-1,13)[1:,3:6]+=self.model.air_acceleration
+        return dx
 
     def metadata(self):
         return {'积分器':'RotorTM原生协同推进段 / scipy.integrate.solve_ivp / RK23',

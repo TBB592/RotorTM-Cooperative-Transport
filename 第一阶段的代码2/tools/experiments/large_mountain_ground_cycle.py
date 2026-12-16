@@ -22,10 +22,11 @@ from research_experiment import make_actuators
 
 ROUTE=CODE/'参数设置'/'运输任务'/'山地圆柱运输任务.json'
 FEEDBACK_CONFIG=CODE/'参数设置'/'大机全程非理想参数.json'
-CONDITIONS=('ideal','noise','noise_delay','noise_delay_actuator')
+UNIFIED=CODE/'参数设置'/'山地统一实验.json'
+CONDITIONS=('ideal','noise','delay','actuator','noise_delay','noise_actuator','delay_actuator','noise_delay_actuator')
 DEFAULT_CONDITION='noise_delay_actuator'
 DEFAULT_SEED=6100
-TAKEOFF_CONTROLLERS=('baseline','actuator_matched')
+TAKEOFF_CONTROLLERS=('baseline','actuator_matched','formation')
 PAD_THICKNESS=.12
 TARGET_XY_ERROR=.20
 NAMES_PHASES=('出发坪承重','三机起飞与吊起','APF 山地运输','箱体下降交付','三机降落','接触降推力','落地静止')
@@ -135,22 +136,41 @@ def stop_snapshot(mj,model,data,bodies,states,normal,tensions,tilt,other,phase,f
             '有效物理接触':contacts}
 
 
-def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeoff_controller='baseline'):
-    sensor_cfg=json.loads(FEEDBACK_CONFIG.read_text(encoding='utf-8'))
-    nonideal=condition!='ideal'
-    with_delay=condition in ('noise_delay','noise_delay_actuator')
+def face_drag(axes,box,flow,density,cd):
+    """Independent projected-area calculation using the three MuJoCo body axes."""
+    speed=np.linalg.norm(flow)
+    if speed==0:return np.zeros(3)
+    direction=flow/speed
+    area=np.prod(box)*np.sum(np.abs(direction@axes)/box)
+    return direction*(.5*density*speed**2*cd*area)
+
+
+def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeoff_controller='baseline', *, atmosphere='gust'):
+    independent=takeoff_controller=='formation'
+    sensor_cfg=json.loads((UNIFIED if independent else FEEDBACK_CONFIG).read_text(encoding='utf-8'))
+    if condition not in CONDITIONS:raise ValueError('无效工况')
+    noisy='noise' in condition
+    nonideal=noisy or 'delay' in condition
+    with_delay='delay' in condition
     sensor=MountainFeedback(condition='local_imu_delay' if nonideal else 'ideal', seed=seed,
                             dt=CONTROLLER_DT, delay=sensor_cfg['通信时延_秒'] if with_delay else 0.,
-                            position_std=sensor_cfg['位置标准差_米'],
-                            velocity_std=sensor_cfg['速度标准差_米每秒'],
-                            attitude_std_deg=sensor_cfg['姿态标准差_度'],
-                            angular_rate_std=sensor_cfg['角速度标准差_弧度每秒'])
+                            position_std=sensor_cfg['位置标准差_米'] if noisy else 0.,
+                            velocity_std=sensor_cfg['速度标准差_米每秒'] if noisy else 0.,
+                            attitude_std_deg=sensor_cfg['姿态标准差_度'] if noisy else 0.,
+                            angular_rate_std=sensor_cfg['角速度标准差_弧度每秒'] if noisy else 0.)
     gate_tau=float(sensor_cfg['阶段速度低通时间常数_秒'])
     if nonideal and (not np.isfinite(gate_tau) or gate_tau<=0):
         raise ValueError('阶段速度低通时间常数必须为有限正数')
 
-    payload,aircraft=load_parameters(PROFILE)
+    from mountain_profile import independent_parameters,check_baseline
+    from mountain_formation import geometry,formation_control
+    from mountain_physics import set_drag
+    payload,aircraft=(independent_parameters if independent else load_parameters)(PROFILE)
+    baseline=check_baseline(PROFILE,sensor_cfg,payload,aircraft) if independent else None
     mission,env=make_mountain_mission(json.loads(ROUTE.read_text(encoding='utf-8')))
+    if atmosphere not in ('gust','calm','vacuum') or (not independent and atmosphere!='gust'):
+        raise ValueError('大气对照仅适用于独立山地实验')
+    if independent:set_drag(env,sensor_cfg)
     cfg=json.loads(PROFILE.read_text(encoding='utf-8'))
     if mission.summary().get('山脚绕障算法')!='APF':
         raise ValueError('该候选仅运行当前已明确配置人工势场的任务')
@@ -169,7 +189,8 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
     sx,sy=np.meshgrid(np.linspace(-7,7,29)+start_p[0],np.linspace(-7,7,29)+start_p[1])
     launch_surface=float(np.max(height(np.stack([sx,sy],axis=-1),env.terrain)))+.02
     summit_surface=float(env.config['山顶交付区']['地面高度_米'])+.02
-    hover,_=hover_configuration(payload.rho_vec_list,payload.cable_length,payload.mass,
+    if independent: hover,bias=geometry(payload)
+    else: hover,_=hover_configuration(payload.rho_vec_list,payload.cable_length,payload.mass,
         [c.mass for c in aircraft],cfg['几何']['名义绳索张开角_度'],payload.grav)
     radials=payload.rho_vec_list[:2].T.copy();radials/=np.linalg.norm(radials,axis=1)[:,None]
     pad_xy=4.*radials
@@ -188,22 +209,28 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
     geoms=[model.geom(n).id for n in NAMES]
     launch_id=model.geom('launch_pad').id
     summit_id=model.geom('summit_pad').id
-    policy=ControlPolicy('spread_integral',payload,aircraft)
+    policy=None if independent else ControlPolicy('spread_integral',payload,aircraft)
     actuators=(make_actuators(sensor_cfg['执行器'],payload,aircraft,np.zeros(len(aircraft)))
-               if condition=='noise_delay_actuator' else None)
+               if 'actuator' in condition else None)
     if takeoff_controller not in TAKEOFF_CONTROLLERS:
         raise ValueError('未知起飞控制器')
-    use_matched_takeoff=takeoff_controller=='actuator_matched'
-    if use_matched_takeoff and actuators is None:
+    use_matched_takeoff=independent or takeoff_controller=='actuator_matched'
+    if not independent and use_matched_takeoff and actuators is None:
         raise ValueError('执行器匹配起飞要求启用执行器联合工况')
-    takeoff_craft=actuator_matched_craft(aircraft,actuators.tau) if use_matched_takeoff else aircraft
+    takeoff_craft=actuator_matched_craft(aircraft,sensor_cfg['执行器']['时间常数_秒']) if use_matched_takeoff else aircraft
     out=new_run_directory(CODE.parent/'数据','大机山地起降',publish=False)
+    if independent:
+        import project_paths
+        for file in ('large_mountain_ground_cycle.py','large_ground_cycle.py','mountain_formation.py','mountain_profile.py',
+                     'mountain_feedback.py','actuator_dynamics.py','research_experiment.py','mountain_mission.py',
+                     'corridor_environment.py','mountain_physics.py','wind_course.py','artificial_potential.py'):
+            (out/file).write_bytes(project_paths.source_file(file).read_bytes())
     (out/'模型.xml').write_text(xml,encoding='utf-8')
     (out/'输入参数.json').write_text(json.dumps({
         '物理引擎':'MuJoCo '+mj.__version__,'路线快照':mission.summary(),
         '参数快照':cfg,'出发坪表面_米':launch_surface,'山顶坪表面_米':summit_surface,
         '物理步_秒':DT,'控制步_秒':CONTROLLER_DT,'源码SHA256':sha256(Path(__file__).read_bytes()).hexdigest(),
-        '控制':'空中使用项目原spread_integral，起降使用独立位置与姿态控制并显式补偿模拟绳力',
+        '大气':atmosphere,'统一基准':baseline,'控制':'独立编队位置反馈和静载均分，起降使用执行器匹配增益' if independent else '空中使用项目原spread_integral，起降使用独立位置与姿态控制并显式补偿模拟绳力',
         '工况':condition,'随机种子':seed,'位置姿态反馈模型':sensor.configuration(),'非理想参数来源':sensor_cfg,
         '起飞控制器':takeoff_controller,
         '起飞机体增益':[{'位置比例':(a.Kp if use_matched_takeoff else 4.*np.eye(3)).tolist(),
@@ -228,6 +255,7 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
     smallest_margin=np.full(4,np.inf)
     failure=None;finish=False;thrust_clip=0;min_dist=np.inf;wind_max=0.;wind_distance=0.;wind_prev=None
     max_lift=np.zeros(4);max_tilt=np.zeros(4)
+    air=[]
     for step in range(int((mission.duration+120.)/CONTROLLER_DT)):
         mj.mj_forward(model,data)
         t=float(data.time)
@@ -327,12 +355,25 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
         local=t-start
         smooth_tension+=(-np.expm1(-CONTROLLER_DT/.12))*(tensions-smooth_tension)
         force_wind=np.zeros(3);moment_wind=np.zeros(3)
+        if independent:
+            flow=np.zeros(3)
+            if atmosphere=='gust':
+                flow,moment_wind=env.wrench(pos[0],local,velocity_field=True)
+            if atmosphere!='vacuum':
+                density=env.config['廊道扰动']['随机阵风']['空气密度_千克每立方米']
+                force_wind=face_drag(data.xmat[bodies[0]].reshape(3,3),box,flow-vel[0],density,env.drag_coefficient)
         try:
             if phase==2:
-                request,torque=policy.command(observed.ravel(),mission,local,round(local/CONTROLLER_DT))
-                force_wind,moment_wind=env.wrench(pos[0],local)
+                ref=mission.sample(local)
+                if independent:
+                    request,torque=formation_control(observed,payload,takeoff_craft,hover,bias,ref,packet.time-packet.source_time)
+                else:
+                    request,torque=policy.command(observed.ravel(),mission,local,round(local/CONTROLLER_DT))
+                    force_wind,moment_wind=env.wrench(pos[0],local)
+                    flow=force_wind
+                air.append([local,np.linalg.norm(pos[0]-ref[0]),speed[0],tilt[0],*tensions,np.linalg.norm(force_wind),*ref[0],np.linalg.norm(states[0,10:]),max(vel[1:,2]),min(vel[1:,2]),max(np.linalg.norm(vel[1:,:2],axis=1))])
                 wind_max=max(wind_max,float(np.linalg.norm(force_wind)))
-                if np.linalg.norm(force_wind)>1e-9:
+                if np.linalg.norm(flow)>1e-9:
                     if wind_prev is not None:
                         wind_distance+=float(np.linalg.norm(pos[0]-wind_prev))
                     wind_prev=pos[0].copy()
@@ -348,7 +389,7 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
                     horizontal_weight=(landing_factor-landing.floor)/(1.-landing.floor)
                     if phase==5:
                         scale=scale*max(0.,1.-local/1.5)
-                matched_phase=phase==1 and use_matched_takeoff
+                matched_phase=independent or (phase==1 and use_matched_takeoff)
                 craft=takeoff_craft if matched_phase else aircraft
                 request,torque=controls_from_feedback(observed,payload.rho_vec_list,craft,target,v,a,
                     smooth_tension,scale,horizontal_weight=horizontal_weight,use_craft_position_gains=matched_phase)
@@ -364,7 +405,7 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
         if actuators is not None:
             moment_clip+=int(np.any(np.abs(torque)>actuators.mlimits+1e-8))
             applied,torque=actuators.step(request,torque,CONTROLLER_DT,t)
-        if phase==2:
+        if phase==2 and policy is not None:
             policy.previous_saturation=did_clip or (actuators is not None and actuators.saturated)
             policy.notify_applied(applied)
         rows.append([t,phase,*pos.ravel(),*normal,*tensions,*data.ten_length,*applied,*tilt,distance,*speed,*force_wind,
@@ -424,7 +465,25 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
     }
     if actuators is not None:
         checks['无聚合力矩硬裁剪']=moment_clip==0
-    result={'通过':all(checks.values()),'各项':checks,'异常':failure,'事件':events,
+    stats={}
+    if air:
+        a=np.asarray(air)
+        np.savetxt(out/'吊运段.csv',a,delimiter=',',comments='',header='运输秒,位置误差米,实际速度米每秒,箱体倾角度,绳1牛,绳2牛,绳3牛,箱体气动力牛,参考X米,参考Y米,参考Z米,箱体角速率弧度每秒,最大上升速度米每秒,最低垂向速度米每秒,最大水平速度米每秒',encoding='utf-8-sig')
+        stats=dict(最大位置误差_米=float(max(a[:,1])),箱体角速率峰值_度每秒=float(np.degrees(max(a[:,11]))),
+                   单机最高上升速度=float(max(a[:,12])),单机最高下降速度=float(-min(a[:,13])),
+                   单机最高水平速度=float(max(a[:,14])),位置RMSE_米=float(np.sqrt(np.mean(a[:,1]**2))),峰值速度_米每秒=float(max(a[:,2])),
+                   箱体最大倾角_度=float(max(a[:,3])),三绳最低张力_牛=float(a[:,4:7].min()),
+                   三绳最高张力_牛=float(a[:,4:7].max()),最大箱体气动力_牛=float(max(a[:,7])))
+    if independent:
+        limits=env.speed_limits
+        checks['空中三绳持续受拉']=bool(air and stats['三绳最低张力_牛']>.5)
+        checks['单机速度在研究包络内']=bool(air and stats['单机最高上升速度']<=limits['上升'] and stats['单机最高下降速度']<=limits['下降'] and stats['单机最高水平速度']<=limits['水平'])
+        checks['箱体实际速度在上限内']=bool(air and stats['峰值速度_米每秒']<=env.config['速度上限_米每秒'])
+    contact_ok=all(checks.values())
+    if independent:
+        checks['空中最大位置误差不超0.5米']=bool(air and stats['最大位置误差_米']<=.5)
+    result={'起降运输流程通过':contact_ok,'大气':atmosphere,'执行器限速周期数':actuators.rate_count if actuators else None,
+        '另核空中最大误差不超0.5米':bool(air and stats['最大位置误差_米']<=.5),'吊运段':stats,'通过':all(checks.values()),'各项':checks,'异常':failure,'事件':events,
         '工况':condition,'种子':seed,'停止阶段':NAMES_PHASES[phase],'起飞控制器':takeoff_controller,
         '聚合力矩硬裁剪周期数':moment_clip if actuators is not None else None,
         '单机接触渐减':not legacy_touchdown,
@@ -438,7 +497,7 @@ def integrated_run(mj, condition='ideal', seed=0, legacy_touchdown=False, takeof
 
         '各体峰值倾角_度':max_tilt.tolist(),'各体相对出发峰值升高_米':max_lift.tolist(),
         '末秒平均地面反力_牛':last[:,14:18].mean(axis=0).tolist() if len(last) else None,
-        '风区非零外力轨迹长度估计_米':wind_distance,'峰值风力_牛':wind_max,
+        '风区非零外力轨迹长度估计_米':wind_distance,'峰值箱体外力_牛':wind_max,
         '总推力裁剪周期数':thrust_clip,'状态顺序':dict(enumerate(NAMES_PHASES)),
         '任务采样数':len(rows),'最后时间_秒':float(data.time)}
     (out/'结果摘要.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
@@ -503,7 +562,7 @@ def main():
     ap.add_argument('--condition',choices=CONDITIONS,default=DEFAULT_CONDITION,help='默认在同一任务中启用测量噪声、时延和执行器响应')
     ap.add_argument('--seed',type=int,default=DEFAULT_SEED)
     ap.add_argument('--legacy-touchdown',action='store_true',help='复现未采用单机接触渐减的对照')
-    ap.add_argument('--takeoff-controller',choices=TAKEOFF_CONTROLLERS,default='baseline',help='显式选择执行器匹配起飞候选')
+    ap.add_argument('--takeoff-controller',choices=TAKEOFF_CONTROLLERS,default='formation',help='独立编队为默认，baseline与actuator_matched保留复现')
     args=ap.parse_args()
     import mujoco as mj
     if args.replay:

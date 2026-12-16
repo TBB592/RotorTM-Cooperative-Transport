@@ -9,6 +9,11 @@ if [ "${1:-current}" = current ]; then
   if [ "${3:-visual}" = headless ]; then options=(--headless); fi
   if [ "${3:-visual}" = replay ]; then options=(--headless --replay); fi
   if [ "${4:-default}" = nmpc ]; then options+=(--nmpc); fi
+  case "${4:-default}" in
+    preview) options+=(--wind-preview) ;;
+    calm) options+=(--air-calm) ;;
+    strong) options+=(--air-strong) ;;
+  esac
   exec /root/rotortm-venv/bin/python "$script_dir/synchronous_scene.py" "${options[@]}"
 fi
 prefix="速度"

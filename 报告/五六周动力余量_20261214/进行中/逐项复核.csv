@@ -1,0 +1,4 @@
+﻿工况,复核通过,复核不符项,上游源码固定,控制快照完整,动力基准固定,周期正确,控制对齐,物理输出对齐,已下发力矩合规,原始推力合规,到达前严格前进,时延同步,执行响应,姿态预算复算,分配同步,最终推力重建,余量重建,预测张力保护,快照符合冻结版本,种子与完整配置,执行器裁剪复算,优化输出下发,控制预留达标,分配方向,丢包时段逐绳复算,通道失效时段逐绳复算,失效不累积
+留出1,True,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True
+留出3,True,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True
+留出6,True,,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True,True

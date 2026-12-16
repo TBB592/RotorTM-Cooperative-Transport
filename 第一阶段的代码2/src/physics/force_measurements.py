@@ -24,7 +24,12 @@ class SimulatedLoadCells:
    k=13*(i+1);R=utilslib.QuatToRot(x[k+6:k+10])
    f=R@np.array([0.,0.,plant.model.uav_F[i]])-u.mass*(dx[k+3:k+6]+[0,0,u.grav]);truth.append(f)
    valid.append(not bool(plant.model.cable_is_slack[i]))
-  truth=np.asarray(truth);measured=truth+self.rng.normal(0,self.noise,truth.shape)
+  truth=np.asarray(truth)
+  # Subtract only the cable constraint in the UAV balance. Air loads on
+  # the UAV and its line endpoint must not be aliased into axial tension.
+  if getattr(plant.model,'air_force',None) is not None:truth+=plant.model.air_force
+  self.truth=truth.copy()
+  measured=truth+self.rng.normal(0,self.noise,truth.shape)
   norm=np.linalg.norm(measured,axis=1)
   valid=np.asarray(valid)&np.isfinite(measured).all(axis=1)&(norm>=self.minimum)&(norm<=self.range)
   self.rows.append([clock,*truth.ravel(),*measured.ravel(),*valid.astype(int)])

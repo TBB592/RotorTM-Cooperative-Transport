@@ -73,7 +73,7 @@ def plan_3d(start,goal,obstacles,envelope,resolution,bounds,extra_clear=None):
 
 class CorridorEnvironment:
  def __init__(self,config):self.config=config;self.obstacles=config['障碍包围盒_米'];self.records=[]
- def wrench(self,position,t):
+ def wrench(self,position,t,*,velocity_field=False):
   s=self.config.get('廊道扰动',{});lo,hi=np.asarray(s.get('区域_米',[[0,0,0],[0,0,0]]),float);p=np.asarray(position)
   edge=float(np.min(np.r_[p-lo,hi-p]));u=np.clip(edge/s.get('过渡距离_米',1.),0.,1.);gate=u*u*(3-2*u)
   gust=s.get('随机阵风')
@@ -86,8 +86,9 @@ class CorridorEnvironment:
     random=np.random.default_rng([int(gust['种子']),index])
     if '风速范围_米每秒' in gust:
      speed=random.uniform(*gust['风速范围_米每秒'])
-     magnitude=.5*gust['空气密度_千克每立方米']*gust['等效阻力面积_平方米']*speed**2
+     magnitude=speed if velocity_field else .5*gust['空气密度_千克每立方米']*gust['等效阻力面积_平方米']*speed**2
     else:
+     if velocity_field:raise ValueError('阻力模型需要风速输入')
      magnitude=random.uniform(*gust['力幅值范围_牛'])
     angle=np.deg2rad(random.uniform(55.,125.))
     return magnitude*np.array([np.cos(angle),np.sin(angle),0.])
@@ -97,9 +98,16 @@ class CorridorEnvironment:
   return gate*(1+.2*np.sin(2*np.pi*.3*t))*np.asarray(s.get('外力世界系_牛',[0,0,0])),gate*np.asarray(s.get('外力矩机体系_牛米',[0,0,0]))
  def apply(self,plant,t):
   from native_wrench import physical_to_native_wrench
-  f,m=self.wrench(plant.state[:3],t)
+  plant.model.air_force=None
+  if hasattr(self,'air'):
+   f,m,plant.model.air_force=self.air.evaluate(plant.state,t,plant.model.pl_params,plant.model.cable_is_slack)
+  elif hasattr(self,'drag_coefficient'):
+   from mountain_physics import payload_wrench
+   f,m,_=payload_wrench(self,plant.state[:13],t,plant.model.pl_params.vehicle_geometry)
+  else:
+   f,m=self.wrench(plant.state[:3],t)
   plant.model.physical_payload_wrench=(f.copy(),m.copy())
-  plant.model.ext_force,plant.model.ext_torque=physical_to_native_wrench(plant,f,m)
+  plant.model.ext_force,plant.model.ext_torque=physical_to_native_wrench(plant,f,m,air=plant.model.air_force)
   return f,m
  def collision(self,x,p,uav_radius,box_radius):
   from scipy.spatial.transform import Rotation

@@ -1,0 +1,32 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>从解压到复现</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.75 "Microsoft YaHei",sans-serif;color:#172f43;margin:0;background:#f3f6f6}
+main{max-width:1120px;padding:3vw 4vw 70px;margin:auto;background:white;min-height:100vh}header{letter-spacing:2px;color:#126d63;font-size:14px;border-bottom:2px solid #11715c;padding:10px 0}
+h1{font-size:clamp(24px,3vw,36px);line-height:1.35;margin:26px 0 18px}h2{font-size:21px;margin:32px 0 10px}
+h3{font-size:18px}a{color:#076f66;text-underline-offset:4px}img{width:100%;height:auto}code,pre{background:#f4f6f7;white-space:pre-wrap;overflow-wrap:anywhere}
+nav{display:flex;flex-wrap:wrap;gap:10px}nav a{background:#0a655a;color:white;padding:10px 18px;text-decoration:none;border-radius:4px}
+table{width:100%;border-collapse:collapse;font-size:14px}th{background:#e5efee;text-align:left}td,th{padding:9px;border-bottom:1px solid #dce6e7}tr:hover{background:#f4fafa}
+small{color:#516476}.bad{color:#9d371f}.ok{color:#10685b}blockquote{border-left:4px solid #c88828;padding:9px 20px;margin:18px 0;background:#fff8eb}
+section{overflow:auto}li{margin:8px 0}footer{font-size:14px;color:#536a7a;border-top:1px solid #d1dcdf;margin-top:30px;padding-top:16px}
+</style><main><header>空中合力　 /　 三机协同吊运研究　 /　 2026.12.15</header><h1>从解压到复现</h1>
+<p><a href="../00_从这里开始.html">返回首页</a></p>
+<h3>1　先查看原结果</h3>
+<p>解压到较短的目录，例如 D:/三机研究。要先完整下载仓库并解压。双击中文首页即可查看两份报告、参数以及逐次回放，不需要安装 ROS 或 Python。复现实验需要 Python。保留各文件夹的相对位置，建议在解压目录的副本中做修改。</p>
+<h3>2　核对运行环境</h3>
+<p>测试环境为 Windows，64 位 Python 3.13.9。下列命令在解压后包含中文首页的目录内用 PowerShell 运行。使用独立虚拟环境可避免更改原有项目。首次安装依赖需要联网。已有同版本环境时，可直接用该环境的 python 执行检查脚本。</p>
+<pre><code class="language-powershell">python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r .\04_复现指南\环境依赖.txt
+.\.venv\Scripts\python.exe -B .\04_复现指南\检查环境.py
+</code></pre>
+<p>环境检查核对冻结指纹、程序导入和 8 项控制器单元测试，不会启动仿真。冻结 E10 的合并入口增加了两个 E11 专用分支，校验程序同时核对合并后和移除两处分支后的摘要。</p>
+<h3>3　按需要单独运行</h3>
+<pre><code class="language-powershell">.\.venv\Scripts\python.exe -B .\04_复现指南\运行试验.py 普通风廊
+.\.venv\Scripts\python.exe -B .\04_复现指南\运行试验.py 原测力失效
+.\.venv\Scripts\python.exe -B .\04_复现指南\运行试验.py 容错测力失效
+</code></pre>
+<p>第一条是 E10 开发组 6100 / 7241，预期完成，峰值约 0.238 m。第二条是同一风场的 E10 第 2 绳失效示例，预期触发机距保护，程序会以非零状态退出。第三条是同样故障下的 E11 候选。仿真为离线批处理，不会打开飞行窗口，单次可能需要数分钟。结果写到“仓库根目录/数据/05_其他实验”下相应组的第 0001 次目录，可查看“阶段统一验收.json”“山地运输回放.html”“中文采样数据.csv”。完成标志与满足全部约束要分开核对。</p>
+<h3>4　全组复算</h3>
+<p>将最后一个参数换成“全部容错”或“全部协同”可分别运行八组容错或五十一组协同试验和后处理。串行运行可能持续数小时，建议预留 10 GB 磁盘空间。任务中止也是研究结果，会保留首轮记录并跳过已有完整首轮。批处理中若有失败任务，入口可能返回非零，检查日志和验收表判断是实验失败还是程序异常。独立重跑请使用新的解压副本。</p>
+<h3>文件范围</h3>
+<p>“02_实验与回放”是交接时的固定记录。汇总表内的原始记录字段沿用开发机相对路径，查看包内文件请使用<a href="../02_实验与回放/试验索引.html">逐次索引</a>。包内提供首轮回放、验收、参数、汇总及复现所需的历史基准表。大体积逐周期日志留在原工作区，可以重新运行生成。开发航段的历史试验输出保存在研究说明附录，不包含冷启动筛查所需的全部旧状态。论文及开源许可请按对应来源核对。</p>
+<p>本包包括 Windows 离线模拟入口、代码二研究所用核心模块和固定 RotorTM 源码。Python 模块和上游接口保持原名。历史工具不都属于主复现实验，其单独依赖未打包。ROS 运行、WSL 配置、硬件部署和实时性不在本次验证范围。</p><footer>代码二　 ·　 RotorTM 固定上游版本 7c70274c0017　 ·　 仿真研究，尚未通过阶段验收</footer></main></html>
