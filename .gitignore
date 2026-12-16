@@ -1,3 +1,9 @@
+# Local simulation output. Tracked reference data remain versioned.
+/数据/05_其他实验/**/第*次_*/
+/数据/05_其他实验/交接复现检查_*/
+/数据/.简洁目录.lock*
+/报告/**/*.zip
+/第一阶段的代码2/tmp????????/
 __pycache__/
 *.py[cod]
 .pytest_cache/
