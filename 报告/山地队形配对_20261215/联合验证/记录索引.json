@@ -1,0 +1,435 @@
+{
+  "模块SHA256": {
+    "large_mountain_ground_cycle.py": "1b66aeef6044d6c6a4198b757d6a14f5e31f118a92a2d9b990a6b04c3d65be92",
+    "mountain_sensitivity.py": "92da67bf3d57370cc6aeaac653b356e2882a540d509bb6b5b77d231f61ab7eb8",
+    "large_ground_cycle.py": "f52d34ced6105cc8835a7892611d7bf35f52db53d091ff585f8104c7f3d89d6a",
+    "mountain_feedback.py": "eed08ba653db12105500c752a95ff484a1e287992a6273a1dfb4538a1d7c5ab7",
+    "actuator_dynamics.py": "d8a70450afca7ef9d1ece8e99718ab5c172b3f922fe951d12194f340952e3751",
+    "mountain_mission.py": "5b34eff813892af48c46744e5af846f0b85900342f5e3a031df4171077c6c6cc",
+    "spread_formation.py": "5e9f34ffd6abc67ad3573da0f05ef4552e2019db455029ac6d54a5dbb218f41d",
+    "constrained_allocation.py": "b9cbc448b720dbe16594327abaeaa413069cf056014e6ef16cb16795070a5f4a",
+    "mountain_formation.py": "43958e923c2dc0de44b12520e3d2b732fdfc57063f455432e6dc85fce1087e98"
+  },
+  "各次": {
+    "combined_6600_preview_matched": {
+      "目录": "数据/05_其他实验/独立停机复验/mtn-combined/第0012次_2026年12月15日_22时52分39秒",
+      "SHA256": {
+        "实际高度与力记录.png": "2331c18532196116877d0ab878b4b23980262c0a47043f3971f0fca20d060b32",
+        "山地连续接触原始记录.csv": "1ccf73e47524ddb7b303fb26e79ab595a637ff5fb0ff8e3614371d7ef945604b",
+        "执行器请求与实际.csv": "9a02d031d4ecceea52596fc77108b0c202d8e4a0d6c862dcb3a2222fe43ffb4e",
+        "模型.xml": "c14e848144b93d7ed51dbe11c5161742db48b1aee0cb53c421979f4626449f1e",
+        "积分姿态回放.npz": "331d0c78a574b9e8789d921ec49961c34e6ecf9afa59358e02a0d60c8881075e",
+        "结果摘要.json": "1d76389d2aac076fcdef4b35958e2e593ed040be4a8e9d8ce5a8d4299fb7c79e",
+        "绳力测量.csv": "8ad3b8d350b451d2446794fa4f127c2080103e165697a1ffe832a139bacbff59",
+        "输入参数.json": "b2db8ffd4254b81855932e92b7f98eae364e484a5c849657f9f0eda6f1f32772",
+        "飞控反馈采样.csv": "f9ba574be12d18bfef8eb7e06d8353f32ea1b947c575096c1c007fb9c57daf6b"
+      }
+    },
+    "combined_6601_preview_matched": {
+      "目录": "数据/05_其他实验/独立停机复验/mtn-combined/第0013次_2026年12月15日_22时52分39秒",
+      "SHA256": {
+        "实际高度与力记录.png": "b70cab2d559c6b32fed73cad02e74f47543ab57ee4455cc9c243319921783196",
+        "山地连续接触原始记录.csv": "decea2a55dda143d5ea2751c61b1648db1dc88dfa576085109a64204f043cb72",
+        "执行器请求与实际.csv": "0c303279a504b7c200990854281aaa0de718ab7e00a6da49027f536a7722000c",
+        "模型.xml": "c14e848144b93d7ed51dbe11c5161742db48b1aee0cb53c421979f4626449f1e",
+        "积分姿态回放.npz": "a30c4e7879cc187d0ad9bc4a9c5e1ccadb3f48d2773fd7541cfe0a4d1cc6bdc3",
+        "结果摘要.json": "1b9c53c3af9d7dd443d8c9dcc13469a96fc0ce9291e6fac06a129a4a825a159f",
+        "绳力测量.csv": "6703e3cc6d883bd460dea5cbb2b9e78cfabec6c6e0fb24e69e735500e36af776",
+        "输入参数.json": "05b7641c7a517517c4188ead722fd0ad4cb71f4bf94b421249cbc14ec6bf71ba",
+        "飞控反馈采样.csv": "e59b855c462e5a04119ab9c573a8b2c6b9a8fc399d3ce7e0a82216b1fa1c7267"
+      }
+    },
+    "combined_6602_preview_matched": {
+      "目录": "数据/05_其他实验/独立停机复验/mtn-combined/第0014次_2026年12月15日_22时54分26秒",
+      "SHA256": {
+        "实际高度与力记录.png": "b3d81d28d77d6e7d0455a19170f021fb691c37328de1ed2848113b7a8377a758",
+        "山地连续接触原始记录.csv": "c36b8042f3bab0307bd08390117d47787c96715253e604863bfc2d598d5e25ca",
+        "执行器请求与实际.csv": "58f5580af9ff4d490a5e4efc7256e9abba9ed07338902d8126864f90aee8077b",
+        "模型.xml": "c14e848144b93d7ed51dbe11c5161742db48b1aee0cb53c421979f4626449f1e",
+        "积分姿态回放.npz": "b96c0aaa3f9417b23dfa3d2b4d4008634e513e2725b7faddef9ff6c4932b3466",
+        "结果摘要.json": "aa38d90f14e889cb1e5a1dc47cfae0b3864a538d141578491b366280cefe9439",
+        "绳力测量.csv": "6a9d5e965b23eb1af36817fb3b1bd4da41c25347441168bf7fefa78eae091146",
+        "输入参数.json": "c92b77606de49fe90deb407f3b425b989cbe0c4969ee47035db5349ad2a116c3",
+        "飞控反馈采样.csv": "ea49453c658d0c028d8f6dd8494b496a1ef1655a5e1cc38b1f244e24a7d1baa2"
+      }
+    },
+    "combined_6603_preview_matched": {
+      "目录": "数据/05_其他实验/独立停机复验/mtn-combined/第0015次_2026年12月15日_22时54分35秒",
+      "SHA256": {
+        "实际高度与力记录.png": "01cbe6786c9d37b5a815df6e3570aaef07f0723f56eaa65ed83e1b91f0aeb45a",
+        "山地连续接触原始记录.csv": "f52e4df6de1e298c0d807809da7d7968b670ede0a025441f795c5a0919f87846",
+        "执行器请求与实际.csv": "a82d94ee4e4fbffacb1c51dc53a82ae9319ac3966395af6bea98b9bd5cff3ef0",
+        "模型.xml": "c14e848144b93d7ed51dbe11c5161742db48b1aee0cb53c421979f4626449f1e",
+        "积分姿态回放.npz": "e01eb2b128008902651a1786f0ae3e4a81a86e79c540ed90d206277e0157dc35",
+        "结果摘要.json": "cba8098e67b378448e16cbc40f2dc6a209ae5185172dbef72ebe727bd5614752",
+        "绳力测量.csv": "73488ed2ebc8342bd50c6c41a15f1edcaf3f59a0983c04445bab3873e5dac5b5",
+        "输入参数.json": "52550e9fcc41363ff060b006fd19b90bfe63ff64eb0ff393d3b9ddf4f2d73a1a",
+        "飞控反馈采样.csv": "de9646ec38a998115e972fe6b7da439c3d32e47c831f7282d9cad8b9093c2c44"
+      }
+    },
+    "combined_6604_preview_matched": {
+      "目录": "数据/05_其他实验/独立停机复验/mtn-combined/第0016次_2026年12月15日_22时55分22秒",
+      "SHA256": {
+        "实际高度与力记录.png": "84c6a8727d2d65f7f3e1d833cd823ef701617c92f68841abed38fd673448d2f1",
+        "山地连续接触原始记录.csv": "222ae23f0a98dc882f6929308113131de97e761d84ec3e1eef1abf574c62cbfc",
+        "执行器请求与实际.csv": "7bd5b9a09bd3506c78a88c30c237b588f9acb4291ec84dc0d950f5dda660a055",
+        "模型.xml": "c14e848144b93d7ed51dbe11c5161742db48b1aee0cb53c421979f4626449f1e",
+        "积分姿态回放.npz": "896cc6c5a26a62205519e5deaa92bd05d4c26bbb92dfc044d04e04a961c6708a",
+        "结果摘要.json": "0e835dde4a857a9e42535efbbfe253cfb6548d5987d6e05f852b4d9182e6d321",
+        "绳力测量.csv": "fbfb501d2d2f8b9f4249fe1067f373258e1e09667bccbb887b3f88fe8eeec925",
+        "输入参数.json": "1ac0caaf6ffc8bc17c678c5c40e4c239cf672e1578198846e8c482e9b585bf6c",
+        "飞控反馈采样.csv": "8e76f192c9d6702a16db99f98b4b4c86a6731a39e44e94f3b733cbcecf7360de"
+      }
+    },
+    "combined_6605_preview_matched": {
+      "目录": "数据/05_其他实验/独立停机复验/mtn-combined/第0017次_2026年12月15日_22时56分01秒",
+      "SHA256": {
+        "实际高度与力记录.png": "939be437a1e4dd05524f9592d46a4be7a2d42844f641b7a4a59ffc8b46ac12a0",
+        "山地连续接触原始记录.csv": "1d731e005b8d48a856f4677a7cb6c5c508e0abc4204d2224d1816624b3a0000b",
+        "执行器请求与实际.csv": "c3910569662f9dc4d03f369daea77b1c4a239063554417a5c13f1ddef40c7cd8",
+        "模型.xml": "c14e848144b93d7ed51dbe11c5161742db48b1aee0cb53c421979f4626449f1e",
+        "积分姿态回放.npz": "5c7f11da98d8cc31a9ac2bf4dbe889af2848eca9fc0876263af3e062117511f0",
+        "结果摘要.json": "296a27159a03f93986ec60bf4017813882bd9769932bdf9b0c82b6575d536a93",
+        "绳力测量.csv": "fc99d3c8f2e5efbb19c46213489ccbb3cee822de1c71934a3bb1e49a54bebc5d",
+        "输入参数.json": "b81f2fb1c57549224bfa8e5537fbdc162a5b4507c2be99ff4b1663ef67bbfd2a",
+        "飞控反馈采样.csv": "8a4495509b76be704b11cde8d31f5371b9931d0b448ed2f8dc8a16d096523c20"
+      }
+    },
+    "combined_6606_preview_matched": {
+      "目录": "数据/05_其他实验/独立停机复验/mtn-combined/第0018次_2026年12月15日_22时57分28秒",
+      "SHA256": {
+        "实际高度与力记录.png": "1b0e263f199747c77a211817d01386cbfbbc08be660cdfad44dc7cc1b4147948",
+        "山地连续接触原始记录.csv": "aa8028f6afd740a5aabb6fd41c4efebc210c8862be7d1d5f8a4ee997108b2a73",
+        "执行器请求与实际.csv": "33118c13687b7e0d9983482c5dba7cbd8576f797a2b300819f159637fe50750f",
+        "模型.xml": "c14e848144b93d7ed51dbe11c5161742db48b1aee0cb53c421979f4626449f1e",
+        "积分姿态回放.npz": "ba4cf16122001b6e0a25fe45dc4424a2bda3bb625b2b20f014354c1084af1959",
+        "结果摘要.json": "f5665dfed9bc1786de898d5de5533e9ef5c4e7bbda14d381c2ba46eea1ded1e1",
+        "绳力测量.csv": "de2dc5366db0622c0d69ab0deef219ffe8007b68bd8d0d2ab43663196b5b55f6",
+        "输入参数.json": "06f46862bcdd4615149c67463dc8e9df93f06ec4febdb5932eb57b5d6577ad2d",
+        "飞控反馈采样.csv": "671044ced4adf688ae231d86d90614fd54734a0d859bf1e47c7a52abff33921d"
+      }
+    },
+    "combined_6607_preview_matched": {
+      "目录": "数据/05_其他实验/独立停机复验/mtn-combined/第0019次_2026年12月15日_22时57分41秒",
+      "SHA256": {
+        "实际高度与力记录.png": "035445515a4cd0ad0739d61c37be60eef181788e8b8d5f9465627fcd64b974f5",
+        "山地连续接触原始记录.csv": "631b7d0b5b351e56c626939a8d29406a6c829241d00bf865d25605d2b680e614",
+        "执行器请求与实际.csv": "b4111eb6f4ce9b5961798f8b58ad459086e500fd0234e5305375fd37917d6fe2",
+        "模型.xml": "c14e848144b93d7ed51dbe11c5161742db48b1aee0cb53c421979f4626449f1e",
+        "积分姿态回放.npz": "780abb0a05f4f00e4b6da30ea622ce4209280f316897dcad22de48ef2230e33a",
+        "结果摘要.json": "21c94e08349a21ee3a6516f9ff859c05d7a2cab4e272418896590c5039dd3278",
+        "绳力测量.csv": "f95fc4d0a53e70cd58b98377daaa6b4aa539ed2f5ee026dac61637ac53a8a8db",
+        "输入参数.json": "90a8eb21b781b414b79f3ffb533a737b8c8822cc4aa5b524c1e5292dacd0a17d",
+        "飞控反馈采样.csv": "938c8b3bec42216a2e22e12299ac7642be83034c9b37c9ad8d5cf5c02eee7754"
+      }
+    },
+    "combined_6608_preview_matched": {
+      "目录": "数据/05_其他实验/独立停机复验/mtn-combined/第0020次_2026年12月15日_22时59分45秒",
+      "SHA256": {
+        "实际高度与力记录.png": "022c34bfb5a47de727ca921b85df2cb46abb15a5154968186a2b2d30744f7755",
+        "山地连续接触原始记录.csv": "73afa7aca82d6cc27967c4384fe4cea0fc044546203ad01e4ba01ed624259ac8",
+        "执行器请求与实际.csv": "ec326e82710471158bb50cee0de05dfe93360db7f913e7f2b60776c67d5bb253",
+        "模型.xml": "c14e848144b93d7ed51dbe11c5161742db48b1aee0cb53c421979f4626449f1e",
+        "积分姿态回放.npz": "ad9bf27b2e672f57cfb3e10aa62fdfb13942d3edc8ffc142dabcb3ce6fb3e22b",
+        "结果摘要.json": "bff6c82fc91e273bcaf8209741b47f8ae99ae1679afe424ee20d20349913f603",
+        "绳力测量.csv": "10d497f1bb2a1066c5135e875d5baa1f9700b5d4e4d84ff154bff945493b2c47",
+        "输入参数.json": "d743ab00bb8008796c4596ec98da6a19b61a8e8e574d166301fc97289dabfde8",
+        "飞控反馈采样.csv": "b7e510afd03a16504427573d4387e7367a798760f5f59c4f03cdf23364612a5e"
+      }
+    },
+    "combined_6609_preview_matched": {
+      "目录": "数据/05_其他实验/独立停机复验/mtn-combined/第0021次_2026年12月15日_22时59分47秒",
+      "SHA256": {
+        "实际高度与力记录.png": "a3700576fef25763096ee1c176dd39e7e5c152eb288ee9e0fd129d46d53e8fc0",
+        "山地连续接触原始记录.csv": "cff885210fb7eb9b99ca3acd8e0b919d7119d3413aa2ab70f501c917d7c0b802",
+        "执行器请求与实际.csv": "9195ac6f7151ef878c0ec2b5f393d6ca2c805b3298fa32c4ddf5d75782d79f1f",
+        "模型.xml": "c14e848144b93d7ed51dbe11c5161742db48b1aee0cb53c421979f4626449f1e",
+        "积分姿态回放.npz": "0887b4ee87475f7d7ec664e434ed7b5913550a0c3ee7bd2862c043f3eeafe897",
+        "结果摘要.json": "f062ccb41fb182a4bc34cc3a3286c30c0830b0aa7ead6f6b3429e67818421140",
+        "绳力测量.csv": "cccbcee27da61b15f69276cb42e70b0bd9ccb326fb559f38c2e5898fb2973abf",
+        "输入参数.json": "e151cca46ad230652a02eb1993f624b33218957ac124eccfe053c17c52aa8c8a",
+        "飞控反馈采样.csv": "24a91bbc0f0cc1df55bb2fc78154421110acdcef68048cfd229d2bc46eea5131"
+      }
+    },
+    "combined_6610_preview_matched": {
+      "目录": "数据/05_其他实验/独立停机复验/mtn-combined/第0022次_2026年12月15日_23时01分55秒",
+      "SHA256": {
+        "实际高度与力记录.png": "fe354a4c0cba9087811534cdf1304fe26acea702fddd52095d26363bfea54e1c",
+        "山地连续接触原始记录.csv": "2b75799721fd565f6e0c776fdd5012b9eb29d33bc71ae5b27080fbb24e43dfde",
+        "执行器请求与实际.csv": "0316decd4422b1afc7f8981e303824eb24a9dbdddbae32e410ef3ce474f30ae4",
+        "模型.xml": "c14e848144b93d7ed51dbe11c5161742db48b1aee0cb53c421979f4626449f1e",
+        "积分姿态回放.npz": "3257b147f580d9be2fb52c80cd89dec2bb2df7e6e27542b2560ec160ea561b6a",
+        "结果摘要.json": "59d9a0b39343b817c2bde70e27002dc69c8f160949a2b36c9191a49dd93364bd",
+        "绳力测量.csv": "45a2fbda1a875a3000294213b966e0f3cba1b55680ee4424766b4a889b10332f",
+        "输入参数.json": "c3f4eed2daf8166acfb2088b4ca5c0dd8762c15f54ea72d2132dd01ca196b5fd",
+        "飞控反馈采样.csv": "d5346c60db2fa1b392ae872adff5582705ff23a6e813b5de447e796529e970b8"
+      }
+    },
+    "combined_6611_preview_matched": {
+      "目录": "数据/05_其他实验/独立停机复验/mtn-combined/第0023次_2026年12月15日_23时02分49秒",
+      "SHA256": {
+        "实际高度与力记录.png": "a7f77e23118aa70c4a9d99e3aad22d2faa20c02b1f16dc87d6662e8184d1a780",
+        "山地连续接触原始记录.csv": "02930799e92a8c553ff73b428efb6b36c0c903541a00e4635e4d5add4494d15c",
+        "执行器请求与实际.csv": "a5d0dc54f9a0c70a262cec1ea4e6aa070b968b328065c65ae8240ad5596aee95",
+        "模型.xml": "c14e848144b93d7ed51dbe11c5161742db48b1aee0cb53c421979f4626449f1e",
+        "积分姿态回放.npz": "0314ef1acb9a5c01db135f595d7eeb3d6454b9f3c27cb3f6f2a006b2e0e0b725",
+        "结果摘要.json": "33a69949b5e1362b2459575b8fdaf1552becb7c47dd595e4c065d929b9bf0205",
+        "绳力测量.csv": "554f97b490f623ea19a4907fe69dfc49ef6217136b9288ae67b164dd58267a0a",
+        "输入参数.json": "33e39cad4698f46dc77d1b79cf7a7e3f8d47145511ff9e4d0002529b98ff8daf",
+        "飞控反馈采样.csv": "75b29957f5966a521e4db1fb08c0fa3f45ab64ac70145b71e401994630b60717"
+      }
+    },
+    "combined_6612_preview_matched": {
+      "目录": "数据/05_其他实验/独立停机复验/mtn-combined/第0024次_2026年12月15日_23时04分58秒",
+      "SHA256": {
+        "实际高度与力记录.png": "ff7d07918cadb4502c47a677fe30d7bf9b03ea4db061ef5424005bc6d67f3027",
+        "山地连续接触原始记录.csv": "09994f0907f638fab55fea62a98aa927bc05e5dd9bfdefdc652435195097f6a2",
+        "执行器请求与实际.csv": "cdfed85305f9913ffb45ecba0a9b80be0d5403ef8c61557fb4a81059976ba783",
+        "模型.xml": "c14e848144b93d7ed51dbe11c5161742db48b1aee0cb53c421979f4626449f1e",
+        "积分姿态回放.npz": "25ab3dc0be3d8086f1d7bb70b536063b104f08218ac59e388e41b2dd587813b5",
+        "结果摘要.json": "2ce9f3cddb90d8d8fb97bf2785d798a0c327548b4ed9eb0357b397ede1c1d99e",
+        "绳力测量.csv": "ce8775e65d845a38b9f6f9008a0904f201375c6aa65125f07ee82f9693a67f88",
+        "输入参数.json": "f1757fd4ed20e2fd2da715cf18653df3e645620b6820a53bca4d1f32132268d7",
+        "飞控反馈采样.csv": "5c39a4babdda1ba9784dd1417c99a029377d1bdb9b38d78b9282e89f33408f55"
+      }
+    },
+    "combined_6613_preview_matched": {
+      "目录": "数据/05_其他实验/独立停机复验/mtn-combined/第0025次_2026年12月15日_23时05分21秒",
+      "SHA256": {
+        "实际高度与力记录.png": "4a72312569b1cecd1502ff77adf8ad75f234e4509b13764c52256ea62840108c",
+        "山地连续接触原始记录.csv": "7a3c53309bc7518d9ea255fdb6e67e407d1bd13cd8c659e2a49555403ee18312",
+        "执行器请求与实际.csv": "e0cb494addfd96d94a0c95c9d9a1414791e3a842abcc3bf658e4b249ae34bf84",
+        "模型.xml": "c14e848144b93d7ed51dbe11c5161742db48b1aee0cb53c421979f4626449f1e",
+        "积分姿态回放.npz": "0f595b774e94637e9aaafb44821818d604c09a109ce6dbe2d4f828389f4455df",
+        "结果摘要.json": "f03231fb2e239bc122406ca42a63602101d319736da9965bafe250714223d07a",
+        "绳力测量.csv": "efa05e10edc8facbe441c7e5ef970c06bdcb05f29c30e44cb39a28120d4c1544",
+        "输入参数.json": "85be3fe182c05fb261a63d315e1a9c7bbb6d1b93e56f6b45fc7cfb861c01b46c",
+        "飞控反馈采样.csv": "db5bc5dddcaa1be4d890dae473a2b6abe7f94e28de9d693d3fdd09aa5e7ac1b2"
+      }
+    },
+    "combined_6614_preview_matched": {
+      "目录": "数据/05_其他实验/独立停机复验/mtn-combined/第0026次_2026年12月15日_23时08分19秒",
+      "SHA256": {
+        "实际高度与力记录.png": "48c4542170b14cef17a8a22894d988ac0877780c91355a12249af1a4ad1821f2",
+        "山地连续接触原始记录.csv": "7fd7fc5b180b748a8e9859ccf3d25e365c35ed5d49b970ab59823f39c91aeeef",
+        "执行器请求与实际.csv": "15915a8496e07671076148cdbee3644d9e8dc29aa6e670a8f5ea5c5791b370f4",
+        "模型.xml": "c14e848144b93d7ed51dbe11c5161742db48b1aee0cb53c421979f4626449f1e",
+        "积分姿态回放.npz": "dcff7a509965dfec407822d00b61315cfd16cea54c053d0930408c1a7952bc30",
+        "结果摘要.json": "485f09f64c9cf01ddd59d19110c6e19577ede262df2b1a4f83a341fca533f565",
+        "绳力测量.csv": "2e9329f50946f33d0e2d6590db544580887aff32e82a47e579c6010c96c47c95",
+        "输入参数.json": "63b297840e6806d9a87181c3a5b0614e37f25925b4c9cf3910af32b50ce53505",
+        "飞控反馈采样.csv": "d14fa05c3679e43efab1f323cede1c4ade2e0b5d165a861e3c3210a57301e650"
+      }
+    },
+    "combined_6615_preview_matched": {
+      "目录": "数据/05_其他实验/独立停机复验/mtn-combined/第0027次_2026年12月15日_23时08分21秒",
+      "SHA256": {
+        "实际高度与力记录.png": "8bcb266dfb5196a469ba48ce35ac1254feb8a081fcb04f5ac199529aabdfb09d",
+        "山地连续接触原始记录.csv": "3f08105096da42689be6a169131f1c9e2b5378726eaa4b97b98f2f1d43bfa6e0",
+        "执行器请求与实际.csv": "e5d449b63dafb239a614eb4207d66ce4427241aaece554aab029c8003d7f354a",
+        "模型.xml": "c14e848144b93d7ed51dbe11c5161742db48b1aee0cb53c421979f4626449f1e",
+        "积分姿态回放.npz": "5c17978a4bfe2e0c3eace72bafa84b3818103e6bed4ed60c1bc9e0ba36e2e5c9",
+        "结果摘要.json": "f29937be2b4a392883affc3124bbf0427215aea157a382ef41385a53237af04e",
+        "绳力测量.csv": "e09d98da28b3506e58d7eb3f96e1f3c68b887482a815769e875133e892961113",
+        "输入参数.json": "e6fb0f9f8710e84d6b4ebe21a08c0971077b36c3396c4f9dc10d28ccb2141beb",
+        "飞控反馈采样.csv": "8865f169e51396d587d0f6d6c6b9d12693d0342d29d0530138f228c01f149d91"
+      }
+    },
+    "combined_6616_preview_matched": {
+      "目录": "数据/05_其他实验/独立停机复验/mtn-combined/第0028次_2026年12月15日_23时11分39秒",
+      "SHA256": {
+        "实际高度与力记录.png": "eddecef94c22182a08d00c94832676af7a4961ab023651e16ed269e99a00715a",
+        "山地连续接触原始记录.csv": "1f7886052489e7e3997a2b6bb22ed6da0b435812e16e865f37f6bdff47feee83",
+        "执行器请求与实际.csv": "69db21b973197efa12c46961006143351d5a7ce4382ad87f422a7abe5309cb5c",
+        "模型.xml": "c14e848144b93d7ed51dbe11c5161742db48b1aee0cb53c421979f4626449f1e",
+        "积分姿态回放.npz": "2d11bb3b97bf5abfa21345a595a9c51b49d898cc8b041262dadcd76ffec99093",
+        "结果摘要.json": "ed7ddab5d529d74528408fde898a0f85d25d02cb9c87a506bfd1282c924b7578",
+        "绳力测量.csv": "d17ef1f79606be425aa83b53c5fcfacf2f198e734c9e3cfa3c5e287a5d52f26a",
+        "输入参数.json": "b7cf6aae27927507dd0c00160d2f742bfc07f3f2d643412922290339cec1c40b",
+        "飞控反馈采样.csv": "07c5b33923d8021ab964270b5f166c7ef1545a9fc2bbf9a7cc84465eddd4c7a3"
+      }
+    },
+    "combined_6617_preview_matched": {
+      "目录": "数据/05_其他实验/独立停机复验/mtn-combined/第0029次_2026年12月15日_23时11分39秒",
+      "SHA256": {
+        "实际高度与力记录.png": "cba3bf24820641d0a1a998cbb298d2e5475bdf3e0923910c7bea1c100c30c8fc",
+        "山地连续接触原始记录.csv": "7c08e4999fd060731e1313e07e74c4f6559ffca87ee6248863041885c27cef43",
+        "执行器请求与实际.csv": "874e8944c74c7c93923d6ac85adb71be1a90938d3a0c60b740439c74b6f93544",
+        "模型.xml": "c14e848144b93d7ed51dbe11c5161742db48b1aee0cb53c421979f4626449f1e",
+        "积分姿态回放.npz": "536c07341f3b6b5d96b66d87f94a39bf9b06e83aaca949a9d737617745a35678",
+        "结果摘要.json": "3a0391ee97fd66fc7237721d829763c020a188f4070c18fbeeff4ab74b112b42",
+        "绳力测量.csv": "445b1cf616d9e8a0d3d1591a6c190093e14a64b7c85c9f15519addabcc524f7f",
+        "输入参数.json": "7f76df2f875f3a720752f3acefe31a04673d0f1642280ce16d05a79769a9ebbe",
+        "飞控反馈采样.csv": "a63077429fe57c8a2ca6447f75f36617c746df8a30d47e8f8562fb31ba3f98fb"
+      }
+    },
+    "combined_6618_preview_matched": {
+      "目录": "数据/05_其他实验/独立停机复验/mtn-combined/第0030次_2026年12月15日_23时14分13秒",
+      "SHA256": {
+        "实际高度与力记录.png": "9720a37377c01417dfb2ae9c24aa91e3626483fb74f540ef242d4ed92eb573de",
+        "山地连续接触原始记录.csv": "ded2da7d9e64a7433130a56d6f450c265319e16b4b96fc910b145fbbede581c5",
+        "执行器请求与实际.csv": "15d3290153474cae0b0749b2f4f1334c7c658c76073e17e2a3537ece1470a3c2",
+        "模型.xml": "c14e848144b93d7ed51dbe11c5161742db48b1aee0cb53c421979f4626449f1e",
+        "积分姿态回放.npz": "3b919e70d6fe3af81b77b21197c815c21d0e8d838ccad8ac52d01061250f169a",
+        "结果摘要.json": "a03345824574e2ef68946b450b0aaa7ed0d335531ca89f979687e7128f18e042",
+        "绳力测量.csv": "0a51fa3b208b205910d411bdde6120cc8d428c2c33c01388be9b4f9d493f587c",
+        "输入参数.json": "1b2ef77efcc68a2386c81675f9032746cd25e1a78a988d9b20d2e3801dd9f342",
+        "飞控反馈采样.csv": "dcdfed0dc92220c00245546e47623bcbaa35a2c01076ac588f17f092ceb6a01d"
+      }
+    },
+    "combined_6619_preview_matched": {
+      "目录": "数据/05_其他实验/独立停机复验/mtn-combined/第0031次_2026年12月15日_23时15分01秒",
+      "SHA256": {
+        "实际高度与力记录.png": "cdaa0b4951a9df0bd4dd523ff95cf9855857d28187ef56f7bf3561d3cec14827",
+        "山地连续接触原始记录.csv": "4e7c6f9e2ad01136b2034b42acbe264648377d6d5aa281108eb2d0522b54944f",
+        "执行器请求与实际.csv": "dc778e835c19ea4f0b691d7e1ba94f70d87827f8f0ed991e2f399f53fe9edb8d",
+        "模型.xml": "c14e848144b93d7ed51dbe11c5161742db48b1aee0cb53c421979f4626449f1e",
+        "积分姿态回放.npz": "c4e67ae0ef69b2eda17e83d5ba49a9981b484d1d8fdd5401972f2960cef2c3c4",
+        "结果摘要.json": "bbe6fc009feeac004b72d6c0643a03b88dde550bdfd22e28f1cf5e8057e019f4",
+        "绳力测量.csv": "536bcafcaaf17daa8ef0b9ba81e556e3a16e632c8e13209d1745bd58a317fea5",
+        "输入参数.json": "52aa098dd622c8cb0fec7a36a86e68067f628062e6c2c293d999dae671a9cb56",
+        "飞控反馈采样.csv": "a0bd87d10bac582939b8058b86288b7fee2d7884a68017ed6d6b233b10662aee"
+      }
+    },
+    "combined_6620_preview_matched": {
+      "目录": "数据/05_其他实验/独立停机复验/mtn-combined/第0032次_2026年12月15日_23时16分47秒",
+      "SHA256": {
+        "实际高度与力记录.png": "681d2f950c1ec9d06255a56eefac777ee4a5f2b6c7db7ddda291238fae87ad97",
+        "山地连续接触原始记录.csv": "919315d1c873517055454df51a4c88b27e2c36299a9b09ae135f190693d18252",
+        "执行器请求与实际.csv": "af737c900f6345d5ad48fd9ec5d5834436b23a3672b2da38788361e3581924f1",
+        "模型.xml": "c14e848144b93d7ed51dbe11c5161742db48b1aee0cb53c421979f4626449f1e",
+        "积分姿态回放.npz": "ce992d16a1eb8f7067955a8fc768e3f25c1dd4c72e1c2dd665c1f5e917d482c9",
+        "结果摘要.json": "092a604fe618104b1950d06f88c1c04c2b015b44d83fd4bbc067c73f804bf943",
+        "绳力测量.csv": "e06978a5c228b5974015bce6526430f3ead97e61c226b3685722d3aef37e62c3",
+        "输入参数.json": "da4614b2a14c247cdfeb48a6e12388ea99c69ff302d4b9a5c3baad11c2c970c7",
+        "飞控反馈采样.csv": "e810de400e803196804385f6ca5760d7eac485a7e68541ff5274e0462ae1a07b"
+      }
+    },
+    "combined_6621_preview_matched": {
+      "目录": "数据/05_其他实验/独立停机复验/mtn-combined/第0033次_2026年12月15日_23时17分15秒",
+      "SHA256": {
+        "实际高度与力记录.png": "a02e8855801201e7b210269e152d9bd1b52933972ca0b78002d2f6ed04ffa046",
+        "山地连续接触原始记录.csv": "0a5886ea440bff65ab3e5db22aabda9fc6c98a94b0fe09f9593f47966a697c75",
+        "执行器请求与实际.csv": "b9e0408f4e4143fe352196ac80e3728c444512246995f7364accf122b0846529",
+        "模型.xml": "c14e848144b93d7ed51dbe11c5161742db48b1aee0cb53c421979f4626449f1e",
+        "积分姿态回放.npz": "d724c43f8166bd1a7be714bee03bf5805c747f9da2d63dde2317fa7ae9808259",
+        "结果摘要.json": "121fe8f8659897d64309d7a4506add794db23d3d1c3aba97fc5735547561ddb4",
+        "绳力测量.csv": "6eebc7ed81991e7abc4a15bc8792afed4f7103b3e96490fd3a7a85dc4357dd5d",
+        "输入参数.json": "b8edb16d52df5fadd713bcc4335842a77e666ad116a8eb8b0f252eb383144749",
+        "飞控反馈采样.csv": "cc57588b853c5acb98ad90fb8d3c428b66958db59bd0190d537d3b4cb8ba0161"
+      }
+    },
+    "combined_6622_preview_matched": {
+      "目录": "数据/05_其他实验/独立停机复验/mtn-combined/第0034次_2026年12月15日_23时19分20秒",
+      "SHA256": {
+        "实际高度与力记录.png": "da42c6f15ad25f185b8ccdf88ef863818ba14a6ea1df4f876ca8e879ed5aee91",
+        "山地连续接触原始记录.csv": "4172f46bcfcd972e12088a8c6f47e8364720383ab9a3ef29a8a3ecee4047e332",
+        "执行器请求与实际.csv": "042f52498179d7c3979a4d1f3a001ce65edd355e989efed7265127d6d80b74fa",
+        "模型.xml": "c14e848144b93d7ed51dbe11c5161742db48b1aee0cb53c421979f4626449f1e",
+        "积分姿态回放.npz": "ed7df5f534f1da23bbecad089940c8d950fd6e53df07bef279eee2e28f431bf3",
+        "结果摘要.json": "7e2019a6c8b15d3533f9bcab948ba37400655044f7f54987f0a0b06709af0b85",
+        "绳力测量.csv": "422880423f5aa39498d2c08b41aeb06520684409fb4a9d269586c8be2e6f98f6",
+        "输入参数.json": "4921fab707cc21ed7ed505bef1f84533f6b2b51a0013232ae0408dd552a1f0f7",
+        "飞控反馈采样.csv": "a24b9ac5f69b0c8942786c2a0c0a70f7ce65bd5cf596da8b6ead92885f74b46d"
+      }
+    },
+    "combined_6623_preview_matched": {
+      "目录": "数据/05_其他实验/独立停机复验/mtn-combined/第0035次_2026年12月15日_23时19分25秒",
+      "SHA256": {
+        "实际高度与力记录.png": "70f3e106773d2c55969fbe408db3726aa11f8fcee2b83135ef02b1429d326d47",
+        "山地连续接触原始记录.csv": "0fd89aab2bcf25d445d37f5b88e00a474a9c806ed07227b4372186289620195a",
+        "执行器请求与实际.csv": "ac93ea9ae6964af6e320acde78f648d758bad51fa46335cc584887594e360f97",
+        "模型.xml": "c14e848144b93d7ed51dbe11c5161742db48b1aee0cb53c421979f4626449f1e",
+        "积分姿态回放.npz": "188f1b9d602ea5f55453b62bfe387f3409103382935b8dc5a5771210a7dd5cb0",
+        "结果摘要.json": "55157c3f2389a0dc40239162b6833a039825d036cd3b6b29e0951b04f6a62195",
+        "绳力测量.csv": "34e19c00d634bd7a53c81dab5d2323ec67febb13921829922bed93501e4cdeee",
+        "输入参数.json": "3da17276127d3fef8c653d50e8d71e7a75c0c9d651e58471f25656a0c167d403",
+        "飞控反馈采样.csv": "0c9bd07e95034b3bb1711f19aa68f475fe89c8185d5ab47f16c25d987ea2e92e"
+      }
+    },
+    "combined_6624_preview_matched": {
+      "目录": "数据/05_其他实验/独立停机复验/mtn-combined/第0036次_2026年12月15日_23时21分19秒",
+      "SHA256": {
+        "实际高度与力记录.png": "738f0bfc5ae4b84a2f94f19c7b6db4c97104fffedbc5721653589dc20d359e33",
+        "山地连续接触原始记录.csv": "7e6804ff9f1978df8d28302dc50821fe559061468d2ad636b92bad1cf63531a1",
+        "执行器请求与实际.csv": "52871b61024b51b6250322a636d6e77716977076a6176911f53cf7325736ec05",
+        "模型.xml": "c14e848144b93d7ed51dbe11c5161742db48b1aee0cb53c421979f4626449f1e",
+        "积分姿态回放.npz": "301b7746ade37a2a7351dddaeccc332fba74c7c9232f4e37905110b0c431faa6",
+        "结果摘要.json": "dfe7f657abb10c835eb31527acb0a138122edc29bca166a9e171cdf2134b2c13",
+        "绳力测量.csv": "8d98d6f2f835055a12e1e4809ea62b7df4baa9cb7520275365d3102a498637ef",
+        "输入参数.json": "f787e20782a9d724fc4fbc69f949b392b49a34cab0709f34ea06ea7b137eb14e",
+        "飞控反馈采样.csv": "82077f138cae752fa88aa6ee5988eec4f0270538e8a93283a9bf8df2a230c71a"
+      }
+    },
+    "combined_6625_preview_matched": {
+      "目录": "数据/05_其他实验/独立停机复验/mtn-combined/第0037次_2026年12月15日_23时22分04秒",
+      "SHA256": {
+        "实际高度与力记录.png": "32961ca0811d5573dd138e8ebd51e8d6ef9d2b132dc1095063ae5fbaabef182e",
+        "山地连续接触原始记录.csv": "87f77c75dc1978a5e97282d8a5a24eda2a747f7541adfbcf74ee30bfbfe70fc7",
+        "执行器请求与实际.csv": "db35dca3589b5d3e96d5389f7569243cdebfdc45f448723d8899f981a481d194",
+        "模型.xml": "c14e848144b93d7ed51dbe11c5161742db48b1aee0cb53c421979f4626449f1e",
+        "积分姿态回放.npz": "50535801337b85791de47e457bc4191b6073e32f71f97bd1f2e07c606f948e1d",
+        "结果摘要.json": "390a0c6152211ade6fda299518213a68912c9a3adabcb6d170e8ff2c6d5bb0cc",
+        "绳力测量.csv": "b9d03cd106becb99dbf1eff3e86e7826d5c9367e8c194737e82068b38933d4d2",
+        "输入参数.json": "530eb8793ae80bfd28099437335578ffe8b08f9a2d5c21b03a7f376252bc4c28",
+        "飞控反馈采样.csv": "bac59244fd3561bba040a0a0aa21536cdff5ab690d4f97e1f51aee04dc0c58bf"
+      }
+    },
+    "combined_6626_preview_matched": {
+      "目录": "数据/05_其他实验/独立停机复验/mtn-combined/第0038次_2026年12月15日_23时25分09秒",
+      "SHA256": {
+        "实际高度与力记录.png": "511a6339f1d98d0f043f00c2ade81d1e02365f0178a5f10696be14aaf9208bea",
+        "山地连续接触原始记录.csv": "7bc830a55e605c1c06ba47f62dd42c1210e9f382d025a961beca57a4a2764481",
+        "执行器请求与实际.csv": "490b35cfe41ef6b63e95fa1e5f871e1ad8e16c45d731a0942a0029b8960566b7",
+        "模型.xml": "c14e848144b93d7ed51dbe11c5161742db48b1aee0cb53c421979f4626449f1e",
+        "积分姿态回放.npz": "25bf0086a50989d32561d3a6cef235aae195530947ef0599f43bb42349852038",
+        "结果摘要.json": "04eac7f4677badef9895166debf5892a9256bb0b4f3320375aaca8940d3842ea",
+        "绳力测量.csv": "d027a6b6da641252f5d42ffb5ff5f072911f3423a6cdf186cd9bab5d9a4abf23",
+        "输入参数.json": "4d8d3071f2c45a65084694c8dbe486708a7ce53e3ae5a5df752f0fa1d1dc7053",
+        "飞控反馈采样.csv": "bd29753152601f0b21c1ac3c8f09aef15e505b49576f335939660c62f70bef32"
+      }
+    },
+    "combined_6627_preview_matched": {
+      "目录": "数据/05_其他实验/独立停机复验/mtn-combined/第0039次_2026年12月15日_23时25分40秒",
+      "SHA256": {
+        "实际高度与力记录.png": "275b61bc7ae1afb227ca5fc3ebccc3f1bdb2a6d5bf86ae7a54612d4799b7fe92",
+        "山地连续接触原始记录.csv": "3f41861fcc81713f20c82468060a94481cad2ecbf2d0ddf57c79dca4e7b5e044",
+        "执行器请求与实际.csv": "a8124e90f97dfbe2581948f94e8430473a10b3109b82cf5370a64b5a59232f39",
+        "模型.xml": "c14e848144b93d7ed51dbe11c5161742db48b1aee0cb53c421979f4626449f1e",
+        "积分姿态回放.npz": "351e30f0a4d631b026842268db0ed7c5edcd52a8cad17840ef977925b53770b7",
+        "结果摘要.json": "0ef57045a65f53c8acf308c5e6d5aad166d1d55a627881627bf8cd26a061aaa5",
+        "绳力测量.csv": "58c8ec28196352ab0ef79992a8b7b1bc6c6cd961d25309ae18b36e5195c3fc0b",
+        "输入参数.json": "48f85a8b544d1d263d3e008da96d519cc0bfe8f728606fff97e553b6fba34952",
+        "飞控反馈采样.csv": "d8b4f95ef32eef9753665c566e36ab7c4d2277acf987bfdc7c87615eb83ec085"
+      }
+    },
+    "combined_6628_preview_matched": {
+      "目录": "数据/05_其他实验/独立停机复验/mtn-combined/第0040次_2026年12月15日_23时26分57秒",
+      "SHA256": {
+        "实际高度与力记录.png": "0aab7de8330ebfbfd5e173408a3402081fbdfb2e0b4673a5d880cc149694ca0d",
+        "山地连续接触原始记录.csv": "7a86bfc459095c41285ec8a3685327709170d6c009acb1ea503b4b28f414d13f",
+        "执行器请求与实际.csv": "ce4319be335bfdc6582dc2a3135798d4a91589e5e4c23b5cbd6806bcfcfbbd17",
+        "模型.xml": "c14e848144b93d7ed51dbe11c5161742db48b1aee0cb53c421979f4626449f1e",
+        "积分姿态回放.npz": "e41e07222805a5158955407a90df641b37a749c3b7b0b7fb599329bf814df842",
+        "结果摘要.json": "599eae7f5ca2dc8e1a34e73212ee03ba075b5cb1fe3d229d85e17918e1c6ad0a",
+        "绳力测量.csv": "c8251f44ccb45c988e298231e74730c3634be6000b25ff31860b1d63405a32f2",
+        "输入参数.json": "1dd2d5351a2a8a64d9668fa5bee460028aa312f19610f9604f8f49f443397ff1",
+        "飞控反馈采样.csv": "555fa7cd12b317df82467b70a82817506a3422889bda39ff7ace94556507b292"
+      }
+    },
+    "combined_6629_preview_matched": {
+      "目录": "数据/05_其他实验/独立停机复验/mtn-combined/第0041次_2026年12月15日_23时28分17秒",
+      "SHA256": {
+        "实际高度与力记录.png": "be5b84af32d3ff835aebd90ca2d1e8062150f4cd50cb7d737337625e91c16358",
+        "山地连续接触原始记录.csv": "2f4a83f57f28d243b54955073d83c03038e0b6c199697a2c5ae0f863c4258c73",
+        "执行器请求与实际.csv": "c3a6a69c85b461dbdd53faba55eefc4d631c0fcc05db7372f918b36a29d83e3f",
+        "模型.xml": "c14e848144b93d7ed51dbe11c5161742db48b1aee0cb53c421979f4626449f1e",
+        "积分姿态回放.npz": "6d018282258a6658202b025bb05a56dba93713d3b5b4e2f86e96f3f1219f5b14",
+        "结果摘要.json": "10f53e017bc18338f3a2df4b486e4c4f33428ba2a7469df394a1cbafe88833d0",
+        "绳力测量.csv": "a06d5597e4d3457455cdaed32299fa1e098ab22f206c0327c4231563d5d182de",
+        "输入参数.json": "5149d4c560e9cc826a1dfb54987f382dc7bfa02161f8b2063beaa69d1771a04b",
+        "飞控反馈采样.csv": "db0fa0a5c941a71c1abb2c47c3fd2847e539113448b7429d7d8423d3a0be5223"
+      }
+    }
+  }
+}
