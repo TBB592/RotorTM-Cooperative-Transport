@@ -1,0 +1,10 @@
+test_gap_or_new_channel_resets (test_persistent_bias.TestBiasConsensus.test_gap_or_new_channel_resets) ... ok
+test_no_adjustment_before_full_window (test_persistent_bias.TestBiasConsensus.test_no_adjustment_before_full_window) ... ok
+test_poor_gyro_keeps_baseline (test_persistent_bias.TestBiasConsensus.test_poor_gyro_keeps_baseline) ... ok
+test_raw_buffer_bounded (test_persistent_bias.TestBiasConsensus.test_raw_buffer_bounded) ... ok
+test_reject_resets_history (test_persistent_bias.TestBiasConsensus.test_reject_resets_history) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.025s
+
+OK

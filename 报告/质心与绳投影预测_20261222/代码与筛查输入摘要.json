@@ -1,0 +1,52 @@
+{
+  "Python": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:09:58) [MSC v.1929 64 bit (AMD64)]",
+  "平台": "Windows-11-10.0.26100-SP0",
+  "回归测试命令": "& $py -B -m pytest -q -rs -p no:cacheprovider tests/test_centroid_lead.py tests/test_centroid_plan.py tests/test_force_horizon.py tests/test_horizontal_prediction.py tests/test_impulse_budget.py tests/test_support_allocation.py tests/test_actuator_dynamics.py tests/test_mountain_feedback.py tests/test_blind_transport.py tests/test_wind_course.py",
+  "代码二": {
+    "tests\\test_centroid_lead.py": "17d183f718cdb7ae5a34ebc508ab9149ca5280e26add28f27d4cb36c26b562c1",
+    "tests\\test_centroid_plan.py": "84680811a72ab9eeffb33c6119ef141098b890e0398410654369484ef26b271a",
+    "src\\control\\centroid_plan.py": "a298da04a2a2c53bb172869c09fcfcaf4243ee7fe6e3586c43d215d3609c77b6",
+    "src\\control\\centroid_support.py": "10d8460f30d714d073c7f7e26bc8ed5167fb8221ca2c972abca3909b27f95f9c",
+    "src\\control\\centroid_team.py": "7d7d509d02dd1ff989b2560e1313eb01a4b609319ffea772cc83068827ed03a2",
+    "tools\\experiments\\centroid_baseline.py": "148d8c5dbc8ca22e1527fe64c2018667033ba026fac46c2b999c6b9c3abf44f4",
+    "tools\\experiments\\centroid_decomposition.py": "7d93b8f226f1a533a1250396d170479802fbf972176b184aa120ea696a6e0881",
+    "tools\\experiments\\centroid_lead.py": "ac1e44aa59936472c4a34e85d6922b0436d2c93033f249e5f95468f33dc4f500",
+    "tools\\experiments\\centroid_report.py": "0d5b8ed160d1a58e032ff15da82e6f5a475bad624d780c3eaf0cd4d7603ffea2",
+    "tools\\experiments\\centroid_screen_report.py": "7f5870aa6587979b7f082f056ccf10406ae9c06f73468f1c2e601257f20d5cc1",
+    "tools\\experiments\\centroid_tracking.py": "1351eae39b0e57c4cd67e02e3e557c19a46836fbfce6884f5bb074fdfdf64453",
+    "tools\\experiments\\centroid_trial.py": "db05d3a1c39fe00407fe9e03abc7324da1ecc82b47e3572248c13973398a3fc9"
+  },
+  "筛查输入与脚本": {
+    "batch.py": "0711951e2d18d0c83b755b9fc16e4d500cba02a26f121da08913dd3049332652",
+    "boundary.py": "32866fc466db02d3fc660b5303633ab7a3124280237fcc90e8ba8a355c7db075",
+    "boundary_law.py": "9f3c09bb865817a66a9ec67b1c37bedd5c03a0b67ac215c9f3d6d9449d0b00fe",
+    "boundary_probe.py": "63678a9eb8dfc865b5514f3b6b73a776d2ae730df4e5d4af8443c21e31990382",
+    "boundary_run.py": "a28e5c43d57868e13f8b0af997d1d264a4dbd1293d008ce4c74f049c7e8371af",
+    "finalists.py": "4286a21e99c0ba9ce640ec57350da33871780446cfb711a329236c796403fe53",
+    "fixed_support.py": "8b493823222727cd9cdf9b67e8344ef0b6b2cc8ee84bc611ffa33f57b61d845a",
+    "guard_run.py": "b831be328ff11ec8e92c31d7f20724bee429218aea0859b275cb1dbbe9f7a04c",
+    "long_window.py": "89c3df1284abed915027f66a577bb5f343b7a7ed6be91b78fa840b6bcba536b9",
+    "split.py": "8a5a67a8071b37f2e72c8b1c0cfb0d65215dd5cd3bfd0273336681e12ea46c57",
+    "split_law.py": "c7fbe1e58702fe3872d0e23cd91144781b930c8da50317f2d3393d4b0a956807",
+    "split_probe.py": "fbaa4402262576ee1bda4145eebddf6e7590297627f7ca9b6f22b0acd3045af5",
+    "split_run.py": "1b7b0a04cca4c1ed3809acdaacff59fae3c3b6a81bb18d957c630e2f13baeac6",
+    "support_dev.npz": "52fa2792f16d96dc0a972b914976c55ec86327ac47281b5f1d88b5ab8b69e91e",
+    "support_probe.py": "15b03d8a585e8022b671566c3a3f21d1c4e83e4222d56b15ca49482fd8f84d7e",
+    "synchronized.py": "dd0efd005ef97ccb1e5dbd45e2a0c2d02a432d15ee10e1bf552b58657ee5cf40",
+    "sync_compare.py": "31cfafc9b8f0eb9df6ea5cc5ab96c5a01618f05b33883fac2317d7ecd94769d8",
+    "sync_probe.py": "89e1a84a469fd60603d1995dfeea60ccde2c76a02aeccc9c60e17017041fceda",
+    "ten_pairs.py": "6aafbcea2ed3a976548a2c0594bd14337c53537ad47f9e3a6e50e2ca277fa2f5",
+    "固定_centroid_plan.py": "000e6f0875d913811479daea8aeeec95bc0a58474b474c967b846b6f09eafdda",
+    "固定_centroid_support.py": "aba00cf4d239b989c3712c118656580a8daced391b17e595e4dea77f57df42a2"
+  },
+  "新增试验": {
+    "原版joint_7246_单机1_风速1": "f197cd43da45e6f966ca1d5734defe1c3e9c1f5641d7e2988f720501d20365e0",
+    "消融noGuard_7242_单机2_风速1": "635d86e84e4b9cfbd9bcfef417c8c09ae8164712f0c50650c345b63c76202b8a",
+    "消融noShape_7246_单机1_风速1": "9aa7ed7adbd31848255b2a68e070108bea5e2495b384d3a562b81a9a2c288198",
+    "联合joint_7241_单机1_风速1": "d98cb380e0d39d92b466fefde39d8dda90bf006b8a22af376ef3d1d9b89ee114",
+    "联合joint_7242_单机2_风速1": "c56eccef0f15a70b43abc2584ea0c387fa0e79b8c1c1400c3a1ebca99c0078f5",
+    "联合joint_7246_单机1_风速1": "57628a7afcc070807f8d77f6f2941cf8465711b4ec80ad1129fdf56a13120f54",
+    "联合joint_7247_单机3_风速1": "1dc2809311d6c6d7970b10b09947c5cae1cd16811b87aa196d5ce6beacd8ae15",
+    "静风joint_7241_单机1_风速0": "692647defbda865f7832b5cb2d702f490d1f8d32789758ed71bbec907ce61138"
+  }
+}

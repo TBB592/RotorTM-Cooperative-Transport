@@ -1,0 +1,39 @@
+test_cartesian_is_explicit_opt_in (test_blind_transport.BlindTests.test_cartesian_is_explicit_opt_in) ... ok
+test_drop_bias_delay_and_failure (test_blind_transport.BlindTests.test_drop_bias_delay_and_failure) ... ok
+test_impulse_windows_direction_and_loss (test_blind_transport.BlindTests.test_impulse_windows_direction_and_loss) ... ok
+test_packet_only_scalar_and_no_future (test_blind_transport.BlindTests.test_packet_only_scalar_and_no_future) ... ok
+test_pairs_keep_failures_and_do_not_change_nominal_parameters (test_blind_transport.BlindTests.test_pairs_keep_failures_and_do_not_change_nominal_parameters) ... ok
+test_pose_alignment_with_slower_force_bus (test_blind_transport.BlindTests.test_pose_alignment_with_slower_force_bus) ... ok
+test_raw_thrust_responds_to_one_scalar (test_blind_transport.BlindTests.test_raw_thrust_responds_to_one_scalar) ... skipped 'requires ROS'
+test_rotation_of_payload_attachment (test_blind_transport.BlindTests.test_rotation_of_payload_attachment) ... ok
+test_route_is_weather_independent (test_blind_transport.BlindTests.test_route_is_weather_independent) ... ok
+test_slew_decay_and_actuator_guard (test_blind_transport.BlindTests.test_slew_decay_and_actuator_guard) ... ok
+test_timing_and_invalid_measurement_cannot_advance_observer (test_blind_transport.BlindTests.test_timing_and_invalid_measurement_cannot_advance_observer) ... ok
+test_calm (test_equilibrium.EquilibriumTest.test_calm) ... ok
+test_denied_plant_information (test_equilibrium.EquilibriumTest.test_denied_plant_information) ... ok
+test_interval (test_equilibrium.EquilibriumTest.test_interval) ... ok
+test_no_prior_and_drop (test_equilibrium.EquilibriumTest.test_no_prior_and_drop) ... ok
+test_all_rechecks_use_identical_controller (test_reserve_tracking.ReserveTests.test_all_rechecks_use_identical_controller) ... ok
+test_attitude_backtrack_stays_in_segment (test_reserve_tracking.ReserveTests.test_attitude_backtrack_stays_in_segment) ... ok
+test_directional_reserve_and_loss_decay (test_reserve_tracking.ReserveTests.test_directional_reserve_and_loss_decay) ... ok
+test_geometric_moment_matches_native_rotortm (test_reserve_tracking.ReserveTests.test_geometric_moment_matches_native_rotortm) ... skipped 'requires ROS'
+test_horizontal_slew_separates_axial_and_lateral (test_reserve_tracking.ReserveTests.test_horizontal_slew_separates_axial_and_lateral) ... ok
+test_no_extra_steering_in_calm (test_reserve_tracking.ReserveTests.test_no_extra_steering_in_calm) ... ok
+test_pairing_preserves_plant_and_weather (test_reserve_tracking.ReserveTests.test_pairing_preserves_plant_and_weather) ... ok
+test_progress_uses_reserve_and_tension (test_reserve_tracking.ReserveTests.test_progress_uses_reserve_and_tension) ... ok
+test_small_pull_reduces_increment (test_reserve_tracking.ReserveTests.test_small_pull_reduces_increment) ... ok
+test_asymmetric_limit (test_thrust_reserve.ReserveTests.test_asymmetric_limit) ... ok
+test_default_unchanged (test_thrust_reserve.ReserveTests.test_default_unchanged) ... ok
+test_invalid (test_thrust_reserve.ReserveTests.test_invalid) ... ok
+test_mass_comparison (test_thrust_reserve.ReserveTests.test_mass_comparison) ... ok
+test_full_delay_has_causal_first_sample_and_exact_mature_age (test_mountain_feedback.MountainFeedbackTests.test_full_delay_has_causal_first_sample_and_exact_mature_age) ... ok
+test_ideal_returns_truth_and_zero_age (test_mountain_feedback.MountainFeedbackTests.test_ideal_returns_truth_and_zero_age) ... ok
+test_local_imu_uses_only_current_flight_body_attitude_channels (test_mountain_feedback.MountainFeedbackTests.test_local_imu_uses_only_current_flight_body_attitude_channels) ... ok
+test_noise_without_delay_uses_current_measurement (test_mountain_feedback.MountainFeedbackTests.test_noise_without_delay_uses_current_measurement) ... ok
+test_rejects_implicit_delay_rounding_and_broken_control_clock (test_mountain_feedback.MountainFeedbackTests.test_rejects_implicit_delay_rounding_and_broken_control_clock) ... ok
+test_seeded_samples_and_unit_quaternions_with_configured_noise (test_mountain_feedback.MountainFeedbackTests.test_seeded_samples_and_unit_quaternions_with_configured_noise) ... ok
+
+----------------------------------------------------------------------
+Ran 34 tests in 4.556s
+
+OK (skipped=2)

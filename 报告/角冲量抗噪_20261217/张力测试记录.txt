@@ -1,0 +1,26 @@
+test_degenerate_line_or_unexplained_torque (test_partial_tension.FaultTests.test_degenerate_line_or_unexplained_torque) ... ok
+test_projection (test_partial_tension.FaultTests.test_projection) ... ok
+test_recovery_and_fresh_measurements (test_partial_tension.FaultTests.test_recovery_and_fresh_measurements) ... ok
+test_refuse_bad_input (test_partial_tension.FaultTests.test_refuse_bad_input) ... ok
+test_current_sensors_and_recovery (test_window_tension.MatchedTests.test_current_sensors_and_recovery) ... ok
+test_known_momentum_slope (test_window_tension.MatchedTests.test_known_momentum_slope) ... ok
+test_no_future_or_gap (test_window_tension.MatchedTests.test_no_future_or_gap) ... ok
+test_no_other_plant_changes (test_window_tension.MatchedTests.test_no_other_plant_changes) ... ok
+test_noisy_hover (test_window_tension.MatchedTests.test_noisy_hover) ... ok
+test_other_line_dropped_in_window (test_window_tension.MatchedTests.test_other_line_dropped_in_window) ... ok
+test_paired_settings (test_window_tension.MatchedTests.test_paired_settings) ... ok
+test_rejections (test_window_tension.MatchedTests.test_rejections) ... ok
+test_same_parameters_as_window (test_window_tension.MatchedTests.test_same_parameters_as_window) ... ok
+test_trapezoid_and_dynamic_balance (test_window_tension.MatchedTests.test_trapezoid_and_dynamic_balance) ... ok
+test_current_sensors_and_recovery (test_window_tension.WindowTests.test_current_sensors_and_recovery) ... ok
+test_known_momentum_slope (test_window_tension.WindowTests.test_known_momentum_slope) ... ok
+test_no_future_or_gap (test_window_tension.WindowTests.test_no_future_or_gap) ... ok
+test_no_other_plant_changes (test_window_tension.WindowTests.test_no_other_plant_changes) ... ok
+test_noisy_hover (test_window_tension.WindowTests.test_noisy_hover) ... ok
+test_paired_settings (test_window_tension.WindowTests.test_paired_settings) ... ok
+test_rejections (test_window_tension.WindowTests.test_rejections) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 0.695s
+
+OK
