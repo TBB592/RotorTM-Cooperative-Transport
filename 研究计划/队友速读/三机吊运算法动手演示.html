@@ -1,0 +1,44 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>空中合力｜三次动手算懂控制器</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:930px;padding:4vw;background:#f2f5f4;color:#122f41;font:17px/1.75 "Microsoft YaHei",sans-serif}header{padding:18px 0}small,summary,a{color:#146b68}h1,h2,h3{line-height:1.35;margin:8px 0 16px}h1{font-size:clamp(26px,5vw,40px)}section{background:white;padding:clamp(16px,3vw,34px);border-radius:14px;margin-bottom:20px}h2{font-size:23px}aside{background:#e8f4ef;padding:14px;border-left:4px solid #12836c}label{display:block;font-weight:bold}input{width:100%;accent-color:#087967;margin:12px 0}output,b{color:#096659}output{float:right}svg,img{width:100%;display:block}svg{max-height:230px}text{font:16px sans-serif;fill:#163d52}button{background:#174f60;color:white;border:none;border-radius:6px;padding:9px 14px;font-size:15px}button,summary{cursor:pointer}details{margin-top:15px}code{overflow-wrap:anywhere}p{margin:12px 0}a{overflow-wrap:anywhere}table{border-collapse:collapse;width:100%}td{vertical-align:top;padding:9px;border-bottom:1px solid #d8e5e4}td:first-child{font-weight:bold;white-space:nowrap}</style>
+<header><small>空中合力　／　从一根吊绳看懂三机协同</small><h1>箱子偏了，三架飞机怎么商量？</h1>先算箱子需要什么力，再算每架飞机能做什么。下面三个算例可拖动，数字按简化公式即时计算。第 4 节展示真实仿真记录。<p><button onclick="resetAll()">恢复初始算例</button></p></header>
+<section><h2>01　悬停时，每架飞机到底要出多大力？</h2>
+假设箱子 45 kg，三根绳对称张开，每架飞机自重 65 kg。三根绳的水平分量互相抵消，竖直方向各分担 147.15 N。
+<svg viewBox="0 0 460 205"><rect x="132" y="153" width="196" height="44" rx="5" fill="#bddbd8"/><text x="230" y="181" text-anchor="middle">箱体　45 kg</text><path id="ropes" stroke="#087967" stroke-width="3" fill="none"/><path d="M155 20V153M305 20V153" stroke="#93a5ad" stroke-dasharray="4,5"/><g id="drones" stroke="#183b52" stroke-width="11" stroke-linecap="round"/><text x="230" y="90" text-anchor="middle" id="deg"></text></svg>
+<small>侧面示意只画两根外侧绳，计算按三根绳。虚线表示竖直方向。</small>
+<label>绳与竖直方向的夹角<output id="ang"></output></label><input aria-label="张开角" id="a" type="range" min="0" max="45" value="25">
+<aside id="lift"></aside><p>试着从 0° 拉到 45°。箱子没有变重，但越斜的绳越费力。三机可以向外张开来增加间距，同时也要留出应付阵风的推力。</p>
+<details><summary>展开公式与项目算法</summary>沿绳张力 T = 147.15 ÷ cos θ。每架飞机的竖向推力分量为 65 × 9.81 + 147.15，横向分量大小为 T sin θ。用勾股定理求总推力。这里忽略阻力和动态响应。代码用零空间投影寻找对箱体合力与力矩没有净贡献的张开分量，再检查推力上限。<p><code>src/control/spread_formation.py → spread_forces</code></p></details></section>
+<section><h2>02　不告诉程序风速，它怎么知道箱子被推了？</h2>只看左右方向，向右为正。假设三根绳合起来向右拉 8 N。拖动下方滑块，看看箱子的运动和已知绳力是否对得上。
+<label>0.2 秒内的水平速度变化<output id="dv"></output></label><input aria-label="水平速度变化" id="v" type="range" min="-20" max="20" value="10">
+<svg viewBox="0 0 480 138"><path d="M270 0V135" stroke="#8da7ad"/><text x="10" y="26">所需净力</text><text x="10" y="70">已知绳力</text><text x="10" y="114">剩余外力</text><g stroke-width="13"><path id="net" stroke="#2f5679"/><path id="rope" stroke="#07836d"/><path id="extra" stroke="#c8712a"/></g></svg>
+<aside id="force"></aside><p>把速度变化调到 0。即使箱子匀速，绳索向右拉 8 N 也意味着还有别的力向左推 8 N。程序能从受力平衡发现这一点。</p>
+<details><summary>为什么不用位置误差直接代替风力？</summary>同一个位置上的箱子可能正在向左，也可能正在向右。位置反馈负责纠偏，冲量观测器负责估计额外的力。完整算法还要在三维中处理重力、扣除名义静风阻力，并按采样时间对齐张力和绳向。模型误差也会混在估计中。<p><code>src/control/blind_transport.py → Observer.observe、Team.shared_acceleration</code></p></details></section>
+<section><h2>03　第二路测力掉线，能从箱子转动猜回来吗？</h2>绳子仍然绷紧。假设真实张力为 150 N，有效力臂为 1.2 m。减掉另两根绳的作用后，缺测绳本应贡献 180 N·m 的力矩。现在让另一个力矩沿同一方向作用。
+<label>控制器不知道的附加力矩<output id="tor"></output></label><input aria-label="附加力矩" id="m" type="range" min="-36" max="36" value="0">
+<aside id="guess"></aside><p>把滑块拖到 12 N·m。程序看到多出的转动，会误以为绳子多拉了 10 N。单靠箱子转动分不清这两种原因，这正是后来要看飞机自身运动的理由。</p>
+<details><summary>从 E11 到 E14，究竟换了哪一步？</summary><table>
+<tr><td>E11</td><td>用相邻两帧箱体角动量之差推力矩，再做最小二乘投影。反应快，差分容易放大噪声。</td></tr>
+<tr><td>E12</td><td>用 21 帧拟合角动量变化率来压噪，但另外两根绳仍只取最新时刻，时间范围对不上。</td></tr>
+<tr><td>E13</td><td>让箱体转动和另外两条绳的力矩在同一段时间内加权比较，减少时间错配。</td></tr>
+<tr><td>E14</td><td>再从故障对应飞机的推力请求、姿态和升降速度估计绳力，按噪声水平融合两侧信息。推力预测不准也会出错，仍在验证。</td></tr></table></details></section>
+<section><h2>04　实际仿真里，估算有没有帮上忙？</h2>
+<p>同一开发风场，第二路测力中断 2 秒。上图看箱子偏离路线多远，中图看飞机有没有靠得太近，下图比较补算的拉力和仿真真值。</p>
+<img src="../../报告/单绳容错_20261215/失效对照.png" alt="E10 与 E11 单绳测力中断的实测仿真对照">
+<aside>这个配对案例的位置峰值从 2.652 m 降至 0.238 m。加大测量难度后，另五组开发工况中 E11 通过 2 组、E12 通过 0 组、E13 通过 5 组。不能由此推断断绳或任意风场都能通过。</aside>
+<p>实际看回放时先找故障开始的时刻，然后看位置误差是否超过 0.5 m、机距是否降到 4.5 m 以下。到终点还要检查姿态、张力、执行器和稳定保持时间。</p>
+<a href="../../交接/三机协同吊运/02_实验与回放/08_单绳测力容错/02_单绳2/运输回放.html">打开第二根绳掉线的完整回放 →</a><br><a href="../../报告/角冲量抗噪_20261217/阶段结论.md">查阅 E11～E13 对照记录</a></section>
+<script>
+const el=id=>document.getElementById(id),put=(id,v)=>el(id).textContent=v;
+function calc(){
+const a=+el('a').value,r=a*Math.PI/180,t=147.15/Math.cos(r),u=Math.hypot(784.8,t*Math.sin(r)),x=130*Math.sin(r),y=153-130*Math.cos(r);
+put('ang',a+'°');put('deg',a+'°');el('ropes').setAttribute('d','M155 153L'+(155-x)+' '+y+'M305 153L'+(305+x)+' '+y);
+el('drones').innerHTML=[155-x,305+x].map(i=>'<path d="M'+(i-25)+' '+y+'h50"/>').join('');
+put('lift','每绳张力 '+t.toFixed(1)+' N，单机总推力 '+u.toFixed(1)+' N。按 931.95 N 的仿真上限，单机还剩 '+(931.95-u).toFixed(1)+' N。');
+const v=+el('v').value/100,f=45*v/.2;
+put('dv',v.toFixed(2)+' m/s');[['net',f],['rope',8],['extra',f-8]].forEach(([id,n],i)=>el(id).setAttribute('d','M270 '+(21+i*44)+'h'+n*3));
+put('force','所需净力 = 45 × ('+v.toFixed(2)+') ÷ 0.2 = '+f.toFixed(2)+' N。扣掉绳力 8 N，剩余外力为 '+(f-8).toFixed(2)+' N，方向向'+(f>8?'右':'左')+'。');
+const m=+el('m').value;put('tor',m+' N·m');put('guess','估算张力 = '+(180+m)+' ÷ 1.2 = '+((180+m)/1.2).toFixed(1)+' N。相对真实张力的误差为 '+(m/1.2).toFixed(1)+' N。')}
+function resetAll(){el('a').value=25;el('v').value=10;el('m').value=0;calc()}
+document.querySelectorAll('input').forEach(i=>i.oninput=calc);calc()
+</script></html>
