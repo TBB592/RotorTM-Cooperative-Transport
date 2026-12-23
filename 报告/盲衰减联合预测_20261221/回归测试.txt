@@ -1,0 +1,5 @@
+..............s....................s............                         [100%]
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_reserve_tracking.py:114: requires ROS
+SKIPPED [1] tests\test_blind_transport.py:108: requires ROS
+46 passed, 2 skipped in 13.53s

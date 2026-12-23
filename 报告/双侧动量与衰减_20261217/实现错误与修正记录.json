@@ -1,0 +1,50 @@
+[
+  {
+    "名称": "平行力矩_E14",
+    "异常": "ValueError('matmul: Input operand 1 has a mismatch in its core dimension 0, with gufunc signature (n?,k),(k,m?)->(n?,m?) (size 41 is different from 21)')",
+    "原始目录": "../数据/05_其他实验/双侧动量与衰减_20261217/平行力矩_E14/第0001次_2026年12月17日_16时40分55秒",
+    "替代工况": "平行力矩_E14_修正"
+  },
+  {
+    "名称": "惯量偏差_E14",
+    "异常": "ValueError('matmul: Input operand 1 has a mismatch in its core dimension 0, with gufunc signature (n?,k),(k,m?)->(n?,m?) (size 41 is different from 21)')",
+    "原始目录": "../数据/05_其他实验/双侧动量与衰减_20261217/惯量偏差_E14/第0001次_2026年12月17日_16时40分55秒",
+    "替代工况": "惯量偏差_E14_修正"
+  },
+  {
+    "名称": "无附加误差_E14",
+    "异常": "ValueError('matmul: Input operand 1 has a mismatch in its core dimension 0, with gufunc signature (n?,k),(k,m?)->(n?,m?) (size 41 is different from 21)')",
+    "原始目录": "../数据/05_其他实验/双侧动量与衰减_20261217/无附加误差_E14/第0001次_2026年12月17日_16时40分55秒",
+    "替代工况": "无附加误差_E14_修正"
+  },
+  {
+    "名称": "正交力矩_E14",
+    "异常": "ValueError('matmul: Input operand 1 has a mismatch in its core dimension 0, with gufunc signature (n?,k),(k,m?)->(n?,m?) (size 41 is different from 21)')",
+    "原始目录": "../数据/05_其他实验/双侧动量与衰减_20261217/正交力矩_E14/第0001次_2026年12月17日_16时40分55秒",
+    "替代工况": "正交力矩_E14_修正"
+  },
+  {
+    "名称": "组合乙_E14",
+    "异常": "ValueError('matmul: Input operand 1 has a mismatch in its core dimension 0, with gufunc signature (n?,k),(k,m?)->(n?,m?) (size 41 is different from 21)')",
+    "原始目录": "../数据/05_其他实验/双侧动量与衰减_20261217/组合乙_E14/第0001次_2026年12月17日_16时40分54秒",
+    "替代工况": "组合乙_E14_修正"
+  },
+  {
+    "名称": "组合力矩_E14",
+    "异常": "ValueError('matmul: Input operand 1 has a mismatch in its core dimension 0, with gufunc signature (n?,k),(k,m?)->(n?,m?) (size 41 is different from 21)')",
+    "原始目录": "../数据/05_其他实验/双侧动量与衰减_20261217/组合力矩_E14/第0001次_2026年12月17日_16时40分54秒",
+    "替代工况": "组合力矩_E14_修正"
+  },
+  {
+    "名称": "组合甲_E14",
+    "异常": "ValueError('matmul: Input operand 1 has a mismatch in its core dimension 0, with gufunc signature (n?,k),(k,m?)->(n?,m?) (size 41 is different from 21)')",
+    "原始目录": "../数据/05_其他实验/双侧动量与衰减_20261217/组合甲_E14/第0001次_2026年12月17日_16时40分55秒",
+    "替代工况": "组合甲_E14_修正"
+  },
+  {
+    "名称": "角速噪声_E14",
+    "异常": "ValueError('matmul: Input operand 1 has a mismatch in its core dimension 0, with gufunc signature (n?,k),(k,m?)->(n?,m?) (size 41 is different from 21)')",
+    "原始目录": "../数据/05_其他实验/双侧动量与衰减_20261217/角速噪声_E14/第0001次_2026年12月17日_16时40分54秒",
+    "替代工况": "角速噪声_E14_修正"
+  }
+]

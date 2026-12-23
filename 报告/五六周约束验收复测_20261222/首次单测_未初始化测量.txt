@@ -1,0 +1,163 @@
+.................s.......s.............................................. [ 64%]
+.................................FFFFF..                                 [100%]
+================================== FAILURES ===================================
+_______________ test_same_information_without_vehicle_identity ________________
+
+    def test_same_information_without_vehicle_identity():
+        nominal=trial(7241,'保守八五',100,0)[0].case_config
+        a=make('保守八五')
+        for level in [95,90,85]:
+            for index in range(4):
+                job,_=trial(7241,'保守八五',level,index)
+                cfg=job.case_config
+                cfg['执行器']['可用推力比例']=[1.]*3
+                assert cfg==nominal
+                assert not {'协同调速','爬升参考限速'}&cfg['未知扰动控制'].keys()
+        b=make('保守八五',85,2)
+        for k in range(50):
+>           np.testing.assert_array_equal(a.mu(.01*k),b.mu(.01*k))
+                                          ^^^^^^^^^^^
+
+tests\test_accept_allocation.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\control\accept_control.py:201: in mu
+    ans=EquilibriumTeam.mu(self,t)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <accept_control.choose.<locals>.Loaded object at 0x0000024EACC834D0>
+t = 0.0
+
+    def mu(self,t):
+        # Subtract the already deployed internal component before budgeting.
+        # Last measured disturbance and current reference only.
+        a,b,c,d=self.cfg
+        old=self.static
+>       active=self.obs.status=='有效'
+               ^^^^^^^^^^^^^^^
+E       AttributeError: 'Observer' object has no attribute 'status'
+
+src\control\equilibrium.py:43: AttributeError
+________ test_preserves_wrench_and_preload_budget[\u539f\u9884\u7559] _________
+
+budget = '原预留'
+
+    @pytest.mark.parametrize('budget',list(MARGINS))
+    def test_preserves_wrench_and_preload_budget(budget):
+        a=make(budget)
+        original=a.static.copy()
+        for k in range(720):
+>           a.mu(.01*k)
+
+tests\test_accept_allocation.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\control\accept_control.py:201: in mu
+    ans=EquilibriumTeam.mu(self,t)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <accept_control.choose.<locals>.Loaded object at 0x0000024EACC83A10>
+t = 0.0
+
+    def mu(self,t):
+        # Subtract the already deployed internal component before budgeting.
+        # Last measured disturbance and current reference only.
+        a,b,c,d=self.cfg
+        old=self.static
+>       active=self.obs.status=='有效'
+               ^^^^^^^^^^^^^^^
+E       AttributeError: 'Observer' object has no attribute 'status'
+
+src\control\equilibrium.py:43: AttributeError
+_____ test_preserves_wrench_and_preload_budget[\u4fdd\u5b88\u4e5d\u6210] ______
+
+budget = '保守九成'
+
+    @pytest.mark.parametrize('budget',list(MARGINS))
+    def test_preserves_wrench_and_preload_budget(budget):
+        a=make(budget)
+        original=a.static.copy()
+        for k in range(720):
+>           a.mu(.01*k)
+
+tests\test_accept_allocation.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\control\accept_control.py:201: in mu
+    ans=EquilibriumTeam.mu(self,t)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <accept_control.choose.<locals>.Loaded object at 0x0000024EACC83E00>
+t = 0.0
+
+    def mu(self,t):
+        # Subtract the already deployed internal component before budgeting.
+        # Last measured disturbance and current reference only.
+        a,b,c,d=self.cfg
+        old=self.static
+>       active=self.obs.status=='有效'
+               ^^^^^^^^^^^^^^^
+E       AttributeError: 'Observer' object has no attribute 'status'
+
+src\control\equilibrium.py:43: AttributeError
+_____ test_preserves_wrench_and_preload_budget[\u4fdd\u5b88\u516b\u4e94] ______
+
+budget = '保守八五'
+
+    @pytest.mark.parametrize('budget',list(MARGINS))
+    def test_preserves_wrench_and_preload_budget(budget):
+        a=make(budget)
+        original=a.static.copy()
+        for k in range(720):
+>           a.mu(.01*k)
+
+tests\test_accept_allocation.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\control\accept_control.py:201: in mu
+    ans=EquilibriumTeam.mu(self,t)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <accept_control.choose.<locals>.Loaded object at 0x0000024EACDF8050>
+t = 0.0
+
+    def mu(self,t):
+        # Subtract the already deployed internal component before budgeting.
+        # Last measured disturbance and current reference only.
+        a,b,c,d=self.cfg
+        old=self.static
+>       active=self.obs.status=='有效'
+               ^^^^^^^^^^^^^^^
+E       AttributeError: 'Observer' object has no attribute 'status'
+
+src\control\equilibrium.py:43: AttributeError
+__________ test_differential_stabilizer_releases_on_invalid_samples ___________
+
+    def test_differential_stabilizer_releases_on_invalid_samples():
+        a=make()
+>       a.mu(0.)
+
+tests\test_accept_allocation.py:58: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\control\accept_control.py:201: in mu
+    ans=EquilibriumTeam.mu(self,t)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <accept_control.choose.<locals>.Loaded object at 0x0000024EACDF81A0>
+t = 0.0
+
+    def mu(self,t):
+        # Subtract the already deployed internal component before budgeting.
+        # Last measured disturbance and current reference only.
+        a,b,c,d=self.cfg
+        old=self.static
+>       active=self.obs.status=='有效'
+               ^^^^^^^^^^^^^^^
+E       AttributeError: 'Observer' object has no attribute 'status'
+
+src\control\equilibrium.py:43: AttributeError
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_blind_transport.py:108: requires ROS
+SKIPPED [1] tests\test_reserve_tracking.py:114: requires ROS
+5 failed, 105 passed, 2 skipped in 19.15s

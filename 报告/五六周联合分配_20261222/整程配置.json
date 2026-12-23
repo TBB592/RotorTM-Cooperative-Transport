@@ -1,0 +1,121 @@
+{
+  "方案": "裕度",
+  "竖向协调轴向": [
+    2.1,
+    0.55,
+    1.0
+  ],
+  "高度与水平切换": [
+    0.22,
+    0.015,
+    1.0
+  ],
+  "工况": [
+    [
+      7241,
+      "裕度",
+      "joint_flight"
+    ],
+    [
+      7242,
+      "裕度",
+      "joint_flight"
+    ],
+    [
+      7243,
+      "裕度",
+      "joint_flight"
+    ],
+    [
+      7244,
+      "裕度",
+      "joint_flight"
+    ],
+    [
+      7245,
+      "裕度",
+      "joint_flight"
+    ],
+    [
+      7246,
+      "裕度",
+      "joint_flight"
+    ],
+    [
+      7247,
+      "裕度",
+      "joint_flight"
+    ],
+    [
+      7248,
+      "裕度",
+      "joint_flight"
+    ],
+    [
+      7249,
+      "裕度",
+      "joint_flight"
+    ],
+    [
+      7250,
+      "裕度",
+      "joint_flight"
+    ],
+    [
+      7241,
+      "裕度",
+      "joint_flight",
+      95,
+      1,
+      "原预留"
+    ],
+    [
+      7241,
+      "裕度",
+      "joint_flight",
+      90,
+      1,
+      "原预留"
+    ],
+    [
+      7241,
+      "裕度",
+      "joint_flight",
+      85,
+      1,
+      "原预留"
+    ]
+  ],
+  "代码": {
+    "src/control/joint_axis.py": "f4c95b68044ce22e13af0aff4c321ce2cb76a2a678707c13de54c782cb80907a",
+    "src/control/joint_balance.py": "84fe7c034fe6655a20d7063af819b3653d911aafbe04a684c5e496b31485bd87",
+    "src/control/joint_commands.py": "129fb01905083e5c869a0dc9dc5da881deae4aa1020ab96d3cb25ff4d7a92796",
+    "src/control/joint_coupled.py": "b50060697a6654165f637a732eb781d8df3ee89cd2cb20cafdd987474bab1d47",
+    "src/control/joint_drift.py": "5101e05797de539925f4a3ae52e19f8eac2e2ce587a7227fb33bb45fc31567d0",
+    "src/control/joint_flight.py": "66c5035938787d034185e7b5535c53eb10c909b56058a4b323f887f1b4cceba8",
+    "src/control/joint_guard.py": "e110d7d55a7bc6208eb7b152d54b68269b0a258f7156c873f6391c4184602da7",
+    "src/control/joint_previewless.py": "c95ac374d7acb6deaaa909d27d98ec8a2d6060df94f6240b071b7c30b4cc3679",
+    "src/control/joint_rate.py": "e4aa918f05cca9eacf81a8b9c2d4e9c0e2d9cd77d5253de87aa5e3f3dd2c39d0",
+    "src/control/joint_shape.py": "411d54c39a4bf70bb6c141e8de3d8ad0c3d78ffd06f03d33f1111936edd43f21",
+    "src/control/joint_team.py": "1ca6b93d5dccf709ce8c92285e71c84b8b93c5366390196b2fd4e7eea5307eb4",
+    "tools/experiments/joint_axis_screen.py": "da34b84fd08147114dee9ce92e0d89d5f63d8f8223ea3db84133eb350c18d99a",
+    "tools/experiments/joint_balance_screen.py": "bb1125fb42f7d7beb84106ee24238c5cd9dfdfcc7808a9b639526ddc1cb47423",
+    "tools/experiments/joint_batch.py": "c640c9bdb45f2c2f97a8733c4a076979ed12c595ce285463e1759b68e3aa9a57",
+    "tools/experiments/joint_coupled_screen.py": "f22e0c4d963e8bb5e0f0c59cf516e6e72b5bfaf8349b31691b2121fdd1960c21",
+    "tools/experiments/joint_drift_screen.py": "c955e4933a9a2fad46119ee524ec120c56cb55ddc74db7bb4fdbe13db64c74fc",
+    "tools/experiments/joint_figures.py": "7896fadc1044c1f784ebb0079bd8ab1e9ffc51ac678e87c3af9d061c321c8b77",
+    "tools/experiments/joint_flight_screen.py": "cbecfafa28e551e988ebec6ac215d1839217d0ff5f777ecd95adad2cc0efc007",
+    "tools/experiments/joint_guard_screen.py": "555a0c532c83096c8a85945973ae6128359009a03a8fa7b4b2d9d8a040a0ac0a",
+    "tools/experiments/joint_previewless_screen.py": "23df49719d383d79b7016be4f99534550153bf5a701f7e7e447ded39e6d60d1c",
+    "tools/experiments/joint_report.py": "d41c4bebca8695428aeccf5cba89069c7ef8ead33d0659fb6b2f94232465b79a",
+    "tools/experiments/joint_screen.py": "e00707273a3a14c5ab331ff415e663ccc48b1fc952d708659eb089a16f972222",
+    "tools/experiments/joint_segment.py": "9657cdd0dcc5f8a60198abc9bf97d02eabeb4233f721c1111f25b8e81f739a9d",
+    "tools/experiments/joint_shape_screen.py": "f14493ed82c5dfa874f573c9aaaeb6b4fd8a3fab3a6eb55bd0d926d730c7832a",
+    "tools/experiments/joint_timing.py": "b48b7e6f7c763e8ab1e8251a621b322f11fa92e0b55485ebb63e23ec3cf1523a",
+    "tools/experiments/joint_trial.py": "88de015af4a2441ab1e4495d0d3bb101637b55364f86488ef1a3d97b33e68115",
+    "tools/experiments/accept_trial.py": "e12009f1ef8774be9bea89c5787b62b6717598abf2b23e7e448b9c54f5d8f379",
+    "src/control/accept_control.py": "e631664f047933d8a0f40c74335573db363fb5a63d00ca1362b45c3d65d0c187",
+    "src/control/plan_box.py": "961760de5c5b4c0081d400d6505e1a34e8040afdcea67a4834cbe3c86053295e",
+    "tests/test_joint_flight.py": "b029cc15fc055ad4421004d6a261983c573b5e10b0832eacdc135e759f84e74e"
+  }
+}
